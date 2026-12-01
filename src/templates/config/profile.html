@@ -1,0 +1,47 @@
+      <!-- Drill: Profile & Loyalty (greeting with variables + loyalty progress display) -->
+      <div class="cp-detail" data-detail="profile">
+        <div class="cp-detail-header">
+          <button class="cp-back">‹</button>
+          <div class="cp-detail-title">Profile and loyalty</div>
+          <div class="cp-radio-group cp-header-switch">
+            <div class="cp-radio active" data-bind-radio="member-state" data-value="loggedin">Logged in</div>
+            <div class="cp-radio" data-bind-radio="member-state" data-value="guest">Guest</div>
+          </div>
+        </div>
+        <div class="cp-section open" data-state-section="loggedin">
+          <div class="cp-head-row">Greeting <span class="chev">›</span></div>
+          <div class="cp-body">
+            <div class="cp-field">
+              <label>Greeting text</label>
+              <div class="cp-input-text cp-input-rich" contenteditable="true" data-bind-text=".greet-row .hello" data-vars="true">Welcome back!</div>
+            </div>
+            <div class="cp-hint">Use <code>{firstName}</code>, <code>{lastName}</code>, <code>{phone}</code>, <code>{dob}</code>, <code>{tier}</code> to personalize. Type <b>@</b> to insert a member variable.</div>
+          </div>
+        </div>
+        <div class="cp-section open" data-state-section="loggedin">
+          <div class="cp-head-row">Loyalty display <span class="chev">›</span></div>
+          <div class="cp-body">
+            <div class="cp-field">
+              <label>Progress style</label>
+              <div class="cp-radio-group">
+                <div class="cp-radio active" data-bind-radio="loyalty-layout" data-value="ring">Ring</div>
+                <div class="cp-radio" data-bind-radio="loyalty-layout" data-value="bar">Bar</div>
+                <div class="cp-radio" data-bind-radio="loyalty-layout" data-value="minimal">Minimal</div>
+              </div>
+            </div>
+            <div class="cp-toggle-row"><span class="lbl">Points balance</span><span class="toggle on" data-bind=".loyalty-card .lc-balance"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">Progress to next reward</span><span class="toggle on" data-bind=".loyalty-card .lc-next"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">"Show QR code" button</span><span class="toggle on" data-bind=".loyalty-card .lc-card-btn"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">Wallet pass button</span><span class="toggle" data-bind=".loyalty-card .lc-wallet-btn"></span></div>
+            <div class="cp-section-note">The QR code is the member's app client ID, scanned at the counter. A wallet pass is the separate Apple or Google Wallet card.</div>
+          </div>
+        </div>
+        <div class="cp-section open" data-state-section="guest" style="display:none">
+          <div class="cp-head-row">Guest content <span class="chev">›</span></div>
+          <div class="cp-body">
+            <div class="cp-field"><label>Title</label><input class="cp-input-text" data-bind-text=".guest-state .g-title" value="Welcome!" /></div>
+            <div class="cp-field"><label>Subheading</label><input class="cp-input-text" data-bind-text=".guest-state .g-sub" value="Log in to see your points &amp; rewards" /></div>
+            <div class="cp-section-note">No member variables here — there's no member to populate them with yet.</div>
+          </div>
+        </div>
+      </div>

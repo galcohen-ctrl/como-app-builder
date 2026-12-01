@@ -1,0 +1,95 @@
+/* Guided section panels (Home Option A, 2026-11-29): our header, guided footers and the layout that keeps the
+   list card, Vision's L3 (or L4) and the phone side by side. Body classes: jf-sp-open (our L3 is open), jf-sp-l4 (an item is
+   open in L4 beside it), jf-sp-shell (no Vision panel for this section, our fields only). */
+
+/* ---------- Header, "Start here", "More settings", footers ---------- */
+.jf-sp-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); background: var(--panel, #fff); }
+.jf-sp-x { flex: none; width: 30px; height: 30px; min-height: 0 !important; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; }
+.jf-sp-x:hover { border-color: var(--como); color: var(--como); }
+.jf-sp-titles { min-width: 0; }
+.jf-sp-line { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.jf-sp-l4line { margin: 0 0 8px; }
+.jf-sp-title { margin: 0; font-size: 15px; line-height: 1.3; letter-spacing: -.1px; overflow-wrap: anywhere; }
+.jf-sp-title:focus { outline: none; }
+.jf-sp-title:focus-visible { outline: 2px solid var(--como); outline-offset: 2px; border-radius: 4px; }
+.jf-sp-h { margin: 0 0 10px; color: var(--ink); font-size: 13px; font-weight: 700; }
+.jf-sp-start { margin: 0 0 18px; }
+.jf-sp-start[hidden], .jf-sp-more[hidden] { display: none; }
+.jf-sp-more { margin: 0 0 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.jf-sp-start[hidden] + .jf-sp-more { padding-top: 0; border-top: 0; }
+.jf-sp-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line); background: var(--panel, #fff); }
+.jf-sp-foot > :only-child { margin-left: auto; }
+.jf-sp-primary { flex: 0 1 auto; min-width: 0; min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jf-sp-link, .jf-sp-back { flex: none; min-height: 0 !important; padding: 8px 4px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.jf-sp-link { color: var(--como); }
+.jf-sp-danger { color: #b42318; }
+.jf-sp-back { color: var(--muted); font-weight: 600; }
+.jf-sp-link:hover, .jf-sp-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.jf-sp-back:hover { color: var(--ink); }
+.jf-sp-x:focus-visible, .jf-sp-link:focus-visible, .jf-sp-back:focus-visible, .jf-sp-primary:focus-visible { outline: 2px solid var(--como); outline-offset: 2px; }
+.jf-sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Vision's toasts sit over the phone column while a panel is open, never over the panel's Done / Next buttons. */
+body.jf-sp-open .toast-hint { left: auto; right: 24px; max-width: min(420px, calc(100vw - 48px)); transform: none; }
+body.jf-sp-open .toast-hint.show { transform: translateY(-4px); }
+
+/* Our header replaces Vision's back arrow and title; anything else in Vision's header (e.g. Logged in / Guest) stays. */
+body.jf-sp-open #l3-body > .cp-detail.show > .cp-detail-header > .cp-back,
+body.jf-sp-open #l3-body > .cp-detail.show > .cp-detail-header > .cp-detail-title { display: none; }
+body.jf-sp-open #l3-body > .cp-detail.show > .cp-detail-header:not(:has(> :not(.cp-back, .cp-detail-title))) { display: none; }
+
+/* Item rows become keyboard buttons inside the guided panel; the whole row shows the focus ring. */
+#l3-body .pc-item:has(> [data-jf-sp-item]:focus-visible) { border-color: var(--como); box-shadow: 0 0 0 2px var(--como-soft, rgba(38, 42, 255, .1)); }
+[data-jf-sp-item]:focus { outline: none; }
+
+/* Next swaps the panel in place: a short settle, not a close and reopen. */
+#l3-body.jf-sp-swap { animation: jf-sp-swap .26s cubic-bezier(.16, 1, .3, 1); }
+@keyframes jf-sp-swap { from { opacity: .35; transform: translate3d(8px, 0, 0); } }
+
+/* The one-time cue on the control that leads deeper: two soft pulses, then gone (a still ring under reduced motion). */
+.jf-sp-pulse { position: relative; }
+.jf-sp-pulse::after { content: ""; position: absolute; inset: -3px; border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 0 rgba(38, 42, 255, .45); animation: jf-sp-ring 1.1s cubic-bezier(.16, 1, .3, 1) 2; }
+@keyframes jf-sp-ring { from { box-shadow: 0 0 0 0 rgba(38, 42, 255, .45); } to { box-shadow: 0 0 0 10px rgba(38, 42, 255, 0); } }
+.jf-sp-pulse.jf-sp-pulse-static::after { animation: none; box-shadow: 0 0 0 3px rgba(38, 42, 255, .3); }
+@media (prefers-reduced-motion: reduce) {
+  #l3-body.jf-sp-swap { animation: none; }
+  .jf-sp-pulse::after { animation: none; box-shadow: 0 0 0 3px rgba(38, 42, 255, .3); }
+}
+
+/* ---------- Layout: list card + L3 (+ L4) + phone ----------
+   Columns: screens list | card | L3 | L4 | phone. The card keeps its width where it can, so the list doesn't reflow when a
+   panel opens. Widths checked (real bounds) at 1440×900, 1280×800, 1152×720, 1024×680 and 1024×680 at 125% zoom (819×544 CSS px). */
+html body.jf-sp-open.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l3-open:not(.l4-open) .workspace { grid-template-columns: 216px minmax(320px, 400px) minmax(300px, 400px) 0 minmax(320px, 1fr) !important; }
+html body.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l4-open .workspace { grid-template-columns: 0 minmax(320px, 400px) minmax(300px, 340px) minmax(300px, 340px) minmax(340px, 1fr) !important; }
+html body.jf-sp-open.bridge-experiment[data-bridge-stage="editor"].l3-open .workspace > .config-column { display: flex !important; }
+html body.jf-sp-open.bridge-experiment[data-bridge-stage="editor"].l3-open .workspace > .l3-panel,
+html body.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].l4-open .workspace > .l4-panel { display: flex !important; position: relative !important; inset: auto !important; width: auto !important; grid-row: 1; z-index: auto; opacity: 1; transform: none !important; box-shadow: none !important; border-left: 1px solid var(--line); }
+html body.jf-sp-open.bridge-experiment[data-bridge-stage="editor"].l3-open .workspace > .l3-panel { grid-column: 3 !important; }
+html body.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].l4-open .workspace > .l4-panel { grid-column: 4 !important; }
+/* While an item is open, the screens list steps aside and the card stays (Vision's deep-edit rule would hide it). */
+body.jf-sp-l4 #jf-task-collapsed { display: none !important; }
+body.jf-sp-l4.jf-deep-edit.l4-open #jf-cl { display: block; }
+/* The list card is a flex column (its list scrolls, its footer stays put): keep it one while an item is open. */
+body.jf-sp-l4.jf-deep-edit.l4-open.jf-listmode #jf-cl { display: flex; }
+
+@media (max-width: 1439.98px) {
+  html body.jf-sp-open.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l3-open:not(.l4-open) .workspace { grid-template-columns: 216px minmax(320px, 400px) minmax(300px, 340px) 0 minmax(320px, 1fr) !important; }
+  html body.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l4-open .workspace { grid-template-columns: 0 minmax(280px, 400px) minmax(280px, 320px) minmax(280px, 320px) minmax(300px, 1fr) !important; }
+}
+/* ≤1180px: the screens list steps aside whenever a panel is open, and an item's L4 takes L3's place (as Vision does). */
+@media (max-width: 1180px) {
+  html body.jf-sp-open.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l3-open:not(.l4-open) .workspace { grid-template-columns: 0 minmax(300px, 360px) minmax(300px, 340px) 0 minmax(300px, 1fr) !important; }
+  html body.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l4-open .workspace { grid-template-columns: 0 minmax(300px, 360px) 0 minmax(300px, 340px) minmax(300px, 1fr) !important; }
+  html body.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].l4-open .workspace > .l3-panel { display: none !important; }
+  body.jf-sp-open #jf-task-collapsed { display: none !important; }
+}
+/* Compact fallback, ~1024px at 125% zoom (819 CSS px): narrower card and panel, the phone scales down, no page min-width. */
+@media (max-width: 900px) {
+  html body.jf-qmode.bridge-experiment { min-width: 0; }
+  html body.jf-qmode.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open:not(.l3-open):not(.l4-open) .workspace { grid-template-columns: 200px minmax(260px, 340px) 0 0 minmax(250px, 1fr) !important; }
+  html body.jf-sp-open.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l3-open:not(.l4-open) .workspace { grid-template-columns: 0 minmax(250px, 300px) minmax(260px, 300px) 0 minmax(250px, 1fr) !important; }
+  html body.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l4-open .workspace { grid-template-columns: 0 minmax(250px, 300px) 0 minmax(260px, 300px) minmax(250px, 1fr) !important; }
+  body.jf-sp-open #l3-body, body.jf-sp-l4 #l4-body { padding-inline: 14px; }
+  .jf-sp-head { padding: 12px 12px 10px; }
+  .jf-sp-foot { padding: 10px 12px 12px; }
+}

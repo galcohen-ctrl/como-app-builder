@@ -1,0 +1,46 @@
+<div class="toast-hint" id="toast-hint" role="status" aria-live="polite" aria-atomic="true">
+  <span class="toast-icon toast-icon-success" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+  <span class="toast-icon toast-icon-error" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v7M12 18h.01"/></svg></span>
+  <span id="toast-message"></span>
+  <button class="toast-action" id="toast-action" type="button" hidden></button>
+</div>
+
+<div class="confirm-overlay" id="qr-preview-overlay" aria-hidden="true">
+  <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="qr-preview-title" aria-describedby="qr-preview-desc">
+    <div class="confirm-title" id="qr-preview-title">Open this preview on your phone</div>
+    <div class="confirm-body" id="qr-preview-desc">Scan with your phone camera to walk through the app the way a member would, before you publish anything.</div>
+    <div class="qr-box" style="width:180px; height:180px; margin:4px auto 2px;"><div class="qr-pattern"></div></div>
+    <div class="confirm-actions">
+      <button class="confirm-cancel" id="qr-preview-close" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="preset-confirm-overlay" aria-hidden="true">
+  <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="preset-confirm-title" aria-describedby="preset-confirm-description">
+    <div class="confirm-title" id="preset-confirm-title">Change your app focus?</div>
+    <div class="confirm-body" id="preset-confirm-description">Applying “<span id="confirm-preset-name">Loyalty &amp; Rewards</span>” will update the recommended Home Screen Sections. Your brand and written content stay in place, and you can undo the change.</div>
+    <div class="confirm-actions">
+      <button class="confirm-cancel" id="preset-confirm-cancel" type="button">Cancel</button>
+      <button class="confirm-ok" id="preset-confirm-ok" type="button">Apply new focus</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="font-legal-overlay" aria-hidden="true">
+  <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="font-legal-title" aria-describedby="font-legal-body">
+    <div class="confirm-title" id="font-legal-title">Upload custom font</div>
+    <div class="confirm-body" id="font-legal-body">
+      <p style="margin:0 0 12px">You are about to upload <strong id="font-legal-file">your font file</strong>.</p>
+      <p style="margin:0 0 12px">Fonts are protected by copyright. By uploading, you take responsibility for the licence.</p>
+      <label class="font-legal-check">
+        <input type="checkbox" id="font-legal-agree" />
+        <span>I confirm that I own the rights to this font or have a valid licence to use it in this app.</span>
+      </label>
+    </div>
+    <div class="confirm-actions">
+      <button class="confirm-cancel" id="font-legal-cancel" type="button">Cancel</button>
+      <button class="confirm-ok" id="font-legal-ok" type="button" disabled>Upload font</button>
+    </div>
+  </div>
+</div>

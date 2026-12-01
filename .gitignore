@@ -1,0 +1,7 @@
+node_modules/
+dist/
+review-comments/
+.vite/
+.DS_Store
+*.log
+*.tgz

@@ -1,0 +1,259 @@
+/* ============================================================
+   Floating "liquid glass" bottom navigation (phone preview only)
+   ------------------------------------------------------------
+   Switched on by the .nav-glass class: on <body> in the editor, on <html> inside
+   the Review gallery iframes (their body class is rewritten on every update).
+   Remove the floating-nav.js import line in src/App.jsx to restore the classic bar.
+
+   floating-nav.js sets, on #bottom-nav:
+     data-fn-tone="light|dark"  glass variant, from the luminance of --p-nav-bg
+     data-fn-pill               the sliding pill has been measured
+     --fn-x / --fn-w            pill position and width (px)
+     --fn-accent-text           brand accent nudged to 4.5:1 on the glass
+     data-fn-compact            shrunk to icons while scrolling (optional flag)
+   ============================================================ */
+
+.nav-glass {
+  --fn-height: 60px;
+  --fn-compact-height: 46px;
+  --fn-inset: 12px;
+  --fn-bottom: 13px;
+  /* Space the last content needs so it can scroll clear of the capsule. */
+  --fn-clear: calc(var(--fn-height) + var(--fn-bottom) + 12px);
+  --fn-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Content runs under the capsule instead of stopping above a solid bar. */
+.nav-glass .device-screen .app-shell { bottom: 0; }
+.nav-glass .device-screen .app-page { padding-bottom: calc(24px + var(--fn-clear)); }
+.nav-glass .device-screen .app-page.cpage { padding-bottom: var(--fn-clear); }
+.nav-glass .device-screen .app-page.website-app-page.active:not([data-show-nav="false"]) {
+  padding-bottom: var(--fn-clear);
+}
+
+/* ---------- the capsule: liquid glass ----------
+   Nearly clear (Gal, 2026-11-18: "not white, the new liquid glass with transparency"). The content behind is bent at
+   the rim by an SVG displacement lens (#fn-liquid, built by floating-nav.js to the capsule's size, with slight colour
+   fringing), only lightly blurred, with a thin tint and a bright specular edge. Browsers that can't run an SVG
+   backdrop filter get the same clear glass with a light blur and no refraction. */
+.nav-glass .device-screen #bottom-nav {
+  --fn-tint: rgba(255, 255, 255, .03);
+  --fn-lift: saturate(165%);
+  --fn-rim: rgba(255, 255, 255, .55);
+  --fn-shadow: 0 6px 20px rgba(12, 12, 20, .12), 0 0 0 .5px rgba(12, 12, 20, .08);
+  --fn-muted: color-mix(in srgb, var(--p-text-muted, #5f5c6b) 60%, var(--p-text, #1d1d28));
+  --fn-accent: var(--fn-accent-text, var(--p-accent, #6d28d9));
+  --fn-label-halo: 0 0 4px rgba(255, 255, 255, .7);
+
+  left: var(--fn-inset);
+  right: var(--fn-inset);
+  bottom: var(--fn-bottom);
+  height: var(--fn-height);
+  padding: 0 6px;
+  gap: 0;
+  justify-content: space-between;
+  border: 1px solid var(--fn-rim);
+  border-radius: 999px;
+  background: var(--fn-tint);
+  -webkit-backdrop-filter: blur(3px) var(--fn-lift);
+  backdrop-filter: blur(3px) var(--fn-lift);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, .85),
+    inset 0 -1px 1px rgba(255, 255, 255, .30),
+    inset 0 0 14px rgba(255, 255, 255, .16),
+    var(--fn-shadow);
+  isolation: isolate;
+  z-index: 8;
+  transition: height .32s var(--fn-ease), background-color .25s ease, border-color .25s ease;
+}
+/* Refraction where supported (Chromium): bend the backdrop through the lens map, then a whisper of blur. */
+.nav-glass .device-screen #bottom-nav[data-fn-liquid] {
+  backdrop-filter: url(#fn-liquid) blur(1.2px) var(--fn-lift);
+}
+/* Specular sheen: a bright top edge fading down, and a soft glow off the bottom rim, like curved glass. */
+.nav-glass .device-screen #bottom-nav::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, .08) 38%, transparent 55%),
+    radial-gradient(90% 120% at 50% 135%, rgba(255, 255, 255, .22), transparent 60%);
+  mix-blend-mode: soft-light;
+}
+
+/* Dark phone theme: the same clear glass with a smoky tint and a dimmer rim. */
+.nav-glass .device-screen #bottom-nav[data-fn-tone="dark"] {
+  --fn-tint: rgba(20, 18, 32, .22);
+  --fn-lift: saturate(185%) brightness(1.06);
+  --fn-rim: rgba(255, 255, 255, .22);
+  --fn-shadow: 0 10px 28px rgba(0, 0, 0, .45), 0 1px 4px rgba(0, 0, 0, .3);
+  --fn-muted: color-mix(in srgb, var(--p-text-muted, #9c98ac) 70%, var(--p-text, #fff));
+  --fn-label-halo: 0 1px 4px rgba(0, 0, 0, .65);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, .35),
+    inset 0 -1px 1px rgba(255, 255, 255, .10),
+    inset 0 0 14px rgba(255, 255, 255, .06),
+    var(--fn-shadow);
+}
+.nav-glass .device-screen #bottom-nav[data-fn-tone="dark"]::after {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .04) 38%, transparent 55%),
+    radial-gradient(90% 120% at 50% 135%, rgba(255, 255, 255, .10), transparent 60%);
+}
+
+/* Scroll edge (2026-11-26): the scrolling content fades out just before it reaches the bar, so tab labels never sit on
+   top of text (e.g. the Points card on "Order the usual"). Masking the content (not painting a colour over it) works on solid,
+   gradient and grain backgrounds alike. The bar stays clear glass. Photo-led screens keep their image. */
+.nav-glass .device-screen .app-shell {
+  --fn-fade: calc(var(--fn-height) + var(--fn-bottom) + 30px);
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - var(--fn-fade)), rgba(0, 0, 0, .12) calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 calc(100% - var(--fn-fade)), rgba(0, 0, 0, .12) calc(100% - 26px), transparent 100%);
+}
+.nav-glass .device-screen:has(.app-page.active:is([data-order-solo], .website-app-page, .cpage)) .app-shell { -webkit-mask-image: none; mask-image: none; }
+
+/* Full-screen Order card: the bar always sits over a photo, so it's smoky glass with white labels whatever the theme. */
+.nav-glass .device-screen:has(.app-page.active[data-order-solo]) #bottom-nav {
+  --fn-tint: rgba(16, 14, 24, .36);
+  --fn-rim: rgba(255, 255, 255, .24);
+  --fn-muted: rgba(255, 255, 255, .86);
+  --fn-accent: #ffffff;
+  --fn-label-halo: 0 1px 4px rgba(0, 0, 0, .65);
+}
+.nav-glass .device-screen:has(.app-page.active[data-order-solo]) #bottom-nav .nav-item,
+.nav-glass .device-screen:has(.app-page.active[data-order-solo]) #bottom-nav .nav-item svg { color: rgba(255, 255, 255, .86); }
+.nav-glass .device-screen:has(.app-page.active[data-order-solo]) #bottom-nav .nav-item.active,
+.nav-glass .device-screen:has(.app-page.active[data-order-solo]) #bottom-nav .nav-item.active svg { color: #ffffff; }
+
+/* ---------- tabs ---------- */
+.nav-glass .device-screen #bottom-nav .nav-item {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  height: calc(100% - 10px);
+  justify-content: center;
+  gap: 2px;
+  padding: 0 2px;
+  border-radius: 999px;
+  color: var(--fn-muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  /* Labels sit on clear glass over any content: a soft halo keeps them readable (iOS-style vibrancy). */
+  text-shadow: var(--fn-label-halo);
+  transition: color .2s ease, transform .15s var(--fn-ease);
+}
+.nav-glass .device-screen #bottom-nav .nav-item span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.15;
+  transition: opacity .2s ease, max-height .28s var(--fn-ease);
+  max-height: 14px;
+}
+.nav-glass .device-screen #bottom-nav .nav-item svg { width: 21px; height: 21px; flex: none; }
+.nav-glass .device-screen #bottom-nav .nav-item.active,
+.nav-glass .device-screen #bottom-nav .nav-item.active svg { color: var(--fn-accent); }
+.nav-glass .device-screen #bottom-nav .nav-item:active { transform: scale(.92); }
+.nav-glass .device-screen #bottom-nav .nav-item:focus-visible {
+  outline: 2px solid var(--fn-accent);
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+
+/* Before the script measures (or if it never runs) the active tab carries its own tint. */
+.nav-glass .device-screen #bottom-nav:not([data-fn-pill]) .nav-item.active {
+  background: color-mix(in srgb, var(--p-accent, #6d28d9) 14%, transparent);
+}
+
+/* The sliding pill. Only transform animates; the width snaps when tabs change. */
+.nav-glass .device-screen #bottom-nav[data-fn-pill]::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: var(--fn-w, 0px);
+  border-radius: 999px;
+  /* A brighter glass bubble inside the glass, faintly tinted with the brand colour. */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .16)),
+    color-mix(in srgb, var(--p-accent, #6d28d9) 12%, transparent);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, .9),
+    inset 0 -1px 1px rgba(255, 255, 255, .25),
+    0 2px 8px rgba(12, 12, 20, .10);
+  transform: translateX(var(--fn-x, 0px));
+  transition: transform .42s var(--fn-ease);
+  pointer-events: none;
+}
+.nav-glass .device-screen #bottom-nav[data-fn-tone="dark"][data-fn-pill]::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .06)),
+    color-mix(in srgb, var(--p-accent, #d4a648) 18%, transparent);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, .35),
+    inset 0 -1px 1px rgba(255, 255, 255, .08),
+    0 2px 8px rgba(0, 0, 0, .25);
+}
+.nav-glass .device-screen #bottom-nav[data-fn-pill="none"]::before { opacity: 0; }
+
+/* ---------- optional: icon-only while scrolling down ---------- */
+.nav-glass .device-screen #bottom-nav[data-fn-compact] { height: var(--fn-compact-height); }
+.nav-glass .device-screen #bottom-nav[data-fn-compact] .nav-item span { opacity: 0; max-height: 0; }
+
+/* ---------- fallbacks ---------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav-glass .device-screen #bottom-nav,
+  .nav-glass .device-screen #bottom-nav[data-fn-tone="dark"] {
+    background: color-mix(in srgb, var(--p-nav-bg, #fff) 96%, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nav-glass .device-screen #bottom-nav,
+  .nav-glass .device-screen #bottom-nav[data-fn-tone="dark"] {
+    background: var(--p-nav-bg, #fff);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-glass .device-screen #bottom-nav,
+  .nav-glass .device-screen #bottom-nav .nav-item,
+  .nav-glass .device-screen #bottom-nav .nav-item span,
+  .nav-glass .device-screen #bottom-nav[data-fn-pill]::before { transition: none; }
+  .nav-glass .device-screen #bottom-nav .nav-item:active { transform: none; }
+  /* No shrinking either: the compact state is ignored. */
+  .nav-glass .device-screen #bottom-nav[data-fn-compact] { height: var(--fn-height); }
+  .nav-glass .device-screen #bottom-nav[data-fn-compact] .nav-item span { opacity: 1; max-height: 14px; }
+}
+
+/* ============================================================
+   Editor control injected into Branding > Advanced Branding
+   ============================================================ */
+.fn-style-row { display: block; padding: 12px 0 4px; }
+.fn-style-row .fn-style-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.fn-style-row .cp-seg { margin: 0; }
+.fn-style-row .fn-shrink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-top: 8px;
+  color: var(--muted, #5f5c6b);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.fn-style-row .fn-shrink[hidden] { display: none; }
+.fn-style-row .fn-shrink input { width: 16px; height: 16px; margin: 0; accent-color: var(--como, #6d28d9); }

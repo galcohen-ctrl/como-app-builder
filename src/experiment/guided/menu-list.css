@@ -1,0 +1,10 @@
+/* Menu as a list card (Gal, Dec 1). Vision's menu screens open in the third column by themselves: their own toolbar,
+   help link and category title are covered by the guided header and the "Category name" box above them. */
+body.jf-listmode #l3-body .menu-source-panel > .menu-panel-toolbar,
+body.jf-listmode #l3-body .menu-source-panel .ms-help,
+body.jf-listmode #l3-body .menu-source-panel > .ms-title-row,
+body.jf-listmode #l3-body .menu-source-panel > #ms-items-meta { display: none; }
+body.jf-listmode #l3-body .menu-source-panel[data-ms="build-items"] > .ms-section-label:first-of-type { margin-top: 6px; }
+/* Vision's PDF file row and Replace button carry the hidden attribute but set their own display (the stale "Menu.pdf" row). */
+.ms-screen [hidden] { display: none !important; }
+.jf-mn-status .jf-mn-next { min-height: 36px; }

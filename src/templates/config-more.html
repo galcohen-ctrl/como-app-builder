@@ -1,0 +1,52 @@
+    <div class="cp-page" id="cp-more" style="display:none;">
+      <div class="cp-master">
+        <h3 class="cp-head">Editing page</h3>
+        <div class="cp-page-title">More</div>
+        <div class="cp-page-sub">Choose which tiles Members see in More, drag to reorder, and use the pencil to edit a page.</div>
+
+        <div class="cp-section open">
+          <div class="cp-head-row">Header <span class="chev">›</span></div>
+          <div class="cp-body">
+            <div class="cp-field">
+              <label>Page subtitle</label>
+              <input class="cp-input-text" data-bind-text=".app-page[data-page='more'] .app-top-header .brand-text .sub" value="Everything else" />
+            </div>
+          </div>
+        </div>
+
+        <div class="cp-section open">
+          <div class="cp-head-row">Layout <span class="chev">›</span></div>
+          <div class="cp-body">
+            <div class="cp-radio-group" id="more-layout-group">
+              <div class="cp-radio active" data-more-layout="grid">Grid</div>
+              <div class="cp-radio" data-more-layout="list">List</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cp-section open">
+          <div class="cp-head-row">More tiles <span class="chev">›</span></div>
+          <div class="cp-body">
+            <div class="cp-toggle-row"><span class="lbl">Home</span><span class="toggle" data-bind=".more-tile:nth-child(1)"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">My Account</span><span class="toggle" data-bind=".more-tile:nth-child(2)"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">My Orders</span><span class="toggle" data-bind=".more-tile:nth-child(3)"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">Loyalty Rewards</span><span class="toggle" data-bind=".more-tile:nth-child(4)"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">Our Menu</span><span class="toggle" data-bind=".more-tile:nth-child(5)"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">Find a Cafe</span><span class="toggle" data-bind=".more-tile:nth-child(6)"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">Refer a Friend</span><span class="toggle" data-bind=".more-tile:nth-child(7)"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">Our Story</span><span class="toggle" data-bind=".more-tile:nth-child(8)"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">Contact Us</span><span class="toggle" data-bind=".more-tile:nth-child(9)"></span></div>
+            <div class="cp-toggle-row"><span class="lbl">About Us</span><span class="toggle" data-bind=".more-tile:nth-child(10)"></span></div>
+          </div>
+        </div>
+
+        <div class="cp-section open">
+          <div class="cp-head-row">Custom pages <span class="chev">›</span></div>
+          <div class="cp-body">
+            <div class="cp-hint-inline">Need a page of your own, such as a campaign or a secret menu? Create it here and it gets its own tile in More.</div>
+            <button class="cp-add-widget-btn" id="more-create-page" type="button">+ Create a custom page</button>
+          </div>
+        </div>
+
+      </div>
+    </div>

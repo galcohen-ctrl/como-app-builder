@@ -1,0 +1,142 @@
+/* Question 5: tiles pick the starting Home; a numbered, read-only list says what Members see; the numbers repeat beside the phone. */
+.bridge-experiment[data-bridge-stage="wizard"][data-j-step="home"] #preview-area { padding:14px 64px 30px; }
+.bridge-experiment[data-bridge-stage="wizard"][data-j-step="home"] .br-title { font-size:clamp(28px,2.3vw,34px); }
+.bridge-experiment[data-bridge-stage="wizard"][data-j-step="home"] .br-actions { position:sticky; bottom:0; z-index:4; padding-block:10px; margin-top:12px; background:white; box-shadow:0 40px 0 0 white; }
+.jf-home-tiles .jf-navigation-tiles { gap:10px; }
+.jf-home-tiles.three .jf-navigation-tiles { grid-template-columns:minmax(0,1fr); }
+.jf-home-tiles .jf-navigation-tile { display:grid; grid-template-columns:36px minmax(0,1fr) 20px; grid-template-areas:"icon title check" "icon desc check"; column-gap:12px; row-gap:2px; align-items:start; padding:14px 16px; border-width:1px; border-radius:12px; }
+.jf-home-tiles .jf-navigation-tile-top { display:contents; }
+.jf-home-tiles .jf-navigation-icon { grid-area:icon; width:36px; height:36px; color:var(--muted); background:#f4f5f7; }
+.jf-home-tiles .jf-navigation-icon svg { width:18px; height:18px; }
+.jf-home-tiles .jf-navigation-check { grid-area:check; }
+.jf-home-tiles .jf-navigation-tile > b { grid-area:title; font-size:15px; line-height:1.35; }
+.jf-home-tiles .jf-navigation-description { grid-area:desc; font-size:12.5px; }
+.jf-home-tiles .jf-navigation-tile[aria-checked="true"] { box-shadow:inset 0 0 0 1px var(--como); }
+.jf-home-tiles .jf-navigation-tile[aria-checked="true"] .jf-navigation-icon { color:var(--como); background:var(--como-soft); }
+
+.jf-legend { max-width:640px; margin-top:22px; }
+.jf-legend h2 { margin:0 0 8px; font-size:15px; line-height:1.35; }
+.jf-legend-list { display:grid; gap:2px; margin:0; padding:0; list-style:none; }
+.jf-legend-list li { display:flex; align-items:flex-start; gap:12px; padding:7px 10px; margin-inline:-10px; border-radius:10px; transition:background-color 120ms ease; }
+.jf-legend-num { flex:none; display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--como); color:white; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
+.jf-legend-text { min-width:0; font-size:13px; line-height:1.45; color:var(--muted); }
+.jf-legend-text b { display:block; color:var(--ink); font-size:14px; }
+.jf-legend-note { margin:10px 0 0; color:var(--muted); font-size:12.5px; line-height:1.5; }
+.jf-legend-note + .jf-legend-note { margin-top:4px; }
+
+#jf-home-pins { position:absolute; inset:0; z-index:3; pointer-events:none; }
+.jf-pin { position:absolute; left:-48px; display:grid; place-items:center; width:24px; height:24px; margin-top:-12px; border-radius:50%; background:var(--como); color:white; font:700 12px/1 Inter,system-ui,sans-serif; box-shadow:0 2px 6px rgba(38,42,255,.28); pointer-events:auto; }
+.jf-pin::after { content:""; position:absolute; left:100%; top:50%; width:20px; height:1.5px; background:var(--como); opacity:.55; }
+@media (hover:hover) and (pointer:fine) { .jf-legend-list li:hover { background:var(--como-soft); } }
+@media (prefers-reduced-motion:reduce) { .jf-legend-list li { transition:none; } }
+/* Shorter screens (1280 × 800 and below): one line per list row and tighter tiles, so the question fits without scrolling. */
+@media (max-height:860px) {
+  .jf-home-tiles .jf-navigation-tile { padding:10px 14px; }
+  .jf-legend { margin-top:16px; }
+  .jf-legend h2 { margin-bottom:4px; }
+  .jf-legend-list li { align-items:center; padding-block:4px; }
+  .jf-legend-text b { display:inline; }
+  .jf-legend-text span::before { content:" · "; }
+  .jf-legend-note { margin-top:6px; line-height:1.45; }
+}
+@media (max-height:750px) {
+  .bridge-experiment[data-bridge-stage="wizard"][data-j-step="home"] #bridge-surface { padding-block:20px; }
+  .bridge-experiment[data-bridge-stage="wizard"][data-j-step="home"] .br-title { font-size:30px; }
+  .jf-legend { margin-top:16px; }
+}
+
+/* Order online card alone on Home (Gal, 2026-11-26): it fills the screen and the button sits top, center or bottom.
+   Question 4 previews only the card and the menu bar, so it keeps the normal card. */
+body:not(.jf-order-only) .app-page[data-page="home"][data-order-solo].active { position:relative; min-height:100%; }
+body:not(.jf-order-only) .app-page[data-order-solo] > .app-top-header { position:relative; z-index:1; background:transparent; }
+body:not(.jf-order-only) .app-page[data-order-solo] .brand-text .name { color:white; text-shadow:0 1px 4px rgba(0,0,0,.5); }
+body:not(.jf-order-only) .app-page[data-order-solo] > :is(.px-sample-label,.category-badge) { display:none; }
+body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webview"] { position:absolute; inset:0; z-index:0; margin:0; padding:0; }
+body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webview"] .pc-carousel-wrap { display:flex; height:100%; margin:0; padding:0; overflow:hidden; }
+body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webview"] .pc-dots { display:none; }
+body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webview"] .pc-card { flex:1 0 100%; width:100%; height:100%; min-height:0; margin:0; border:0; border-radius:0; flex-direction:column; align-items:stretch; justify-content:flex-end; padding:0 0 104px; transform:none; box-shadow:none; }
+body:not(.jf-order-only) .app-page[data-order-solo="center"] > [data-widget="promo-webview"] .pc-card { justify-content:center; padding:0; }
+body:not(.jf-order-only) .app-page[data-order-solo="top"] > [data-widget="promo-webview"] .pc-card { justify-content:flex-start; padding:124px 0 0; }
+body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webview"] .pc-card-img::after { background:linear-gradient(180deg,rgba(0,0,0,.45) 0,transparent 26%,transparent 42%,rgba(0,0,0,.72) 100%); }
+body:not(.jf-order-only) .app-page[data-order-solo="center"] > [data-widget="promo-webview"] .pc-card-img::after { background:linear-gradient(180deg,rgba(0,0,0,.45) 0,rgba(0,0,0,.35) 30%,rgba(0,0,0,.55) 100%); }
+body:not(.jf-order-only) .app-page[data-order-solo="top"] > [data-widget="promo-webview"] .pc-card-img::after { background:linear-gradient(180deg,rgba(0,0,0,.72) 0,rgba(0,0,0,.4) 40%,transparent 70%); }
+body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webview"] .pc-card-body { padding:0 22px; }
+body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webview"] .pc-card-headline { font-size:26px; line-height:1.15; }
+body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webview"] .pc-card-desc { margin-top:6px; font-size:14px; }
+body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webview"] .pc-card-btn { width:100%; margin-top:16px; padding-block:13px; justify-content:center; text-align:center; }
+
+.app-page[data-page="home"] > .jf-hub-widget { margin-inline:0; width:auto; }
+/* Home Punch Card: one full-width card, one row of round stamps. */
+.jf-hub-items.punch { display:block; }
+.jf-punch-card { padding:14px; border-radius:11px; background:color-mix(in srgb,var(--p-accent) 7%,var(--p-panel)); }
+.jf-punch-top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.jf-punch-top b { font-size:13px; }
+.jf-punch-top span { color:var(--p-text-muted); font-size:11px; font-weight:650; white-space:nowrap; }
+.jf-punch-stamps { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:5px; margin:12px 0 10px; }
+.jf-punch-stamps i { aspect-ratio:1; border:1.5px dashed color-mix(in srgb,var(--p-accent) 45%,transparent); border-radius:50%; }
+.jf-punch-stamps i.on { border:0; background:var(--p-accent); }
+.jf-punch-card small { display:block; color:var(--p-text-muted); font-size:11px; }
+
+/* Brand header (Gal and Celia, Dec 1; Celia's "Split-Header Hero"). The header, the greeting and the points card share the
+   brand color across the phone's width, and the points card rounds the block off. As Members scroll, the header stays on
+   top and the points fold into a slim bar inside it (journey-model.js syncBrandHead). */
+.device-screen:has(.app-page[data-page="home"].jf-brand-head.active) .status-bar { background: var(--p-accent); --p-text: var(--p-accent-ink, #fff); color: var(--p-accent-ink, #fff); }
+.app-page.jf-brand-head > .app-top-header { margin: 0 -16px; padding: 12px 16px 10px; background: var(--p-accent); color: var(--p-accent-ink, #fff); }
+.app-page.jf-brand-head > .phone-reels-chip:not(.hidden-slot) ~ .app-top-header { padding-top: 52px; }
+.app-page.jf-brand-head > .app-top-header .brand-text :is(.name, .sub) { color: inherit; }
+.app-page.jf-brand-head > .app-top-header .brand-text .sub { opacity: .82; }
+/* The logo sits on a white tile, so any logo reads on any brand color; initials take the brand color. */
+#app-shell .app-page.jf-brand-head > .app-top-header .brand-mark { border: 0 !important; background-color: #fff !important; color: var(--p-accent) !important; box-shadow: 0 2px 10px rgba(0, 0, 0, .18) !important; font-weight: 800 !important; }
+#app-shell .app-page.jf-brand-head > .app-top-header .brand-mark.has-logo { box-sizing: border-box; padding: 4px; background-origin: content-box !important; background-size: contain !important; }
+.app-page.jf-brand-head > .app-top-header .icon-btn { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .34); color: inherit; }
+.app-page.jf-brand-head > .app-top-header .icon-btn svg { color: inherit !important; }
+.app-page.jf-brand-head > .app-top-header .header-tap-target:hover { background: rgba(255, 255, 255, .12); }
+.app-page.jf-brand-head > .greet-row { margin: 0 -16px; padding: 2px 18px 6px; background: var(--p-accent); color: var(--p-accent-ink, #fff); box-shadow: 0 -2px 0 var(--p-accent); }
+.app-page.jf-brand-head > .greet-row :is(.hello, .g-title) { color: inherit; }
+.app-page.jf-brand-head > .greet-row :is(.g-sub, .memid) { color: inherit; opacity: .82; }
+.app-page.jf-brand-head > .greet-row .g-login-btn { background: #fff; color: var(--p-accent); }
+.app-page.jf-brand-head > .greet-row.is-guest { margin-bottom: 16px; padding-bottom: 20px; }
+.app-page.jf-brand-head > .loyalty-card { position: relative; margin: 0 -16px 16px; padding: 16px 30px 22px; border: 0; border-radius: 0 !important; background: var(--p-accent); color: var(--p-accent-ink, #fff); box-shadow: 0 -2px 0 var(--p-accent); }
+.app-page.jf-brand-head > .loyalty-card > * { position: relative; z-index: 1; }
+.app-page.jf-brand-head > .loyalty-card :is(.lc-label, .lc-points, .lc-next-txt, .lc-ring-label b, .lc-ring-label span) { color: inherit; }
+.app-page.jf-brand-head > .loyalty-card :is(.lc-label, .lc-next-txt, .lc-ring-label span) { opacity: .82; }
+.app-page.jf-brand-head > .loyalty-card .lc-bar { background: rgba(255, 255, 255, .25); }
+.app-page.jf-brand-head > .loyalty-card .lc-bar span { background: currentColor; }
+.app-page.jf-brand-head > .loyalty-card .lc-ring-track { stroke: rgba(255, 255, 255, .25); }
+.app-page.jf-brand-head > .loyalty-card .lc-ring-fill { stroke: currentColor; }
+.app-page.jf-brand-head > .loyalty-card .lc-card-btn { border-color: currentColor; color: inherit; }
+
+/* Depth (Gal, Dec 1, like her Stickily example): the brand area runs on behind Home and darkens toward its edge, the points
+   sit in a glass panel, and the first section floats over the lower edge with a shadow (journey-model.js marks the
+   .jf-head-end and .jf-head-lift elements). */
+.app-page.jf-brand-head > .jf-head-end { padding-bottom: 62px !important; background: linear-gradient(180deg, var(--p-accent) 0, var(--p-accent) 40%, color-mix(in srgb, var(--p-accent) 78%, #000) 100%) !important; }
+.app-page.jf-brand-head > .greet-row.jf-head-end { padding-bottom: 50px !important; }
+.app-page.jf-brand-head > .loyalty-card.jf-head-end::before { content: ""; position: absolute; inset: 4px 14px 42px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 18px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); pointer-events: none; }
+.app-page.jf-brand-head > .jf-head-lift { position: relative; z-index: 2; margin-top: -30px !important; box-shadow: 0 20px 38px -18px rgba(20, 16, 60, .45), 0 2px 8px rgba(20, 16, 60, .08); }
+.app-page.jf-brand-head > .jf-head-lift.jf-lift-surface { padding: 14px 14px 4px; border-radius: 20px; background: var(--p-panel, #fff); }
+.app-page.jf-brand-head > .jf-head-lift:not(.jf-lift-surface) { border-radius: var(--p-card-radius, 16px); }
+
+/* No sample chips on the phone (Gal, Dec 1): "Sample member" on Home, "Sample content" on About Us and Our Story. */
+.app-page[data-page="home"] > .px-home-sample, .member-story-content > .px-sample-label { display: none !important; }
+
+/* Folded (Gal, Dec 1): a compact bar slides in on top as the big header scrolls away: the logo small at the top left, the
+   Member's name and points (a guest gets "Join and earn"), and the profile button at the top right. It is a zero-height
+   sticky layer (journey-model.js syncBrandHead), so nothing below moves when it appears. */
+.app-page > .jf-fold { display: none; }
+.app-page.jf-brand-head > .jf-fold { display: block; position: sticky; top: 0; z-index: 8; height: 0; margin: 0 -16px; }
+.jf-fold-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px; height: 56px; padding: 8px 14px; box-sizing: border-box; border-radius: 0 0 18px 18px; background: var(--p-accent); color: var(--p-accent-ink, #fff); box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .55); opacity: 0; transform: translateY(-100%); pointer-events: none; transition: transform .24s cubic-bezier(.2, .8, .2, 1), opacity .18s ease; }
+.app-page.jf-brand-head.is-folded > .jf-fold .jf-fold-bar { opacity: 1; transform: none; pointer-events: auto; }
+.jf-fold-logo { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #fff center / contain no-repeat; background-origin: content-box; padding: 3px; box-sizing: border-box; color: var(--p-accent); font-size: 12px; font-weight: 800; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.jf-fold-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.jf-fold-member { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11.5px; white-space: nowrap; }
+.jf-fold-member b { overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 750; }
+.jf-fold-member span { font-weight: 750; }
+.jf-fold-track { display: block; height: 5px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, .25); }
+.jf-fold-track span { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.jf-fold-guest { display: none; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; white-space: nowrap; }
+.jf-fold-join { padding: 5px 11px; border-radius: 999px; background: #fff; color: var(--p-accent); font-size: 11px; font-weight: 750; }
+.app-page.jf-brand-head:has(> .greet-row.is-guest) .jf-fold-guest { display: flex; }
+.app-page.jf-brand-head:has(> .greet-row.is-guest) :is(.jf-fold-member, .jf-fold-track) { display: none; }
+.jf-fold-bar .icon-btn { flex: none; margin-left: 2px; background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .34); color: inherit; }
+.jf-fold-bar .icon-btn svg { color: inherit !important; }
+@media (prefers-reduced-motion: reduce) { .jf-fold-bar { transition: opacity .12s linear; transform: none; } }

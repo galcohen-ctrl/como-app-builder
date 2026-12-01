@@ -1,0 +1,32 @@
+/* Rewards list (Option A, 2026-11-29): a section the merchant is pointing at in "+ Add a section" shows on the
+   phone with a dashed outline and a "Preview" tag (the approved mock-up's look). Nothing is added until they click. */
+#app-shell .jf-rw-preview {
+  position: relative;
+  outline: 2px dashed var(--como, #262aff) !important;
+  outline-offset: 3px;
+  border-radius: 14px;
+  box-shadow: none !important;
+  pointer-events: none;
+  animation: jf-rw-preview-in .2s cubic-bezier(.2, .8, .2, 1);
+}
+#app-shell .jf-rw-preview::after {
+  content: "Preview";
+  position: absolute;
+  top: -9px;
+  right: 8px;
+  z-index: 3;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--como, #262aff);
+  color: var(--como, #262aff);
+  font: 700 9.5px/1.5 system-ui, -apple-system, sans-serif;
+  letter-spacing: .02em;
+}
+@keyframes jf-rw-preview-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app-shell .jf-rw-preview { animation: none; }
+}

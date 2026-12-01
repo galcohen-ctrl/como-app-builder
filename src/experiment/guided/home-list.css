@@ -1,0 +1,32 @@
+/* Home list (Option A): the "+ Add a section" hover preview on the phone. Phone-only and owned by home-list.js;
+   the previewed element is a copy (or a sample), so nothing here touches Vision's real sections. */
+#app-shell .jf-hl-preview {
+  outline: 2px dashed var(--como, #262aff) !important;
+  outline-offset: 3px;
+  border-radius: 12px;
+  z-index: 2;
+  pointer-events: none;
+}
+#app-shell .jf-hl-group { display: flow-root; }
+#app-shell .jf-hl-group > .jf-hub-widget { margin-inline: 0; width: auto; }
+#app-shell .jf-hl-preview > .jf-hl-tag {
+  all: initial;
+  position: absolute;
+  top: -10px;
+  right: 8px;
+  z-index: 3;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--como, #262aff);
+  box-shadow: inset 0 0 0 1px var(--como, #262aff);
+  font: 700 9.5px/1.6 Inter, system-ui, sans-serif;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+#app-shell .jf-hl-inset > .jf-hl-tag { top: 6px; right: 6px; }
+#app-shell .jf-hl-appear { animation: jf-hl-appear .45s cubic-bezier(.16, 1, .3, 1) both; transform-origin: 50% 0; }
+@keyframes jf-hl-appear { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #app-shell .jf-hl-appear { animation: none; } }
+/* An empty Home's placeholder steps aside while a section is previewed. */
+#app-shell .app-page[data-page="home"]:has(> .jf-hl-preview) > .empty-canvas { display: none !important; }

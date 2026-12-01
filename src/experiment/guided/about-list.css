@@ -1,0 +1,5 @@
+/* About Us / Our Story / Contact Us as list cards (Gal, Nov 29): Vision's page editor narrowed to the part being checked,
+   only while a guided list card is on screen. The Full editor always shows the whole editor. */
+body.jf-listmode .cp-detail.jf-bp-focus > .cp-detail-sub,
+body.jf-listmode .cp-detail.jf-bp-focus > .cp-section:not(.jf-bp-on),
+body.jf-listmode .cp-detail.jf-bp-focus > .cp-section.jf-bp-on > .cp-head-row { display: none; }

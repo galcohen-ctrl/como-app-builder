@@ -1,0 +1,240 @@
+.branding-page { display: flex; flex-direction: column; gap: 0; }
+.branding-page [hidden] { display: none !important; }
+/* The drills render outside .branding-page once they move into the third panel. */
+.brand-drill [hidden] { display: none !important; }
+.branding-page .cp-section { border-radius: 8px; }
+.branding-page .cp-head-row { letter-spacing: 0; }
+.branding-page .cp-page-title { margin-bottom: 20px; }
+.branding-page .gf-swatch-row { flex-wrap: wrap; }
+
+/* ---------- Basics list (Logo / Brand colour / Background) ---------- */
+.brand-basics { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.brand-basics .brand-tune-row { padding: 12px 12px 12px 14px; }
+.brand-accent-row { position: relative; cursor: pointer; overflow: hidden; }
+.brand-drill .brand-accent-row {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 48px; margin: 0 0 14px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fff;
+}
+.brand-accent-label { flex: 1; min-width: 0; font-size: 12px; font-weight: 650; color: var(--ink); }
+.brand-accent-circle {
+  width: 22px; height: 22px; flex: none;
+  border-radius: 50%; background: var(--p-accent);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+}
+.brand-accent-edit { width: 14px; height: 14px; flex: none; color: var(--muted); }
+.brand-accent-row:hover .brand-accent-edit { color: var(--ink); }
+/* Sits above the invisible colour input that covers the row, so it can take focus and paste. */
+.brand-accent-hex-input {
+  position: relative; z-index: 1;
+  width: 84px; padding: 4px 6px; margin: -4px 0;
+  border: 1px solid transparent; border-radius: 6px; background: transparent;
+  font: inherit; font-size: 12px; font-weight: 500; color: var(--muted);
+  text-align: right; text-transform: uppercase; cursor: text;
+}
+.brand-accent-hex-input:hover { border-color: var(--line); }
+.brand-accent-hex-input:focus { outline: none; border-color: var(--como); background: #fff; color: var(--ink); }
+.brand-accent-hex-input.invalid { border-color: #d14343; }
+/* The native picker is the interaction; hide it visually but keep it focusable. */
+.brand-accent-input {
+  position: absolute; inset: 0;
+  opacity: 0; width: 100%; height: 100%; padding: 0;
+  border: 0; cursor: pointer;
+}
+.brand-tune-swatch {
+  width: 22px; height: 22px; flex: none;
+  border-radius: 50%; background: var(--p-bg);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+}
+.branding-themes { margin: 16px 0 20px; }
+.branding-themes h4 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--ink); }
+.branding-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.branding-theme-card {
+  display: grid; grid-template-rows: 28px auto minmax(25px, auto); align-content: start; gap: 6px;
+  min-width: 0; min-height: 82px; padding: 9px;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
+  text-align: left; font: inherit; cursor: pointer;
+}
+.branding-theme-card:hover:not(:disabled),
+.branding-theme-card[aria-pressed="true"] { border-color: var(--como); background: var(--como-soft); }
+.branding-theme-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.branding-theme-card:disabled { cursor: not-allowed; opacity: .58; }
+.branding-theme-swatches { display: flex; align-items: center; gap: 5px; }
+.branding-theme-swatches i { width: 18px; height: 18px; border: 1px solid rgba(0,0,0,.1); border-radius: 5px; }
+.branding-theme-name { font-size: 12px; font-weight: 700; }
+.branding-theme-status { color: var(--muted); font-size: 10px; line-height: 1.3; }
+.branding-theme-card:not(:disabled) .branding-theme-status { color: #236744; }
+
+/* Splash screen — lives in .brand-basics but earns its own emphasis because
+   it is the merchant's most missable moment: the first frame customers see. */
+.brand-splash-row {
+  background: linear-gradient(180deg, var(--como-soft) 0%, #fff 65%);
+  border-color: color-mix(in oklch, var(--como) 22%, var(--line));
+}
+.brand-splash-row:hover { border-color: color-mix(in oklch, var(--como) 45%, var(--line)); }
+.brand-splash-row .w-name { color: var(--ink); font-weight: 650; }
+.brand-splash-row .chev { color: var(--como); }
+.brand-splash-ic {
+  width: 30px; height: 30px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 8px;
+  background: var(--como-soft);
+  color: var(--como);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--como) 18%, transparent);
+}
+.brand-splash-ic svg { width: 18px; height: 18px; display: block; }
+
+/* ---------- Info dots ---------- */
+/* Sections clip their children, so a tooltip owner has to opt out and restore its own corners. */
+.branding-page .cp-section:has(.ms-info) { overflow: visible; }
+.branding-page .cp-section:has(.ms-info) .cp-head-row { border-radius: 8px 8px 0 0; }
+.branding-page .cp-section:has(.ms-info):not(.open) .cp-head-row { border-radius: 8px; }
+.branding-page .cp-head-row .ms-info { margin-left: 7px; }
+.branding-page .cp-mini-label { display: inline-flex; align-items: center; gap: 6px; }
+.brand-drill .cp-field label { display: flex; align-items: center; gap: 6px; }
+.brand-drill .cp-detail-header .ms-info { margin-left: 7px; }
+/* The tooltip is anchored to the row that owns it, not to the 14px dot, so it can
+   never overflow the panel sideways. Panels are tall, so it drops below. */
+.branding-page .cp-head-row,
+.branding-page .cp-slider-row,
+.brand-drill .cp-detail-header { position: relative; }
+.branding-page .ms-info,
+.branding-page button.ms-info,
+.brand-drill .ms-info,
+.brand-drill button.ms-info { position: static; }
+.branding-page .ms-info::after,
+.brand-drill .ms-info::after {
+  top: calc(100% + 8px); bottom: auto;
+  left: 0; right: 0; width: auto;
+}
+
+/* ---------- Fine-tune rows (open the third panel) ---------- */
+.brand-tune-row { cursor: pointer; }
+.brand-tune-row.l3-active { border-color: var(--como); background: var(--como-soft); }
+.brand-tune-val {
+  font-size: 12px; font-weight: 500; color: var(--muted);
+  max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.brand-tune-dots { display: inline-flex; gap: 3px; }
+.brand-tune-dots i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--line); }
+.brand-tune-row .chev {
+  flex: none; width: 18px; text-align: center;
+  font-size: 17px; line-height: 1; color: var(--muted);
+}
+.brand-tune-row:hover .chev { color: var(--ink); }
+.brand-tune-warn { display: none; }
+body[data-branding-touched="true"][data-branding-safe="false"] .brand-tune-warn {
+  display: inline-flex; align-items: center;
+  padding: 3px 8px; border-radius: 999px;
+  background: #fdf1d8; color: #8a5a00;
+  font-size: 11px; font-weight: 700;
+}
+body[data-branding-touched="true"][data-branding-safe="false"] .brand-tune-dots,
+body[data-branding-touched="true"][data-branding-safe="false"] .brand-tune-row:has(.brand-tune-warn) .brand-tune-val,
+body[data-branding-touched="true"][data-branding-safe="false"] .brand-tune-row:has(.brand-tune-warn) .brand-tune-swatch { display: none; }
+body[data-branding-touched="true"][data-branding-safe="false"] .brand-tune-row:has(.brand-tune-warn) { border-color: #e6ca8b; }
+.branding-contrast-warning {
+  display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: start;
+  margin: 2px 0; padding: 10px 12px; border-radius: 9px;
+  background: var(--warning-soft); color: var(--warning);
+  font-size: 11.5px; font-weight: 650; line-height: 1.45;
+}
+.branding-contrast-warning::before {
+  content: "!"; grid-row: 1; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%;
+  display: inline-grid; place-items: center;
+  background: var(--warning); color: #fff; font-size: 10px; font-weight: 800;
+}
+.branding-contrast-message { grid-column: 2; grid-row: 1; }
+.branding-contrast-fix {
+  grid-column: 2; justify-self: start; padding: 5px 10px;
+  border: 1px solid var(--warning); border-radius: 7px; background: transparent;
+  color: var(--warning); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.branding-contrast-fix:hover { background: var(--warning); color: #fff; }
+.branding-contrast-fix:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.cp-color-row.has-inline-contrast,
+.brand-accent-row.has-inline-contrast { border-color: #e6ca8b; }
+.cp-color-row.has-inline-contrast,
+.brand-accent-row.has-inline-contrast { flex-wrap: wrap; }
+.branding-inline-contrast {
+  display: grid; flex: 0 0 100%; width: 100%; max-width: 100%; box-sizing: border-box; gap: 5px;
+  margin-top: 5px; padding: 8px 10px;
+  border-radius: 7px; background: var(--warning-soft); color: var(--warning);
+  font-size: 11px; font-weight: 600; line-height: 1.4;
+}
+.branding-inline-contrast .branding-contrast-fix { grid-column: auto; }
+.branding-inline-hint { font-weight: 500; }
+.brand-image-block.has-inline-contrast { padding: 8px; border: 1px solid #e6ca8b; border-radius: 8px; }
+.brand-image-block .branding-inline-contrast { grid-column: 1 / -1; }
+.brand-image-block { display: grid; gap: 10px; margin: 14px 0; }
+.brand-image-block .cp-hint-inline { margin: 0; }
+/* The phone frame paints a background photo once; the inner scroll area would otherwise repeat it with a seam. */
+body[data-appbg="image"] .app-shell { background: transparent; }
+.brand-gradient-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.brand-gradient-presets button {
+  min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  background: linear-gradient(135deg in oklch, var(--gradient-start), var(--gradient-end));
+}
+/* A gradient chip under a "Solid colour" segment contradicts the mode the
+   merchant just picked, so solid mode shows the start colour flat. */
+.brand-gradient-presets[data-mode="solid"] button { background: var(--gradient-solid, var(--gradient-start)); }
+.brand-gradient-presets button:hover { border-color: var(--como); }
+.brand-direction-row { display: flex; gap: 8px; margin: 12px 0; }
+.brand-direction-row button {
+  width: 44px; height: 44px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer;
+}
+.brand-direction-row button[aria-pressed="true"] { background: var(--como-soft); color: var(--como); border-color: var(--como); }
+.brand-direction-row svg { width: 20px; height: 20px; }
+#appbg-swap { margin-left: auto; }
+.branding-page .cp-slider-row { flex-wrap: wrap; }
+.branding-page .cp-mini-label { min-width: 100px; }
+.brand-texture-option { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; cursor: pointer; }
+.config-column .brand-texture-option input { min-height: auto; width: 18px; height: 18px; accent-color: var(--como); }
+.brand-shape-control + .brand-shape-control { margin-top: 20px; }
+.brand-shape-control > label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+.brand-shape-control > label span { font-weight: 500; color: var(--muted); }
+.brand-shape-control .cp-slider { width: 100%; margin: 12px 0 4px; }
+.brand-range-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.brand-font-picker + .brand-font-picker { margin-top: 18px; }
+.brand-font-picker > label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 600; }
+.brand-font-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+  color: var(--ink); font-size: 14px; text-align: left; cursor: pointer;
+}
+.brand-font-trigger span { overflow-wrap: anywhere; }
+.brand-font-trigger svg { width: 16px; height: 16px; flex: none; }
+.brand-font-trigger[aria-expanded="true"] { border-color: var(--como); }
+.brand-font-panel { padding: 10px 0; }
+.brand-font-results { max-height: 240px; overflow-y: auto; margin-top: 8px; scrollbar-width: thin; }
+.brand-font-option {
+  display: block; width: 100%; padding: 10px 12px; background: transparent; border: 0; border-radius: 4px;
+  text-align: left; font-size: 14px; color: var(--ink); cursor: pointer; overflow-wrap: anywhere;
+}
+.brand-font-option:hover, .brand-font-option:focus-visible { background: var(--bg); }
+.brand-font-option[aria-pressed="true"] { background: var(--como-soft); color: var(--como); font-weight: 650; }
+.brand-font-status { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+.brand-font-status:empty { display: none; }
+.brand-font-picker[aria-busy="true"] .brand-font-trigger { opacity: .65; }
+.brand-custom-font { margin-top: 18px; font-size: 12px; color: var(--muted); }
+.brand-custom-font summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.brand-custom-font-help { margin: 6px 0 10px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+#brand-custom-font-btn { min-height: 40px; }
+.font-legal-check { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--como-soft); font-size: 12.5px; line-height: 1.45; color: var(--ink); cursor: pointer; }
+.font-legal-check input { margin-top: 2px; accent-color: var(--como); flex: none; }
+.brand-custom-font-help { margin: 6px 0 10px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+#brand-custom-font-btn { min-height: 40px; }
+.app-shell :is(.loyalty-card, .stat-tile, .pc-card, .prog-card, .punch-card, .oa-card, .ti-card, .mc-card, .loc-card, .rw-block-banner, .px-login-card) {
+  border-radius: var(--p-card-radius, 12px);
+}
+.app-shell :is(button, .pc-cta, .guest-cta, .lc-cta) { border-radius: var(--p-button-radius, 10px); }
+.app-shell button.more-tile,
+.app-shell .px-account-actions button { border-radius: var(--p-card-radius, 12px); }
+.bottom-nav .nav-item:not(.active) svg,
+.app-shell :is(.t-ic, .px-profile-icon, .icon-btn) svg { color: var(--p-icon, inherit); }
+@media (max-width: 600px) {
+  .branding-page .cp-body { padding-inline: 12px; }
+  .branding-page .cp-slider-row .cp-slider { min-width: 80px; }
+}

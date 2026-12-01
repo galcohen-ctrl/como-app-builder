@@ -1,0 +1,187 @@
+@layer components {
+  /* ============================================================
+     IMAGE ADJUST — in-preview reposition / zoom / rotate / crop
+     ============================================================ */
+
+  /* Zoom-to-fit: imageAdjust.js sizes the magnification to the slot being
+     edited and writes the transform inline, so the header logo and a full-width
+     promo card both land at a comfortable working size. Reset on close. */
+  #device-stage { transition: transform .34s cubic-bezier(0.23, 1, 0.32, 1); }
+  body.ia-adjusting #device-stage { position: relative; z-index: 5; }
+  /* Lock the column while a session is open: the magnified stage would
+     otherwise grow the scroll area and shift the frame mid-edit. */
+  body.ia-adjusting .preview-area { overflow: hidden; }
+
+  /* --ia-zoom is written by imageAdjust.js while a session is magnified. Every
+     rule below divides by it so the editing chrome keeps the same on-screen
+     weight whether the frame is at 1x or 4x. */
+  .ia-active {
+    --z: var(--ia-zoom, 1);
+    position: relative;
+    outline: calc(3px / var(--z)) solid var(--como);
+    box-shadow: 0 0 0 calc(6px / var(--z)) color-mix(in srgb, var(--como) 18%, transparent),
+      0 0 calc(26px / var(--z)) color-mix(in srgb, var(--como) 45%, transparent);
+    cursor: grab;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #device-frame .ia-active,
+  #launch-device-stage .ia-active {
+    background-image: none !important;
+    background-color: var(--p-panel, #fff) !important;
+  }
+  body.ia-bg-adjusting #device-frame .ia-active { background-color: var(--ia-fill, #888) !important; }
+  .ia-active::after {
+    content: "";
+    position: absolute; inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 calc(2px / var(--z)) rgba(255, 255, 255, .35);
+    animation: iaPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes iaPulse { 0%, 100% { opacity: .35; } 50% { opacity: .9; } }
+
+  .ia-layer {
+    position: absolute; left: 50%; top: 50%;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transform: translate(-50%, -50%);
+    transform-origin: center center;
+    user-select: none; -webkit-user-drag: none;
+    will-change: transform;
+    z-index: 2;
+  }
+  .ia-active.ia-animating .ia-layer { transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+
+  /* Moving the app background: only the photo stays on the phone, so the merchant sees all of it. The screen's own
+     background switches to the fill colour a baked gap would get, so zooming out previews the real result. */
+  body.ia-bg-adjusting .device-screen { background: var(--ia-fill, #888); }
+  body.ia-bg-adjusting .device-screen > :not(.ia-layer):not(.ia-cropbox) { visibility: hidden; }
+
+  /* Crop launcher — perches on the frame's top edge, set in from the corner so
+     a gap shows, and never covers the image it is there to crop. Lives on the
+     body because .ia-active clips its own children. */
+  .ia-crop-fab {
+    position: fixed; z-index: 10002;
+    display: inline-flex; align-items: center;
+    height: 28px; width: 28px; padding: 0;
+    border: none; border-radius: 999px;
+    background: rgba(18, 18, 26, .82); color: #fff;
+    box-shadow: 0 3px 10px rgba(12, 10, 22, .3);
+    cursor: pointer; overflow: hidden; transition: width .18s;
+  }
+  /* Fallback for a frame sitting flush against the top of the window — there is
+     no line to perch on, so it tucks into the corner instead. */
+  .ia-crop-fab.is-inside { background: rgba(18, 18, 26, .72); box-shadow: none; }
+  .ia-crop-fab svg { width: 15px; height: 15px; flex: none; margin: 0 6.5px; }
+  .ia-crop-fab span {
+    white-space: nowrap; font-size: 11.5px; font-weight: 650;
+    max-width: 0; opacity: 0; transition: .18s;
+  }
+  .ia-crop-fab:hover { width: 78px; }
+  .ia-crop-fab:hover span { max-width: 58px; opacity: 1; padding-right: 9px; }
+  .ia-crop-fab.is-hidden { display: none; }
+
+  /* Crop frame — starts on the whole image, pulled inward to subtract */
+  .ia-cropbox {
+    --z: var(--ia-zoom, 1);
+    position: absolute; z-index: 6; display: none;
+    border: calc(1.5px / var(--z)) solid rgba(255, 255, 255, .95);
+    box-shadow: 0 0 0 9999px rgba(12, 10, 22, .55);
+    cursor: move; touch-action: none;
+  }
+  .ia-cropping .ia-cropbox { display: block; }
+  .ia-cropping { cursor: default; }
+  .ia-active.ia-animating .ia-cropbox {
+    transition: left .32s cubic-bezier(.2, .8, .2, 1), top .32s cubic-bezier(.2, .8, .2, 1),
+      width .32s cubic-bezier(.2, .8, .2, 1), height .32s cubic-bezier(.2, .8, .2, 1);
+  }
+  .ia-grid { position: absolute; inset: 0; }
+  .ia-grid::before, .ia-grid::after { content: ""; position: absolute; }
+  .ia-grid::before {
+    left: 33.3%; right: 33.3%; top: 0; bottom: 0;
+    border-left: calc(1px / var(--z)) solid rgba(255, 255, 255, .45);
+    border-right: calc(1px / var(--z)) solid rgba(255, 255, 255, .45);
+  }
+  .ia-grid::after {
+    top: 33.3%; bottom: 33.3%; left: 0; right: 0;
+    border-top: calc(1px / var(--z)) solid rgba(255, 255, 255, .45);
+    border-bottom: calc(1px / var(--z)) solid rgba(255, 255, 255, .45);
+  }
+  .ia-h { position: absolute; }
+  .ia-corner { width: calc(16px / var(--z)); height: calc(16px / var(--z)); }
+  .ia-nw { left: 0; top: 0; border-left: calc(3px / var(--z)) solid #fff; border-top: calc(3px / var(--z)) solid #fff; cursor: nwse-resize; }
+  .ia-ne { right: 0; top: 0; border-right: calc(3px / var(--z)) solid #fff; border-top: calc(3px / var(--z)) solid #fff; cursor: nesw-resize; }
+  .ia-se { right: 0; bottom: 0; border-right: calc(3px / var(--z)) solid #fff; border-bottom: calc(3px / var(--z)) solid #fff; cursor: nwse-resize; }
+  .ia-sw { left: 0; bottom: 0; border-left: calc(3px / var(--z)) solid #fff; border-bottom: calc(3px / var(--z)) solid #fff; cursor: nesw-resize; }
+  .ia-edge { background: rgba(255, 255, 255, .95); border-radius: calc(2px / var(--z)); }
+  .ia-n { top: 0; left: 50%; transform: translateX(-50%); width: calc(26px / var(--z)); height: calc(5px / var(--z)); cursor: ns-resize; }
+  .ia-s { bottom: 0; left: 50%; transform: translateX(-50%); width: calc(26px / var(--z)); height: calc(5px / var(--z)); cursor: ns-resize; }
+  .ia-w { left: 0; top: 50%; transform: translateY(-50%); width: calc(5px / var(--z)); height: calc(26px / var(--z)); cursor: ew-resize; }
+  .ia-e { right: 0; top: 50%; transform: translateY(-50%); width: calc(5px / var(--z)); height: calc(26px / var(--z)); cursor: ew-resize; }
+
+  /* Press-and-hold ring */
+  .ia-ring {
+    position: fixed; width: 60px; height: 60px; z-index: 10000;
+    pointer-events: none; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .35));
+  }
+  .ia-ring svg { transform: rotate(-90deg); }
+  .ia-ring-disc { fill: rgba(255, 255, 255, .92); }
+  .ia-ring-track { stroke: rgba(255, 255, 255, .9); }
+  .ia-ring-fill { stroke: var(--como); stroke-linecap: round; }
+  .ia-ring-ic { position: absolute; inset: 0; display: grid; place-items: center; color: var(--como); }
+  .ia-ring-ic svg { width: 22px; height: 22px; transform: none; }
+
+  /* Floating toolbar beside the phone */
+  .ia-tools {
+    position: fixed; z-index: 9999; width: 200px;
+    background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+    box-shadow: 0 14px 34px rgba(20, 16, 40, .16);
+  }
+  .ia-tools h4 { margin: 0 0 2px; font-size: 12.5px; }
+  .ia-tools p { margin: 0 0 14px; font-size: 11px; color: var(--muted); line-height: 1.45; }
+  .ia-slider { display: block; font-size: 11px; font-weight: 650; margin-bottom: 14px; }
+  .ia-slider span { float: right; color: var(--muted); font-weight: 600; }
+  .ia-slider input { width: 100%; margin-top: 6px; accent-color: var(--como); }
+  .ia-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ia-btn {
+    border: 1px solid var(--line); background: #fff; border-radius: 10px;
+    padding: 9px 8px; font: inherit; font-size: 12px; font-weight: 650;
+    cursor: pointer; transition: .12s;
+  }
+  .ia-btn:hover:not(:disabled) { border-color: var(--como); color: var(--como); }
+  .ia-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .ia-wide { grid-column: 1 / -1; }
+  .ia-primary { background: var(--como); color: #fff; border-color: var(--como); }
+  .ia-primary:hover:not(:disabled) { filter: brightness(1.05); color: #fff; }
+  .ia-tools .ia-crop-controls { display: none; }
+  .ia-tools.is-cropping .ia-adjust-controls { display: none; }
+  .ia-tools.is-cropping .ia-crop-controls { display: block; }
+
+  /* First-upload hint: a small edit badge that pulses three times, then stays calm. */
+  .ia-hint {
+    position: fixed; z-index: 10001; width: 28px; height: 28px; padding: 0;
+    display: grid; place-items: center;
+    border: 2px solid #fff; border-radius: 50%;
+    background: var(--como); color: #fff; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(20, 16, 40, .28);
+    animation: iaHintIn .25s ease-out both;
+  }
+  .ia-hint svg { width: 13px; height: 13px; }
+  .ia-hint::after {
+    content: ''; position: absolute; inset: -2px; border-radius: 50%;
+    border: 2px solid var(--como); pointer-events: none;
+    animation: iaHintPulse 1.4s ease-out .3s 3 both;
+  }
+  @keyframes iaHintIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes iaHintPulse { from { opacity: .75; transform: scale(1); } to { opacity: 0; transform: scale(2.2); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ia-hint, .ia-hint::after { animation: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #device-stage { transition: none; }
+    .ia-active::after { animation: none; }
+    .ia-active.ia-animating .ia-layer,
+    .ia-active.ia-animating .ia-cropbox { transition: none; }
+  }
+}

@@ -1,0 +1,39 @@
+/* Full editor parity with Vision (owned by the parity sub-task). Scope rules to body.bridge-experiment[data-bridge-stage="editor"].
+   "Full editor" = editor stage without the guided task panel (.jf-deep-edit). Publishing, Vision's tour/welcome and the
+   top bar (Phone preview / QR) stay excluded on purpose. */
+
+/* 1. Step footer (Back / Save & continue; Back to … / Done inside a drill). Pages is the last visible step, so its forward
+      button (which would open the excluded Review & publish step) stays hidden; Done inside a Pages drill still shows. */
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit):has(.side-nav [data-step="pages"].active):not(:has(#cp-pages .cp-detail.show, #l3-body .cp-detail.show)) #gf-step-next { display: none !important; }
+
+/* 2. Sidebar: the collapse button, collapsed 64px rail and its hover tooltips, like Vision. */
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit).bridge-tools-open.side-collapsed:not(.l3-open):not(.l4-open) .workspace { grid-template-columns: 64px minmax(360px, 400px) 0 0 minmax(360px, 1fr) !important; }
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit).bridge-tools-open.side-collapsed.l3-open:not(.l4-open) .workspace { grid-template-columns: 64px minmax(360px, 400px) 400px 0 minmax(360px, 1fr) !important; }
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit).bridge-tools-open.side-collapsed .workspace > .side-nav { overflow: visible; }
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit).bridge-tools-open.side-collapsed .side-lbl,
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit).bridge-tools-open.side-collapsed .side-brand-name { display: none !important; }
+@media (min-width: 1180px) and (max-width: 1439.98px) {
+  body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit).bridge-tools-open.side-collapsed.l3-open:not(.l4-open) .workspace { grid-template-columns: 64px minmax(360px, 400px) 0 0 minmax(360px, 1fr) !important; }
+}
+
+/* 3. Branding keeps Vision's "Step 2" kicker (Business already shows "Step 1"). */
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit) .branding-page > .cp-head { display: block; }
+
+/* 4. Menu: Vision opens the menu source chooser directly (its tab slot adds .px-show-advanced); the experiment's
+      simplified "Visual cards / Compact list" panel is not part of Vision's full builder. */
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit) #cp-menu > .px-menu-simple { display: none !important; }
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit) #cp-menu > .ms-screen.active { display: block !important; }
+
+/* 5. Preview language: Vision's own switcher under the phone (per-language chips, a dot when translations are missing,
+      hidden for a single-language app) instead of the journey's select above the phone. */
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit) #jf-preview-controls { display: none !important; }
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit) .preview-area .ml-switcher:not([hidden]) { display: flex !important; }
+/* Vision lays the phone and the language switcher out as direct children of the preview column (launch-preview wrappers
+   are display: contents outside the splash preview); the bridge's flex row put the switcher beside the phone. */
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit) .preview-area:not(.launch-preview-active) .launch-preview-flow,
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit) .preview-area:not(.launch-preview-active) .launch-preview-end { display: contents; }
+/* Guest / Returning member toggle floats top-left over the preview, as in Vision (the journey docks it in-flow). */
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit) #preview-area > .px-preview-state { position: absolute; inset: 12px auto auto 12px; margin: 0; order: 0; align-self: auto; }
+body.bridge-experiment[data-bridge-stage="editor"]:not(.jf-deep-edit) .preview-area:not(.launch-preview-active) { padding-top: 40px; }
+/* Vision's "Retake tour" (account menu) would start the excluded Vision tour on top of the journey; hide its entry point. */
+body.bridge-experiment #account-menu [data-am="tour"] { display: none !important; }
