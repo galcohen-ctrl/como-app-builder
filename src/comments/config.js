@@ -7,7 +7,7 @@ export const DEFAULT_COMMENT_CONFIG = Object.freeze({
   assetDirectory: 'comment-assets/app-builder',
   // Google Apps Script relay (comment-relay/Code.gs). When set, reviewers only enter
   // a name or email; the relay holds the token. Empty: reviewers paste their own token.
-  relayUrl: '',
+  relayUrl: 'https://script.google.com/macros/s/AKfycbwHKS5vQyXVGQfTO5IKKWPxdUeRlf8Z7xt4u3vTKcPHtUJRzeB7zBNswr68ewWtkBQoQw/exec',
 });
 
 export function resolveCommentConfig(overrides = {}) {
