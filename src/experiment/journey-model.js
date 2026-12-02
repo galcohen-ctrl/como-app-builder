@@ -1002,14 +1002,20 @@ export function createJourney(ctx, changed) {
         ctx.renderMenuPhone();
       });
     },
-    existing() {
+    // A complete app with real-looking content. It's the starting point for editing a live app (?flow=edit) and for
+    // store submission (?flow=submit, origin 'new'). A live app has real contact details, not Vision's samples, so
+    // Review & submit can continue.
+    existing({ origin = 'existing' } = {}) {
       mutate(() => {
-        state.origin = 'existing'; state.logo = state.color = true; state.main = 'en'; state.focus = 'loyalty';
+        state.origin = origin; state.logo = state.color = true; state.main = 'en'; state.focus = 'loyalty';
         state.extras = ['locations', 'menu', 'more']; state.more = ['about', 'contact'];
         state.navAnswered = state.homeAnswered = true;
         ctx.applyGoalPreset('loyalty');
         state.blocks.gifts.enabled = true;
-        ctx.importBuiltInPages({ pages: { about: { description: 'A neighborhood table for good food and good company. This is illustrative merchant copy.' } } });
+        ctx.importBuiltInPages({ pages: {
+          about: { description: 'A neighborhood table for good food and good company. This is illustrative merchant copy.' },
+          contact: { direct: [{ value: '+1 (212) 555-0147' }, { value: 'hello@velvetbistro.com' }] },
+        } });
         ctx.importMenuSource({ ...menuOriginal, approach: 'manual', screen: 'build-method', manual: { ...menuOriginal.manual, started: true } });
         state.confirmed = ['branding', ...navigation().tabs];
       });

@@ -3021,7 +3021,7 @@ export function initFullJourney(ctx) {
       const parent=model.navigation().tabs.includes(value)?value:'more';openTask(parent,value!==parent?value:null);return;
     } else if(action==='save-exit'){ui.savedStage={stage:ui.stage,question:ui.question,task:ui.task,child:ui.child};setStage('saved');return;}
     else if(action==='resume'){const saved=ui.savedStage;Object.assign(ui,saved);if(saved.stage==='editor'&&saved.task){openTask(saved.task,saved.child);return;}setStage(saved.stage,saved.child||saved.task||'home');return;}
-    else if(action==='existing'){const url=new URL(location.href);url.search='?existing=1';location.assign(url);return;}
+    else if(action==='existing'){const url=new URL(location.href);url.search='?flow=edit';location.assign(url);return;}
     else if(action==='restart'){location.assign(location.pathname);return;}
     else if(action==='handoff'){
       if(model.tasks().some(item=>!item.done))return;
@@ -3169,9 +3169,16 @@ export function initFullJourney(ctx) {
   document.body.classList.remove('side-collapsed');
   captureSamples();
   window.journeyExperiment={model,ui,lists:LIST_SCREENS};
-  if (new URLSearchParams(location.search).get('existing') === '1') {
+  // One link per use case (Gal, Dec 2): no parameter = create a first app, ?flow=edit = edit an existing app
+  // (?existing=1 still works), ?flow=submit = a complete first app at Review & submit, where store submission starts.
+  const params = new URLSearchParams(location.search);
+  const flow = params.get('flow') || (params.get('existing') === '1' ? 'edit' : 'create');
+  if (flow === 'edit') {
     model.existing();
     openEditor();
+  } else if (flow === 'submit') {
+    model.existing({ origin: 'new' });
+    setStage('review');
   }
   render();
 }

@@ -1,8 +1,16 @@
-# Como App Builder: guided onboarding prototype
+# Como App Builder prototype
 
-A clickable prototype of the Como App Builder. A first-time merchant answers a few setup questions, then checks each screen of their app in a guided walk. The full App Builder editor is one click away. All merchant and Member data is made up. Nothing is saved, so a reload starts over.
+A clickable prototype of the Como App Builder, the tool restaurant merchants use to build their loyalty app. It covers three use cases, each with its own link. All merchant and Member data is made up. Nothing is saved, so a reload starts over.
 
-**Live link:** https://galcohen-ctrl.github.io/como-app-builder/
+## The three use cases
+
+| Use case | Link | Where it stands |
+|---|---|---|
+| **1. Create my app for the first time** | [Open](https://galcohen-ctrl.github.io/como-app-builder/) | Almost done. Setup questions, a private draft, then a guided walk through each screen to Review & submit. |
+| **2. Edit an existing app** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=edit) | Starting point: the full editor on a complete app. Review & submit ends in "Continue to update". The editing experience is the next design focus. |
+| **3. Submit to the App Store and Google Play** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit) | Starts at Review & submit on a complete first app. The submission steps after "Continue to app submission" are still to design. |
+
+The old `?existing=1` link still opens use case 2.
 
 ## Leave a comment
 
@@ -53,7 +61,7 @@ Never put the token in this repo. GitHub automatically cancels tokens it finds i
 src/
   main.jsx        entry point: mounts the app and the comment overlay
   App.jsx         app shell
-  experiment/     guided onboarding: setup questions, guided walks, reveal
+  experiment/     the guided flow: setup questions, guided walks, Review & submit, use-case links
   prototype/      the App Builder editor: branding, Home, rewards, ordering, pages, languages
   components/     React shells for the editor panels and the phone preview
   templates/      editor and phone HTML
@@ -63,16 +71,13 @@ src/
   comments/       review comments (GitHub issues)
 public/           font catalog, menu reels, guided-flow images
 comment-relay/    Google Apps Script relay for comments
-scripts/          comment download, temporary prototype sync
+scripts/          comment download
 ```
+
+Some internal names are left over from the first experiment: the `src/experiment/` folder and the `bridge-*` ids and classes. They'll be renamed in a later cleanup.
 
 ## Working together
 
 - `main` is what the live link shows. Push small changes often, or open a pull request when you want a review first.
 - Run `git pull` before you start, so you build on the latest version.
-
-## Temporary: sync from the original prototype folder
-
-Gal's original prototype folder is still in use until the move is finished. `npm run sync:prototype` copies its `src/` and `public/` into this repo. It never overwrites `src/main.jsx` or `src/comments/`. Check the result with `git diff`, then commit.
-
-Some internal names still say "bridge" or "experiment" (for example the `bridge-experiment` class and the `src/experiment/` folder). They'll be renamed once the move is finished. Then delete this section and `scripts/sync-from-prototype.sh`.
+- The use-case links work locally too, for example http://127.0.0.1:5290/?flow=edit.
