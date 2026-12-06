@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
   <title>Launch your app | Como App Builder</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23262aff'/%3E%3Cpath d='M22 10a8 8 0 1 0 0 12' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./launch.css">
+  <link rel="stylesheet" href="./launch.css?rev=launch-plan">
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -41,16 +41,19 @@
   <header class="topbar">
     <a class="top-back" id="top-back" href="../?flow=review" aria-label="Back to Review &amp; submit in App Builder"><svg class="ic sm" aria-hidden="true"><use href="#ic-back"/></svg><span>Review</span></a>
     <div class="brand"><span class="brand-logo" id="brand-logo" aria-hidden="true">C</span><div><strong class="brand-name" id="brand-name">Como App Builder</strong><span class="brand-sub" id="brand-sub">Launching your first app · Velvet Bistro</span></div></div>
+    <span id="st-env" class="st-env st-header-control" hidden>Demo US · US businesses only</span>
     <span class="top-spacer"></span>
     <span class="status-pill" id="status-pill">Private draft · nothing is live</span>
-    <div class="demo" role="group" aria-label="Demo controls">
-      <span class="demo-label">Demo</span>
-      <div class="seg" role="group" aria-label="Preview as">
-        <button type="button" data-mode="merchant" aria-pressed="true">Merchant</button>
-        <button type="button" data-mode="ops" aria-pressed="false">Operations</button>
+    <details class="demo-switch" id="demo-switch">
+      <summary>Demo views</summary>
+      <div class="demo-menu">
+        <div class="seg" role="group" aria-label="Preview as">
+          <button type="button" data-mode="merchant" aria-pressed="true">Merchant</button>
+          <button type="button" data-mode="ops" aria-pressed="false">Operations</button>
+        </div>
+        <button type="button" class="link-btn" id="reset-demo">Reset demo</button>
       </div>
-      <button type="button" class="link-btn" id="reset-demo">Reset</button>
-    </div>
+    </details>
   </header>
 
   <div class="workspace">
@@ -104,10 +107,19 @@
 const byId = id => document.getElementById(id);
 const GUIDES = JSON.parse(byId('guide-data').textContent);
 const VIDEOS = JSON.parse(byId('video-data').textContent);
-const KEY = 'como:mockup:launch:v4';
+const arrived = new URLSearchParams(location.search);
+const PRIMARY_ID = '48213';
+const EXAMPLES = {
+  '61021': { name: 'Alder Table', project: 'alder-table-demo', at: '2026-12-06T09:15:00Z', scenario: 'received' },
+  '61022': { name: 'Juniper Counter', project: 'juniper-counter-demo', at: '2026-12-06T08:40:00Z', scenario: 'blocked' },
+};
+const LOC_ID = Object.hasOwn(EXAMPLES, arrived.get('business')) ? arrived.get('business') : PRIMARY_ID;
+const keyFor = (id, version = 6) => `como:mockup:launch:v${version}:${id}`;
+const KEY = keyFor(LOC_ID);
+const OLD_KEY = 'como:mockup:launch:v4';
+const iconStorageKey = LOC_ID === PRIMARY_ID ? 'icon' : `icon:${LOC_ID}`;
 const COMO_EMAIL = 'submission-team@como.example';
 const TEAM_INBOX = 'app-submissions@como.example';
-const LOC_ID = '48213';
 const COMO_PRIVACY_URL = 'http://www.app4mobile.biz/app-privacypolicy.html';
 const APP_BUILDER_URL = 'https://appbuilder.como.example/launch';
 const SMALLTOOL_URL = 'https://smalltool.como.example/app-submission';
@@ -143,7 +155,7 @@ const PANE_IDS = [...PART_IDS, 'status'];
 const TASK_IDS = Object.keys(GUIDES);
 const isTask = id => TASK_IDS.includes(id);
 const titleOf = id => PART[id]?.title ?? id;
-const stepOf = id => STEPS.find(s => s.parts.includes(id === 'status' ? 'send' : id));
+const stepOf = id => checklistSteps().find(s => s.parts.includes(id === 'status' ? 'send' : id));
 const partsOf = step => step.parts.map(p => (p === 'send' && state.receipt ? 'status' : p));
 const appName = () => state.fields.name.trim() || 'Velvet Bistro';
 
@@ -151,14 +163,14 @@ const appName = () => state.fields.name.trim() || 'Velvet Bistro';
 const SOMEONE = ['delegated', 'Someone else will do this', 'We give you the steps to send them'];
 const TASKS = {
   'apple-account': {
-    lead: 'Apple checks that your business is real. Start now, because it can take a few days.',
+    lead: 'Apple checks your identity and business and may call you. Allow around two weeks; you can work on Google and your store page meanwhile.',
     who: 'The business owner', time: 'about 30 minutes', need: 'Legal business name, D-U-N-S number, website, payment card',
     ask: 'Do you already have an Apple developer account?',
     have: ['It is an Organization account, not one in a person’s name', 'It uses your business’s legal name', 'You can sign in at developer.apple.com/account'],
     unsure: 'Search your business email for “Apple Developer”. A welcome email means you have one. You can also ask whoever made your last app.',
     screens: { 0: { open: ['Open Apple Developer', 'https://developer.apple.com/account'] }, 4: { duns: true } },
-    outcomes: [['done', 'Apple approved us', 'We got Apple’s welcome email and can sign in'], ['waiting', 'We applied. Apple is checking', 'This usually takes a few days. Keep going with other steps'], SOMEONE],
-    result: 'Apple emails you a welcome message and you can sign in at developer.apple.com/account. Nothing after 5 business days? Contact Apple Support.',
+    outcomes: [['done', 'Apple approved us', 'We got Apple’s welcome email and can sign in'], ['waiting', 'We applied. Apple is checking', 'Watch for a call or email from Apple. Only your Apple access steps need to wait.'], SOMEONE],
+    result: 'Apple emails you a welcome message and you can sign in at developer.apple.com/account.',
     fixes: ['Use your legal business name, exactly as on your registration papers. Apple doesn’t accept trade names (DBAs).', 'Can’t find your D-U-N-S number? Use Apple’s lookup. A new number can take up to 5 business days, then about 2 more to reach Apple.', 'Sign in with an Apple Account that uses your business email.'],
   },
   'google-account': {
@@ -218,7 +230,7 @@ const TASKS = {
 const PAGES = {
   listing: { fixes: ['Your app name can be up to 30 characters.', 'The support email is public. Use a shared inbox, not a personal email.', 'Apple needs a page on your website where people can reach you.', 'For your own icon, a big square picture works best. You can move and zoom it here.'] },
   send: { fixes: ['You can send when one store is ready. The other can follow.', 'Parts with a colleague must be done before Como can use that store.'] },
-  status: { fixes: ['Como emails your launch contact when anything changes.', 'If a store needs something from you, it shows here with a button.'] },
+  status: { fixes: ['Check each store here for the latest update.', 'If a store needs something from you, it shows here with a button.'] },
 };
 const ISSUES = [['find', 'I can’t find what the picture shows'], ['missing', 'I don’t have something it asks for'], ['error', 'I see an error'], ['allowed', 'It says I’m not allowed'], ['account', 'Not sure if we have an account'], ['other', 'Something else']];
 const issueLabel = k => ISSUES.find(([id]) => id === k)?.[1] ?? k;
@@ -283,8 +295,8 @@ function pvIcon(cls = 'app-icon') {
 const opsFresh = () => ({ status: null, reason: '', note: '', link: '', at: null, fixed: null });
 function fresh() {
   return {
-    v: 4, app: 'Velvet Bistro', mode: 'merchant', step: 'apple-account', introSeen: false,
-    answers: { apple: null, google: null }, outcomes: {}, moment: {}, previewStore: 'apple', listingDone: false,
+    v: 6, app: 'Velvet Bistro', mode: 'merchant', step: 'apple-account', introSeen: false,
+    answers: { apple: null, google: null, duns: null }, outcomes: {}, moment: {}, previewStore: 'apple', listingDone: false,
     fields: {
       name: 'Velvet Bistro', iconName: 'Velvet',
       short: 'Earn points on every visit and unlock rewards at Velvet Bistro.',
@@ -293,7 +305,7 @@ function fresh() {
       website: 'https://velvet.example',
       support: '', privacy: 'como', privacyUrl: '', contact: 'launch@velvet.example', projectId: '',
     },
-    icon: null, key: null, tickets: [], receipt: null,
+    icon: null, banner: null, key: null, tickets: [], receipt: null, firebaseCheck: null, job: null,
     ops: { apple: opsFresh(), google: opsFresh() }, activity: [],
   };
 }
@@ -330,9 +342,13 @@ function isValid(v) {
   const str = (o, keys) => keys.every(k => typeof o[k] === 'string');
   const opsOk = o => obj(o) && (o.status === null || OPS_STATUS.includes(o.status)) && str(o, ['reason', 'note', 'link'])
     && (o.at === null || date(o.at)) && (o.fixed === null || date(o.fixed));
-  return obj(v) && v.v === 4 && typeof v.app === 'string' && ['merchant', 'ops'].includes(v.mode)
+  return obj(v) && v.v === 6 && typeof v.app === 'string' && ['merchant', 'ops'].includes(v.mode)
+    && (v.firebaseCheck === null || (obj(v.firebaseCheck) && typeof v.firebaseCheck.project === 'string' && ['verified', 'missing', 'unknown'].includes(v.firebaseCheck.result) && date(v.firebaseCheck.at)))
+    && (v.banner == null || (obj(v.banner) && typeof v.banner.image === 'string' && v.banner.image.startsWith('data:image/jpeg;base64,') && typeof v.banner.name === 'string'))
+    && (v.job === null || (obj(v.job) && str(v.job, ['id', 'status']) && ['pending', 'running', 'success', 'failed'].includes(v.job.status) && date(v.job.at)))
     && PANE_IDS.includes(v.step) && typeof v.introSeen === 'boolean'
     && obj(v.answers) && answer(v.answers.apple) && answer(v.answers.google)
+    && (v.answers.duns === null || (['have', 'lookup', 'unsure'].includes(v.answers.duns) && v.answers.apple && v.answers.google))
     && obj(v.outcomes) && Object.entries(v.outcomes).every(([k, o]) => isTask(k) && (o === null || ['done', 'waiting', 'delegated'].includes(o)))
     && obj(v.moment) && Object.entries(v.moment).every(([k, n]) => isTask(k) && Number.isInteger(n) && n >= 0 && n <= GUIDES[k].length)
     && ['apple', 'google'].includes(v.previewStore) && typeof v.listingDone === 'boolean'
@@ -348,30 +364,40 @@ function isValid(v) {
     && obj(v.ops) && ['apple', 'google'].every(s => opsOk(v.ops[s]))
     && Array.isArray(v.activity) && v.activity.every(a => obj(a) && typeof a.text === 'string' && date(a.at));
 }
+function readBusiness(id) {
+  const raw = localStorage.getItem(keyFor(id)) ?? localStorage.getItem(keyFor(id, 5)) ?? (id === PRIMARY_ID ? localStorage.getItem(OLD_KEY) : null);
+  if (raw === null) return null;
+  const saved = JSON.parse(raw);
+  if (saved?.v === 4) Object.assign(saved, { v: 5, banner: null, firebaseCheck: null, job: null });
+  if (saved?.v === 5 && saved.answers) { saved.v = 6; saved.answers.duns = null; }
+  if (!isValid(saved)) throw new RangeError('Saved launch data could not be read.');
+  return saved;
+}
 function load() {
   let raw;
-  try { raw = localStorage.getItem(KEY); }
+  try { raw = readBusiness(LOC_ID); }
   catch (error) {
+    if (error instanceof SyntaxError || error instanceof RangeError) { state = initialBusiness(LOC_ID); return 'invalid'; }
     if (!(error instanceof DOMException)) throw error;
     saveFailed = true;
+    state = initialBusiness(LOC_ID);
     return 'nostorage';
   }
-  if (raw === null) return 'fresh';
-  try {
-    const saved = JSON.parse(raw);
-    if (!isValid(saved)) throw new RangeError('Saved mockup state is not valid.');
-    state = saved;
-    if (state.step === 'send' && state.receipt) state.step = 'status';
-    if (state.step === 'status' && !state.receipt) state.step = 'send';
-    return 'loaded';
-  } catch (error) {
-    if (!(error instanceof SyntaxError || error instanceof RangeError)) throw error;
-    return 'invalid';
-  }
+  state = raw || initialBusiness(LOC_ID);
+  if (state.step === 'send' && state.receipt) state.step = 'status';
+  if (state.step === 'status' && !state.receipt) state.step = 'send';
+  return raw ? 'loaded' : 'fresh';
 }
 function commit(edit, { quiet = false } = {}) {
   const next = structuredClone(state);
   edit(next);
+  if (state.receipt && state.mode === 'merchant') {
+    for (const store of ['apple', 'google']) {
+      if (!state.receipt.ready.includes(store) && !storeReady(store) && storeParts(store).every(p => next.outcomes[p] === 'done')) {
+        log(next, `Merchant completed the remaining ${STORES[store]} setup`);
+      }
+    }
+  }
   state = next;
   try { localStorage.setItem(KEY, JSON.stringify(next)); saveFailed = false; }
   catch (error) {
@@ -413,7 +439,6 @@ const fileStore = {
   },
   get(key) { return this.run('readonly', s => s.get(key)); },
   set(key, value) { return this.run('readwrite', s => s.put(value, key)); },
-  clear() { return this.run('readwrite', s => s.clear()); },
 };
 
 /* What is done, waiting, blocked or next */
@@ -436,7 +461,26 @@ const REASONS = {
   ],
 };
 const reasonOf = (store, id = state.ops[store].reason) => REASONS[store].find(r => r.id === id) ?? null;
-const order = () => PART_IDS.map(id => (id === 'send' && state.receipt ? 'status' : id));
+function checklistSteps(answers = state.answers) {
+  if (!answers.duns) return STEPS;
+  const [apple, google, listing, appleAccess, googleAccess, send] = STEPS;
+  const connect = (store, account, access) => ({ id: access.id, title: `Connect ${STORES[store]}`, parts: [...account.parts, ...access.parts] });
+  const hasApple = answers.apple === 'have', hasGoogle = answers.google === 'have';
+  if (hasApple && hasGoogle) return [connect('apple', apple, appleAccess), connect('google', google, googleAccess), listing, send];
+  if (hasGoogle) return [connect('google', google, googleAccess), apple, listing, appleAccess, send];
+  if (hasApple) return [connect('apple', apple, appleAccess), google, listing, googleAccess, send];
+  if (answers.apple === 'unsure' && answers.google === 'unsure') return [listing, apple, google, appleAccess, googleAccess, send];
+  if (answers.apple === 'unsure' && answers.google === 'new') return [google, apple, listing, googleAccess, appleAccess, send];
+  return STEPS;
+}
+function checklistTitle(id, answers = state.answers) {
+  if (!answers.duns || !TASKS[id]?.ask) return titleOf(id);
+  const store = PART[id].store, name = STORES[store];
+  if (state.outcomes[id] === 'waiting') return `${name} account verification`;
+  if (isDone(id)) return `${name} account confirmed`;
+  return { have: `Confirm your ${name} account`, new: `Set up your ${name} account`, unsure: `Find your ${name} account` }[answers[store]];
+}
+const order = () => checklistSteps().flatMap(partsOf);
 const storeParts = store => PART_IDS.filter(id => PART[id].store === store);
 const momentOf = id => state.moment[id] ?? 0;
 function isDone(id) {
@@ -484,30 +528,31 @@ function nextUp() {
   const ids = order(), cur = ids.indexOf(state.step);
   const rest = [...ids.slice(cur + 1), ...ids.slice(0, Math.max(cur, 0))];
   // A part that only waits for the one open now comes next.
-  const id = rest.find(x => actionable(x) || (blockedBy(x) === state.step && !isDone(x) && !['waiting', 'delegated'].includes(state.outcomes[x])));
-  if (id) return { id, label: titleOf(id) };
+  const id = rest.find(x => actionable(x) || (!state.answers.duns && blockedBy(x) === state.step && !isDone(x) && !['waiting', 'delegated'].includes(state.outcomes[x])));
+  if (id) return { id, label: checklistTitle(id) };
   const waiting = ['apple', 'google'].filter(s => state.outcomes[`${s}-account`] === 'waiting').map(s => STORES[s]);
-  if (waiting.length) return { waiting: `Waiting for ${joinList(waiting)}. We email you when it moves.` };
+  if (waiting.length) return { waiting: `Waiting for ${joinList(waiting)}. Watch for a call or email from the store.` };
   if (PART_IDS.some(x => state.outcomes[x] === 'delegated')) return { waiting: 'Waiting for a colleague to finish a part.' };
   return null;
 }
 function progress() {
-  return { done: STEPS.filter(s => stepStatus(s) === 'done').length, total: STEPS.length };
+  const steps = checklistSteps();
+  return { done: steps.filter(s => stepStatus(s) === 'done').length, total: steps.length };
 }
 function entryPart(step) {
   const parts = partsOf(step);
   if (parts.includes(state.step)) return state.step;
   return parts.find(p => !isDone(p) && !blockedBy(p)) ?? parts.find(p => !isDone(p)) ?? parts[0];
 }
-function storeState(store, ops = state.mode === 'ops') {
-  const o = state.ops[store];
+function storeState(store, ops = state.mode === 'ops', record = state) {
+  const o = record.ops[store];
   if (o.status === 'live') return { key: 'live', tone: 'ok', label: 'Live' };
   if (o.status === 'review') return { key: 'review', tone: 'info', label: 'In store review' };
   if (o.status === 'verified') return { key: 'verified', tone: 'info', label: ops ? 'Access checked' : 'In progress' };
   if (o.status === 'action') return { key: 'action', tone: 'act', label: 'Action needed' };
-  if (storeReady(store)) return state.receipt ? { key: 'ready', tone: 'info', label: ops ? 'To check' : 'With Como' } : { key: 'ready', tone: 'ok', label: 'Ready' };
-  if (state.outcomes[`${store}-account`] === 'waiting') return { key: 'waiting', tone: 'wait', label: `${store === 'apple' ? 'Apple' : 'Google'} is checking` };
-  const left = storeParts(store).filter(id => !isDone(id)).length;
+  const left = storeParts(store).filter(id => record.outcomes[id] !== 'done').length;
+  if (!left) return record.receipt ? { key: 'ready', tone: 'info', label: ops ? 'To check' : 'With Como' } : { key: 'ready', tone: 'ok', label: 'Ready' };
+  if (record.outcomes[`${store}-account`] === 'waiting') return { key: 'waiting', tone: 'wait', label: `${store === 'apple' ? 'Apple' : 'Google'} is checking` };
   return { key: 'left', tone: 'muted', label: `${left} to do` };
 }
 // When the merchant redoes the part Ops asked for, the store goes back to Ops to check.
@@ -558,14 +603,15 @@ function drawRail() {
   byId('r-progress').hidden = ops;
   byId('howto-open').hidden = ops;
   if (ops) { drawQueue(); return; }
+  byId('howto-open').lastChild.textContent = state.receipt ? 'How it works' : state.answers.duns ? 'Edit checklist answers' : 'Tailor my checklist';
   const list = h('ol', { class: 'r-list' });
-  STEPS.forEach((step, i) => {
+  checklistSteps().forEach((step, i) => {
     const parts = partsOf(step), st = stepStatus(step), active = parts.includes(state.step), single = parts.length === 1;
     if (st === 'done') doneNow.add(step.id);
     const d = dot(st, String(i + 1));
     if (st === 'done' && railDone && !railDone.has(step.id) && !reduceMotion.matches) d.classList.add('pop');
     const hintText = stepHint(step, st);
-    const label = h('span', { class: 'lbl' }, h('span', null, single ? titleOf(parts[0]) : step.title),
+    const label = h('span', { class: 'lbl' }, h('span', null, single ? checklistTitle(parts[0]) : step.title),
       hintText ? h('small', null, h('span', { class: 'visually-hidden' }, ', '), hintText) : h('span', { class: 'visually-hidden' }, `, ${ST_WORD[st]}`));
     const attrs = { class: `r-step${st === 'blocked' ? ' is-blocked' : ''}${active ? ' is-active' : ''}`, 'aria-current': active && single ? 'step' : null };
     const li = h('li', { class: st === 'done' ? 'is-done' : null }, h('button', { ...attrs, type: 'button', onclick: () => go(entryPart(step)) }, d, label));
@@ -573,7 +619,7 @@ function drawRail() {
       li.append(h('ol', { class: 'r-sub', 'aria-label': `Parts of ${step.title}` }, parts.map(p => {
         const pst = statusOf(p), ph = partHint(p, pst);
         return h('li', null, h('button', { type: 'button', class: 'r-subitem', 'aria-current': state.step === p ? 'step' : null, onclick: () => go(p) },
-          dot(pst, '', true), h('span', { class: 'lbl' }, h('span', null, PART[p].short),
+          dot(pst, '', true), h('span', { class: 'lbl' }, h('span', null, state.answers.duns && TASKS[p]?.ask ? checklistTitle(p) : PART[p].short),
             ph ? h('small', null, h('span', { class: 'visually-hidden' }, ', '), ph) : h('span', { class: 'visually-hidden' }, `, ${ST_WORD[pst]}`))));
       })));
     }
@@ -592,25 +638,20 @@ function drawRail() {
   byId('r-foot').replaceChildren(...open.slice(0, 2).map(t => h('button', { type: 'button', class: 'r-card', onclick: () => go(t.step) }, icon('chat'),
     h('span', null, h('strong', null, t.status === 'answered' ? 'Como replied' : 'Help requested'), h('small', null, `${t.id} · ${titleOf(t.step)}`)))));
 }
-// SmallTool's App Submission queue. Phase 1 has one request: this merchant's.
 function drawQueue() {
-  const r = state.receipt;
-  const chip = s => { const st = storeState(s); return h('span', { class: `chip tone-${st.tone}` }, `${s === 'apple' ? 'Apple' : 'Google'} · ${st.label}`); };
   byId('r-up').replaceChildren();
-  byId('r-nav').replaceChildren(
-    h('p', { class: 'q-k' }, r ? 'From App Builder' : 'In App Builder, not sent yet'),
-    h('ol', { class: 'queue' }, h('li', null, h('div', { class: 'q-item', 'aria-current': 'page' },
-      h('strong', null, appName()),
-      h('small', null, r ? `${r.id} · LocID ${LOC_ID}` : `LocID ${LOC_ID}`),
-      h('span', { class: 'q-chips' }, chip('apple'), chip('google'))))));
-  byId('r-foot').replaceChildren(h('p', { class: 'r-note' }, 'Phase 1: requests come from App Builder. Hub 1 still builds the app.'));
+  byId('r-title').textContent = 'Tools';
+  byId('r-nav').replaceChildren(h('button', { type: 'button', class: 'st-tool', onclick: () => openOpsPage('recent') }, icon('list', 'sm'), 'Submission'));
+  byId('r-foot').replaceChildren(h('p', { class: 'r-note' }, 'US businesses · Demo data'));
 }
 function drawTop() {
   const ops = state.mode === 'ops', pill = byId('status-pill');
   document.body.classList.toggle('is-ops', ops);
+  byId('st-env').hidden = !ops;
+  document.title = ops ? 'Submission · Small Tool v3 (demo)' : 'Launch your app | Como App Builder';
   byId('brand-logo').textContent = ops ? 'ST' : 'C';
-  byId('brand-name').textContent = ops ? 'SmallTool' : 'Como App Builder';
-  byId('brand-sub').textContent = ops ? 'App Submission · Como Operations' : `Launching your first app · ${appName()}`;
+  byId('brand-name').textContent = ops ? 'Small Tool v3' : 'Como App Builder';
+  byId('brand-sub').textContent = ops ? 'Submission' : `Launching your first app · ${appName()}`;
   byId('steps-btn').lastChild.textContent = ops ? 'Queue' : 'Steps';
   pill.hidden = ops;
   const live = ['apple', 'google'].filter(s => state.ops[s].status === 'live');
@@ -789,7 +830,7 @@ function screenBody(id, i) {
   if (x.open) body.append(ext(...x.open, 'btn'));
   if (x.copy) body.append(copyRows(x.copy()));
   if (x.projectId) body.append(projectIdField());
-  if (x.duns) body.append(dunsBlock());
+  if (x.duns && !state.answers.duns) body.append(dunsBlock());
   if (x.key && !state.key) body.append(keyBox());
   if (!last) body.append(h('div', { class: 'screen-nav' }, h('button', { type: 'button', class: 'btn', onclick: () => setMoment(id, i + 1, { focus: true }) }, 'Next screen', icon('arrow', 'sm'))));
   else if (!x.key && !isDone(id)) body.append(h('div', { class: 'screen-nav' }, h('button', { type: 'button', class: 'btn primary', onclick: () => finishScreens(id) }, icon('check', 'sm'), 'I’ve done this')));
@@ -844,12 +885,16 @@ function copyRows(rows) {
     h('button', { type: 'button', class: 'btn copy-btn', 'aria-label': `Copy ${k}: ${v}`, onclick: e => copyText(v, e.currentTarget) }, icon('copy', 'sm'), 'Copy')))),
     rows.some(([k]) => k === 'Email') ? h('p', { class: 'fine' }, 'Como’s team address. We never ask for passwords or codes.') : null);
 }
-function dunsBlock() {
-  return h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'What is a D-U-N-S number?'),
+const DUNS_LOOKUP = 'https://developer.apple.com/enroll/duns-lookup/';
+const DUNS_EXPLANATION = 'A free, nine-digit ID that identifies your business to Apple and Google.';
+function dunsBlock(planned = false) {
+  return h('details', { class: 'more', open: planned }, h('summary', null, icon('chevron', 'sm'), planned ? 'Find your D-U-N-S number' : 'What is a D-U-N-S number?'),
     h('div', null,
-      h('p', null, 'A free 9-digit number that shows your business is real. Apple and Google both ask for it.'),
-      h('p', null, 'Your business may already have one. ', ext('Look it up with Apple’s tool', 'https://developer.apple.com/enroll/duns-lookup/', 'link-btn'), '.'),
-      h('p', null, 'A new number can take up to 5 business days, then about 2 more before Apple can see it.')));
+      !planned || state.answers.duns === 'unsure' ? h('p', null, DUNS_EXPLANATION) : null,
+      h('p', null, 'Your business may already have one. ', ext('Look up my business', DUNS_LOOKUP, 'link-btn')),
+      planned ? h('button', { type: 'button', class: 'btn', onclick: () => {
+        commit(n => { n.answers.duns = 'have'; }); render({ keepScroll: true, focus: true }); announce('D-U-N-S lookup removed from both store guides.');
+      } }, 'I have the number') : h('p', null, 'A new number can take up to 5 business days, then about 2 more before Apple can see it.')));
 }
 function markError(input, text) {
   const err = h('small', { class: 'field-err', id: `${input.id}-err` }, text);
@@ -936,12 +981,32 @@ function focusOutcome(id) {
 }
 function paneTask(id) {
   const t = TASKS[id], answer = t.ask ? state.answers[PART[id].store] : null;
-  const out = [paneHead(titleOf(id), t.lead, `${t.who} · ${t.time}`), ticketNote(id), ...partNotes(id)];
+  const tailoredAccount = t.ask && state.answers.duns;
+  const confirming = tailoredAccount && answer === 'have' && !state.outcomes[id];
+  const lead = confirming ? 'Check that this is your business account before inviting Como.' : tailoredAccount && answer === 'unsure' ? 'Check before creating a second account.' : t.lead;
+  const out = [paneHead(checklistTitle(id), lead, confirming || (tailoredAccount && answer === 'unsure') ? t.who : `${t.who} · ${t.time}`), ticketNote(id), ...partNotes(id)];
+  const parallel = () => h('div', { class: 'actions' },
+    [['google-account', 'Google Play'], ['cloud', 'Google Cloud'], ['firebase', 'Firebase'], ['listing', 'Store text and pictures']]
+      .filter(([p]) => !blockedBy(p) && !isDone(p))
+      .map(([p, label]) => h('button', { type: 'button', class: 'btn', onclick: () => go(p) }, label)));
+  if (blockedBy(id)) {
+    if (PART[id].store === 'apple') out.push(parallel());
+    return out;
+  }
+  if (id === 'apple-account' && state.outcomes[id] === 'waiting') {
+    return [...out, note('warn', 'clock', 'Waiting for Apple. Keep an eye on your business phone and email.'),
+      h('section', { class: 'block' }, h('h2', { class: 'block-title' }, 'You can do these now'), parallel()),
+      h('button', { type: 'button', class: 'btn', onclick: () => setOutcome(id, 'done') }, 'Apple has approved our account')];
+  }
   if (t.key && state.key) out.push(keyDone());
-  if (t.ask) out.push(askBlock(id));
+  if (t.ask && !tailoredAccount) out.push(askBlock(id));
   if (answer === 'have') out.push(haveBlock(id));
   if (answer === 'unsure') out.push(note('info', 'info', t.unsure, ' ', h('button', { type: 'button', class: 'link-btn', onclick: e => openHelp(id, 'account', e.currentTarget) }, 'Ask Como to check with you')));
+  if (tailoredAccount && answer === 'unsure' && !state.outcomes[id]) out.push(h('div', { class: 'actions' },
+    [['have', 'I found our account'], ['new', 'We need a new account']].map(([value, label]) =>
+      h('button', { type: 'button', class: 'btn', onclick: () => { setAnswer(id, PART[id].store, value); byId('p-title').focus(); } }, label))));
   if (showGuide(id)) {
+    if (tailoredAccount && state.answers.duns !== 'have' && !state.outcomes[id]) out.push(dunsBlock(true));
     if (t.ask) out.push(h('p', { class: 'have-ready' }, h('strong', null, 'Have ready: '), t.need));
     out.push(screensBlock(id));
   }
@@ -1046,7 +1111,7 @@ function rvRow(row) {
   const open = openRows.has(row.key), value = rowValue(row.key), empty = value === '';
   if (open) {
     const editor = row.key === 'icon' ? iconEditor() : row.key === 'privacy' ? privacyEditor() : field(row.key, row.label, row);
-    const cropping = row.key === 'icon' && iconDraft;
+    const cropping = row.key === 'icon' && iconDraft?.kind === 'icon';
     return h('li', { class: `rv-row is-open${row.key === 'icon' ? ' is-icon' : ''}`, id: `rv-${row.key}` }, editor,
       cropping ? null : h('div', { class: 'rv-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => closeRow(row.key) }, 'Done')));
   }
@@ -1104,17 +1169,20 @@ const ICON_WARN = [
 ];
 // How many of the picture's own pixels end up across the 1024-pixel icon.
 const iconLevel = d => { const span = Math.max(d.w, d.h) / d.s; return span >= 1024 ? 0 : span >= 600 ? 1 : 2; };
-function drawCrop(ctx, size, d) {
+function cropScale(w, height, d) {
+  return d.kind === 'banner' ? Math.max(w / d.w, height / d.h) * d.s : (w / Math.max(d.w, d.h)) * d.s;
+}
+function drawCrop(ctx, size, d, height = size) {
   ctx.fillStyle = d.bg;
-  ctx.fillRect(0, 0, size, size);
-  const k = (size / Math.max(d.w, d.h)) * d.s, dw = d.w * k, dh = d.h * k;
+  ctx.fillRect(0, 0, size, height);
+  const k = cropScale(size, height, d), dw = d.w * k, dh = d.h * k;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(d.img, size / 2 + d.x * size - dw / 2, size / 2 + d.y * size - dh / 2, dw, dh);
+  ctx.drawImage(d.img, size / 2 + d.x * size - dw / 2, height / 2 + d.y * size - dh / 2, dw, dh);
 }
 function shape(kind, content) {
   return h('figure', { class: `shape ${kind}` }, h('span', { class: 'shape-box' }, content), h('figcaption', null, kind === 'iphone' ? 'iPhone' : 'Android'));
 }
-const iconEditor = () => (iconDraft ? cropEditor() : iconOverview());
+const iconEditor = () => (iconDraft?.kind === 'icon' ? cropEditor() : iconOverview());
 function iconOverview() {
   const file = h('input', { type: 'file', id: 'icon-file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: e => startCrop(e.currentTarget) });
   const own = !!state.icon;
@@ -1133,18 +1201,23 @@ function hasAlpha(img) {
   for (let i = 3; i < px.length; i += 4) if (px[i] < 250) return true;
   return false;
 }
-function startCrop(input) {
+function startCrop(input, kind = 'icon') {
   const file = input.files[0];
   input.value = '';
   if (!file) return;
   if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { showAlert('Choose a PNG or JPEG picture.'); return; }
   if (file.size > 20_000_000) { showAlert('Choose a picture under 20 MB.'); return; }
+  loadCrop(file, file.name, kind);
+}
+function loadCrop(file, name, kind, previous) {
   const url = URL.createObjectURL(file), img = new Image();
   img.onload = () => {
+    if (state.step !== 'listing' || state.mode !== 'merchant') { URL.revokeObjectURL(url); return; }
+    dropDraft();
     const w = img.naturalWidth, hh = img.naturalHeight, r = w / hh;
     // Nearly square pictures start filled; wide logos start whole, so nothing is cut off.
-    const start = r > 0.8 && r < 1.25 ? Math.max(r, 1 / r) : 1;
-    iconDraft = { img, url, name: file.name, w, h: hh, x: 0, y: 0, s: start, start, bg: '#ffffff', alpha: hasAlpha(img) };
+    const start = kind === 'icon' && r > 0.8 && r < 1.25 ? Math.max(r, 1 / r) : 1;
+    iconDraft = { img, url, file, name, kind, w, h: hh, x: 0, y: 0, s: start, start, bg: '#ffffff', alpha: hasAlpha(img), ...previous };
     clearAlert();
     drawPanel({ keepScroll: true });
     byId('crop-frame')?.focus({ preventScroll: true });
@@ -1154,11 +1227,11 @@ function startCrop(input) {
   img.src = url;
 }
 function cropEditor() {
-  const d = iconDraft;
+  const d = iconDraft, banner = d.kind === 'banner';
   const img = h('img', { class: 'crop-img', src: d.url, alt: '', draggable: 'false' });
-  const frame = h('div', { class: 'crop-frame', id: 'crop-frame', tabindex: '0', role: 'group', 'aria-label': 'Your icon. Drag to move it. Arrow keys move it, plus and minus zoom.' },
+  const frame = h('div', { class: `crop-frame${banner ? ' is-banner' : ''}`, id: 'crop-frame', tabindex: '0', role: 'group', 'aria-label': `Your ${d.kind}. Drag to move it. Arrow keys move it, plus and minus zoom.` },
     img, h('span', { class: 'crop-grid', 'aria-hidden': 'true' }));
-  const minis = ['iphone', 'android'].map(() => h('canvas', { width: 128, height: 128, class: 'mini' }));
+  const minis = banner ? [] : ['iphone', 'android'].map(() => h('canvas', { width: 128, height: 128, class: 'mini' }));
   const zoom = h('input', { type: 'range', id: 'crop-zoom', min: '50', max: '400', step: '1' });
   const zoomOut = h('span', { class: 'zoom-v', 'aria-hidden': 'true' });
   const warn = h('p', { class: 'crop-warn', role: 'status' });
@@ -1173,7 +1246,7 @@ function cropEditor() {
   let raf = 0;
   const paint = () => {
     raf = 0;
-    const F = frame.clientWidth || 240, k = (F / Math.max(d.w, d.h)) * d.s;
+    const F = frame.clientWidth || 240, k = cropScale(F, frame.clientHeight || F, d);
     img.style.width = `${d.w * k}px`;
     img.style.height = `${d.h * k}px`;
     img.style.transform = `translate(-50%, -50%) translate(${d.x * F}px, ${d.y * F}px)`;
@@ -1181,8 +1254,8 @@ function cropEditor() {
     minis.forEach(c => drawCrop(c.getContext('2d'), 128, d));
     zoom.value = String(Math.round(d.s * 100));
     zoomOut.textContent = `${Math.round(d.s * 100)}%`;
-    const level = iconLevel(d);
-    warn.textContent = ICON_WARN[level];
+    const level = banner ? Number(cropScale(1024, 500, d) > 1) : iconLevel(d);
+    warn.textContent = banner ? 'A larger picture will look sharper at this zoom.' : ICON_WARN[level];
     warn.hidden = !level;
     warn.dataset.level = String(level);
     swatches.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c === d.bg)));
@@ -1229,9 +1302,9 @@ function cropEditor() {
   custom.addEventListener('input', () => { d.bg = custom.value; schedule(); });
   requestAnimationFrame(paint);
   return h('div', { class: 'icon-ed is-crop' },
-    h('p', { class: 'icon-ed-t' }, 'Fit your icon'),
-    h('p', { class: 'fine' }, 'Drag to move it. Zoom until it fills the square the way you like.'),
-    h('div', { class: 'crop-row' }, frame, h('div', { class: 'shapes' }, shape('iphone', minis[0]), shape('android', minis[1]))),
+    h('p', { class: 'icon-ed-t' }, banner ? 'Adjust your Google Play banner' : 'Fit your icon'),
+    h('p', { class: 'fine' }, 'Drag to move the picture. Zoom to choose what appears in the frame.'),
+    h('div', { class: 'crop-row' }, frame, banner ? null : h('div', { class: 'shapes' }, shape('iphone', minis[0]), shape('android', minis[1]))),
     h('div', { class: 'crop-zoom' }, h('label', { for: 'crop-zoom' }, 'Zoom'), zoom, zoomOut),
     h('div', { class: 'crop-bg' }, h('span', { id: 'bg-label' }, d.alpha ? 'Colour for the see-through parts' : 'Colour behind your picture'), swatches),
     warn,
@@ -1239,7 +1312,7 @@ function cropEditor() {
       h('button', { type: 'button', class: 'link-btn', onclick: reset }, 'Reset'),
       h('span', { class: 'grow' }),
       h('button', { type: 'button', class: 'btn', onclick: cancelCrop }, 'Cancel'),
-      h('button', { type: 'button', class: 'btn primary', id: 'crop-use', onclick: e => applyCrop(e.currentTarget) }, 'Use this icon')));
+      h('button', { type: 'button', class: 'btn primary', id: 'crop-use', onclick: e => applyCrop(e.currentTarget) }, banner ? 'Use this banner' : 'Use this icon')));
 }
 function dropDraft() {
   if (!iconDraft) return;
@@ -1247,9 +1320,10 @@ function dropDraft() {
   iconDraft = null;
 }
 function cancelCrop() {
+  const kind = iconDraft?.kind;
   dropDraft();
   drawPanel({ keepScroll: true });
-  byId('rv-icon')?.querySelector('.icon-actions .btn')?.focus({ preventScroll: true });
+  (kind === 'banner' ? byId('banner-adjust') : byId('rv-icon')?.querySelector('.icon-actions .btn'))?.focus({ preventScroll: true });
 }
 async function applyCrop(btn) {
   const d = iconDraft;
@@ -1257,6 +1331,17 @@ async function applyCrop(btn) {
   btn.disabled = true;
   btn.textContent = 'Saving';
   try {
+    if (d.kind === 'banner') {
+      const out = makeCanvas(1024, 500);
+      drawCrop(out.ctx, 1024, d, 500);
+      const image = out.c.toDataURL('image/jpeg', 0.91);
+      await fileStore.set(`banner:${LOC_ID}:${state.app}`, { file: d.file, position: { x: d.x, y: d.y, s: d.s, bg: d.bg } });
+      commit(n => { n.banner = { name: d.name, image }; });
+      dropDraft(); madeCache.clear(); bundleCache = null;
+      render({ keepScroll: true });
+      byId('banner-adjust')?.focus({ preventScroll: true });
+      announce('Google Play banner updated.'); return;
+    }
     const big = makeCanvas(1024);
     drawCrop(big.ctx, 1024, d);
     const blob = await opaquePng(big.c);
@@ -1264,7 +1349,7 @@ async function applyCrop(btn) {
     drawCrop(small.ctx, 192, d);
     const thumb = small.c.toDataURL('image/png'), level = iconLevel(d);
     iconFull = blob;
-    try { await fileStore.set('icon', blob); } catch { /* kept for this visit only */ }
+    try { await fileStore.set(iconStorageKey, blob); } catch { /* kept for this visit only */ }
     commit(n => { n.icon = { thumb, name: d.name, bg: d.bg, small: level }; });
     dropDraft();
     refreshPreview();
@@ -1273,13 +1358,13 @@ async function applyCrop(btn) {
     announce(level ? 'Icon saved. It may look a little soft in the store.' : 'Icon saved. It is ready for both stores.');
   } catch {
     btn.disabled = false;
-    btn.textContent = 'Use this icon';
-    showAlert('The icon could not be saved. Try again.');
+    btn.textContent = `Use this ${d.kind}`;
+    showAlert(`The ${d.kind} could not be saved. Try again.`);
   }
 }
 async function useDesignIcon() {
   iconFull = null;
-  try { await fileStore.set('icon', null); } catch { /* nothing was stored */ }
+  try { await fileStore.set(iconStorageKey, null); } catch { /* nothing was stored */ }
   commit(n => { n.icon = null; });
   refreshPreview();
   drawPanel({ keepScroll: true });
@@ -1298,13 +1383,36 @@ function comoMade() {
   });
   return d;
 }
+function bannerPreview() {
+  const figure = h('div', null);
+  makeAsset('banner', 0.5).then(canvas => { canvas.className = 'play-banner-preview'; canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `Google Play banner for ${appName()}`); figure.replaceChildren(canvas); })
+    .catch(() => { figure.textContent = 'Banner preview unavailable. Open the store page again to retry.'; });
+  return figure;
+}
+function bannerField() {
+  if (iconDraft?.kind === 'banner') return cropEditor();
+  const upload = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: e => startCrop(e.currentTarget, 'banner') });
+  const adjust = async () => {
+    try {
+      if (!state.banner) { loadCrop(await toBlob(await makeAsset('banner')), 'App design banner', 'banner'); return; }
+      const original = await fileStore.get(`banner:${LOC_ID}:${state.app}`);
+      if (!original?.file) { showAlert('The original picture is no longer in this browser. Choose Replace picture to adjust it again.'); return; }
+      loadCrop(original.file, state.banner.name, 'banner', original.position);
+    } catch { showAlert('Could not open this banner. Choose Replace picture to try another image.'); }
+  };
+  return h('section', { class: 'block' }, h('h2', { class: 'block-title' }, 'Google Play banner'), bannerPreview(),
+    h('p', { class: 'fine' }, state.banner ? 'Your adjusted picture, ready for Google Play.' : 'Made from your app design. Keep it as it is, or adjust it.'),
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', id: 'banner-adjust', onclick: adjust }, 'Adjust image'),
+      h('button', { type: 'button', class: 'link-btn', onclick: () => upload.click() }, 'Replace picture'), upload,
+      state.banner ? h('button', { type: 'button', class: 'link-btn', onclick: () => { commit(n => { n.banner = null; }); madeCache.clear(); bundleCache = null; render({ keepScroll: true }); } }, 'Use app design') : null));
+}
 function paneListing() {
   if (!emailOk(state.fields.support)) openRows.add('support');
   return [paneHead('Store page', 'How your app shows in the App Store and Google Play. We filled it in from your app, so just check it.', 'You · about 5 minutes'),
     ticketNote('listing'),
     h('ul', { class: 'rv', 'aria-label': 'Your store page' }, ROWS.map(rvRow)),
     narrow.matches ? h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'See how it looks in the store'), storeCard()) : null,
-    comoMade()];
+    bannerField(), comoMade()];
 }
 
 /* Send and status */
@@ -1360,11 +1468,11 @@ function waitingWhy(n, store) {
   return `${parts.length} ${parts.length === 1 ? 'part' : 'parts'} to do`;
 }
 // The email App Builder sends to the submission team when the merchant presses Send.
-function handoffEmail(n, id, ready) {
+function handoffEmail(n, id, ready, businessId = LOC_ID) {
   const f = n.fields, waiting = ['apple', 'google'].filter(s => !ready.includes(s));
   const lines = [
     `${f.name} sent their app from App Builder.`, '',
-    `Request: ${id}`, `LocID: ${LOC_ID}`, `Launch contact: ${f.contact}`, '',
+    `Request: ${id}`, `LocID: ${businessId}`, `Launch contact: ${f.contact}`, '',
     `Ready now: ${ready.map(s => `${STORES[s]} (${storeParts(s).map(p => PART[p].piece.replace(/^(Account|Invite|Key)$/, w => w.toLowerCase())).join(', ')})`).join('; ')}`,
     waiting.length ? `Still to come: ${waiting.map(s => `${STORES[s]} (${waitingWhy(n, s)})`).join('; ')}` : 'Still to come: nothing. Both stores are ready.',
     '',
@@ -1374,7 +1482,7 @@ function handoffEmail(n, id, ready) {
     '', 'Attached: launch summary (PDF) and assets (ZIP).',
     `Open in SmallTool: ${SMALLTOOL_URL}/${id}`,
   ];
-  return { to: TEAM_INBOX, subject: `New app launch: ${f.name} (${id}, LocID ${LOC_ID})`, body: lines.join('\n') };
+  return { to: TEAM_INBOX, subject: `New app launch: ${f.name} (${id}, LocID ${businessId})`, body: lines.join('\n') };
 }
 function send() {
   if (contactErrors().length) {
@@ -1449,7 +1557,7 @@ function timeline() {
 }
 function paneStatus() {
   const open = state.tickets.filter(t => t.status !== 'solved');
-  return [paneHead('Submission status', `Como has your app. We email ${state.fields.contact} when anything changes.`),
+  return [paneHead('Submission status', `Check each store here. If we need your help, your launch contact is ${state.fields.contact}.`),
     h('p', { class: 'receipt-line' }, icon('check', 'sm'), h('span', null, `Sent ${when(state.receipt.at)} · Request ${state.receipt.id}`)),
     storeStatusRow('apple'), storeStatusRow('google'),
     open.length ? h('section', { class: 'block' }, h('h2', { class: 'block-title' }, 'Your help requests'), open.map(t => ticketCard(t, false))) : null,
@@ -1635,7 +1743,7 @@ function summaryData() {
       { title: 'Store page', rows: [['App name', f.name], ['Name on the phone', f.iconName], ['One-line description', f.short], ['Description', clip(f.description.trim().replace(/\n{2,}/g, '\n'), 300)], ['Search words', f.keywords], ['Website', f.website], ['Support email', f.support.trim() || 'Not added yet'], ['Privacy policy', f.privacy === 'como' ? `Como standard: ${COMO_PRIVACY_URL}` : f.privacyUrl]] },
       { title: 'Apple access', rows: [['Key ID', k?.keyId || 'Not uploaded yet'], ['Issuer ID', k?.issuer || 'Not uploaded yet'], ['Key file', k ? `${k.file}. Sensitive: kept in SmallTool, not in the ZIP or email.` : 'Not uploaded yet'], ['Team ID and company', 'Como reads them at developer.apple.com/account after accepting the invite.']] },
       { title: 'Google access', rows: [['Project ID', f.projectId || 'Not added yet'], ['Como admin user', COMO_EMAIL], ['Google password', 'Not collected. Como was invited instead.']] },
-      { title: 'Pictures', rows: [['App icon', `${state.icon ? 'The merchant’s own picture, fitted in App Builder' : 'From the app design'}. 1024 × 1024 PNG with no see-through parts.`], ['Made by Como', 'Store screenshots, Google Play banner, notification icon and start screens. All in the ZIP.']] },
+      { title: 'Pictures', rows: [['App icon', `${state.icon ? 'The merchant’s own picture, fitted in App Builder' : 'From the app design'}. 1024 × 1024 PNG with no see-through parts.`], ['Google Play banner', state.banner ? 'Adjusted by the merchant' : 'From the app design'], ['Made by Como', 'Store screenshots, notification icon and start screens. All in the ZIP.']] },
     ],
     footer: `Private: for Como’s submission team. Made ${when(new Date().toISOString())} by App Builder (mockup).`,
   };
@@ -1663,7 +1771,7 @@ const loadImage = src => new Promise((resolve, reject) => {
 });
 async function iconImage() {
   if (state.icon) {
-    if (!iconFull) { try { iconFull = await fileStore.get('icon'); } catch { iconFull = null; } }
+    if (!iconFull) { try { iconFull = await fileStore.get(iconStorageKey); } catch { iconFull = null; } }
     return iconFull ? createImageBitmap(iconFull) : loadImage(state.icon.thumb);
   }
   const { c, ctx } = makeCanvas(1024);
@@ -1708,6 +1816,7 @@ async function makeAsset(kind, scale = 1) {
   const art = await iconImage(), name = appName();
   if (kind === 'banner') {
     const W = Math.round(1024 * scale), H = Math.round(500 * scale), u = W / 1024, { c, ctx } = makeCanvas(W, H);
+    if (state.banner) { ctx.drawImage(await loadImage(state.banner.image), 0, 0, W, H); return c; }
     const g = ctx.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, BRAND.dark);
     g.addColorStop(1, BRAND.wine);
@@ -1771,7 +1880,7 @@ async function madePreviews() {
   const key = JSON.stringify([state.icon?.thumb.slice(-32) ?? '', state.fields.name, state.fields.short, state.fields.iconName]);
   if (madeCache.has(key)) return madeCache.get(key);
   const out = [];
-  for (const [label, kind, scale, cls] of [['Store screenshots', 'shot-65-1', 0.16, 'shot'], ['Google Play banner', 'banner', 0.3, 'banner'], ['Notification icon', 'notification', 0.5, 'notify'], ['Start screen', 'start-iphone', 0.14, 'start']]) {
+  for (const [label, kind, scale, cls] of [['Store screenshots', 'shot-65-1', 0.16, 'shot'], ['Notification icon', 'notification', 0.5, 'notify'], ['Start screen', 'start-iphone', 0.14, 'start']]) {
     out.push([label, (await makeAsset(kind, scale)).toDataURL('image/png'), cls]);
   }
   madeCache.clear();
@@ -1809,7 +1918,7 @@ function readmeText() {
     'como-made/           Google Play banner, notification icon, start screens and store screenshots',
     '',
     'Not in this ZIP',
-    '- The Apple key file (.p8). It is sensitive, so it stays in SmallTool. Download it there only when you fill Hub 1.',
+    '- The Apple key file (.p8). It stays protected and is never included in an email or ZIP.',
     '- Passwords. App Builder never asks for them. Apple and Google access work through invites.',
     '',
   ].join('\n');
@@ -1828,7 +1937,7 @@ function keyNoteText() {
   return [
     'SENSITIVE: Apple API key', '',
     `The key file ${k.file} is not in this ZIP.`,
-    'It stays in SmallTool. Download it from the App Submission page only when you fill Hub 1, and never email it.', '',
+    'It stays protected. Never email a private key.', '',
     `Key ID: ${k.keyId}`, `Issuer ID: ${k.issuer}`, '',
   ].join('\n');
 }
@@ -1876,7 +1985,7 @@ function opsTip(store, key) {
     waiting: 'The store is still checking the business. Nothing to do yet.',
     left: 'The merchant is still working on this store.',
     action: 'Waiting for the merchant. Their App Builder shows what to fix.',
-    verified: 'Access works. Fill Hub 1, build, test, then submit for review.',
+    verified: 'Access works. Build and test the app before submitting it for store review.',
     review: 'Submitted. Watch for the store’s decision.',
     live: 'Live. The merchant sees the store link in App Builder.',
   }[key];
@@ -1998,7 +2107,7 @@ function templateText(kind, store) {
     ? `In App Builder, open “${titleOf(r.go)}” and follow the steps again. It takes about 5 minutes.`
     : 'When it’s done, press “I did it” on your Submission status page in App Builder, or reply to this email.';
   const t = {
-    received: [`We got ${name}’s app (${id})`, `Thank you. We have your app details and we’re checking your store access now.\n\nNext, we build and test your app, then send it to Apple and Google. We’ll email you at each step.`],
+    received: [`We got ${name}’s app (${id})`, `Thank you. We have your app details and we’re checking your store access now.\n\nNext, we build and test your app, then send it to each store when it is ready. Check App Builder for updates or anything we need from you.`],
     invite: [`Please send Como a new ${S} invite`, `${blocker}\n\n${fix}\n\n${open}`],
     action: [`Action needed: ${name} on ${S}`, `We need one thing from you before we can continue with ${S}:\n\n${blocker}\n\n${fix}\n\n${open}`],
     verified: [`Como can open your ${S} account`, `Good news: your invite works. We’re building and testing ${name} now. There’s nothing to do for ${S} right now.`],
@@ -2087,14 +2196,15 @@ function solveTicket(ticketId) {
   render({ keepScroll: true });
   announce('Marked solved.');
 }
-const SOURCE = { m: ['Merchant', 'src-m'], d: ['App design', 'src-d'], c: ['Como', 'src-c'], x: ['Not collected', 'src-x'] };
-function hub1Rows() {
+const SOURCE = { m: 'Merchant', d: 'App design', c: 'Como', x: 'Not collected' };
+function applicationRows() {
   const f = state.fields, k = state.key, wait = 'Waiting for the merchant';
   return [
     ['General', [
       ['Full App Name', f.name, 'm'],
       ['Display App Name', f.iconName, 'm'],
       ['Firebase Project Id', f.projectId, 'm', wait],
+      ['Firebase project access', firebaseResult(state), 'c'],
       ['Display Font Name', 'From the app design', 'd'],
       ['Deep link and dynamic link domains', 'Como defaults', 'c'],
     ]],
@@ -2116,21 +2226,20 @@ function hub1Rows() {
     ]],
     ['Images submission setup', [
       ['App icon', 'app-icon-1024.png in the ZIP', 'm'],
-      ['Push notification icon, splash, banner', 'In the ZIP, como-made folder', 'c'],
+      ['Google Play banner', state.banner ? 'Adjusted in App Builder' : 'From the app design', state.banner ? 'm' : 'd'],
+      ['Push notification icon and splash', 'In the ZIP, como-made folder', 'c'],
     ]],
   ];
 }
-function hub1Block() {
-  const groups = hub1Rows(), all = groups.flatMap(([, rows]) => rows), mine = all.filter(([, , src]) => src === 'm');
-  return h('details', { class: 'more hub1' }, h('summary', null, icon('chevron', 'sm'), `Copy into Hub 1 · ${mine.filter(([, v]) => v).length} of ${mine.length} merchant fields ready`),
-    ...groups.map(([group, rows]) => h('section', { class: 'h1-group' }, h('h3', null, group),
-      h('ul', { class: 'h1-list' }, rows.map(([label, value, src, hint, sensitive]) => h('li', { class: 'h1-row' },
-        h('div', { class: 'h1-main' }, h('span', { class: 'h1-k' }, label),
-          value ? h('span', { class: 'h1-v' }, sensitive ? icon('lock', 'sm') : null, value) : h('span', { class: 'h1-v is-empty' }, hint)),
-        h('span', { class: `src ${SOURCE[src][1]}` }, SOURCE[src][0]),
-        value && !sensitive && ['m', 'c'].includes(src)
-          ? h('button', { type: 'button', class: 'icon-btn h1-copy', 'aria-label': `Copy ${label}`, onclick: e => copyText(value, e.currentTarget) }, icon('copy', 'sm'))
-          : h('span', { class: 'h1-copy', 'aria-hidden': 'true' })))))));
+function applicationData() {
+  return h('div', { class: 'st-sections' },
+    h('p', { class: 'st-strip' }, 'Read-only demo · Merchant fields come from App Builder. No re-entry needed.'),
+    applicationRows().map(([group, rows]) => h('section', null, h('h3', null, group), h('dl', { class: 'st-fields' },
+      rows.map(([label, value, src, hint, sensitive]) => h('div', null, h('dt', null, label, h('small', null, SOURCE[src])),
+        h('dd', null, sensitive && value ? 'Protected file provided' : value || hint || 'Not provided')))))),
+    h('details', { class: 'more st-art' }, h('summary', null, icon('chevron', 'sm'), 'Preview store artwork'),
+      h('div', { class: 'st-fields' }, h('figure', null, appIcon(), h('figcaption', null, 'App icon')),
+        h('figure', null, bannerPreview(), h('figcaption', null, 'Google Play banner')))));
 }
 function activityBlock() {
   const a = state.activity;
@@ -2146,24 +2255,148 @@ function mirrorView() {
   const p = progress(), body = h('div', { class: 'mirror-body', inert: true });
   if (state.receipt) body.append(h('p', { class: 'mirror-t' }, 'Submission status'), storeStatusRow('apple'), storeStatusRow('google'));
   else body.append(h('p', { class: 'mirror-t' }, `Working on: ${whereText()}`),
-    h('ol', { class: 'mirror-steps' }, STEPS.map((s, i) => h('li', null, dot(stepStatus(s), String(i + 1), true), h('span', null, s.parts.length === 1 ? titleOf(s.parts[0]) : s.title)))),
+    h('ol', { class: 'mirror-steps' }, checklistSteps().map((s, i) => h('li', null, dot(stepStatus(s), String(i + 1), true), h('span', null, s.parts.length === 1 ? checklistTitle(s.parts[0]) : s.title)))),
     h('p', { class: 'fine' }, `${p.done} of ${p.total} steps done`));
   return h('div', { class: 'mirror' }, h('p', { class: 'mirror-k' }, icon('user', 'sm'), h('span', null, `What ${appName()} sees in App Builder`)), body,
     h('p', { class: 'fine' }, state.receipt ? 'Changes the moment you save a status.' : 'Read only. It updates while they work.'));
 }
+function initialBusiness(id) {
+  const example = EXAMPLES[id];
+  if (!example) return fresh();
+  const n = freshFor(example.name), at = example.at;
+  n.introSeen = true;
+  n.step = 'status';
+  n.answers = { ...n.answers, apple: 'new', google: 'have' };
+  n.outcomes = { 'apple-account': 'waiting', 'google-account': 'done', 'google-invite': 'done', cloud: 'done', firebase: 'done' };
+  n.fields.projectId = example.project;
+  n.fields.support = `hello@${example.project}.example`;
+  n.listingDone = true;
+  n.receipt = { id: `SUB-${id}`, at, ready: ['google'], email: handoffEmail(n, `SUB-${id}`, ['google'], id) };
+  n.activity = [{ text: 'Merchant sent Google Play for submission', at }];
+  if (example.scenario === 'blocked') {
+    n.outcomes.firebase = null;
+    n.ops.google = { ...opsFresh(), status: 'action', reason: 'firebase', at };
+    n.firebaseCheck = { project: example.project, result: 'missing', at };
+    n.activity.unshift({ text: 'Google Play: Firebase access missing', at });
+  }
+  return n;
+}
+let opsPage = arrived.has('business') ? 'process' : 'recent';
+function openOpsPage(tab) {
+  opsPage = tab;
+  opsEdit = null;
+  closeRail(false);
+  clearAlert();
+  render({ focus: true });
+}
+function openBusiness(id) {
+  if (id === LOC_ID) { openOpsPage('process'); return; }
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({ view: 'ops', business: id });
+  location.assign(url);
+}
+function businessLookup() {
+  const input = h('input', { id: 'st-business', inputmode: 'numeric', required: true, placeholder: 'Enter business ID', value: opsPage === 'recent' ? '' : LOC_ID });
+  const message = h('p', { class: 'field-err', role: 'alert' });
+  return h('form', { class: 'st-lookup', onsubmit: e => {
+    e.preventDefault();
+    const id = input.value.trim();
+    if (id !== PRIMARY_ID && !Object.hasOwn(EXAMPLES, id)) {
+      message.textContent = 'No demo business with that ID. Choose a business from Recent submissions.';
+      input.setAttribute('aria-invalid', 'true'); input.focus(); return;
+    }
+    openBusiness(id);
+  } }, h('label', { for: input.id }, 'Business ID'), h('div', null, input, h('button', { type: 'submit', class: 'btn primary' }, 'Get'),
+    h('button', { type: 'button', class: 'link-btn', onclick: () => { openOpsPage('recent'); byId('st-business').focus(); } }, 'Clear')), message);
+}
+function nextOpsAction(n) {
+  if (n.tickets.some(t => t.status === 'open')) return ['Ops', 'Reply to merchant'];
+  const google = storeState('google', true, n), apple = storeState('apple', true, n);
+  const result = n.firebaseCheck?.project === n.fields.projectId ? n.firebaseCheck.result : null;
+  if (google.key === 'ready' && n.receipt) {
+    if (result === 'missing') return ['Ops', 'Request Firebase access'];
+    return ['Ops', result === 'verified' ? 'Check Google Play invite' : 'Check Firebase access'];
+  }
+  if (apple.key === 'ready' && n.receipt) return ['Ops', 'Check Apple access'];
+  if ([apple, google].some(s => s.key === 'verified')) return ['Ops', 'Prepare the build'];
+  if ([apple, google].some(s => s.key === 'action')) return ['Merchant', 'Fix requested access'];
+  if ([apple, google].some(s => s.key === 'review')) return ['Store', 'Review in progress'];
+  if ([apple, google].every(s => s.key === 'live')) return ['None', 'Both stores live'];
+  return ['Merchant', 'Continue store setup'];
+}
+function recentTable() {
+  const records = [], errors = [];
+  for (const id of [PRIMARY_ID, ...Object.keys(EXAMPLES)]) {
+    let n;
+    try { n = id === LOC_ID ? state : readBusiness(id) || initialBusiness(id); }
+    catch (error) {
+      if (!(error instanceof DOMException || error instanceof SyntaxError || error instanceof RangeError)) throw error;
+      errors.push(`Could not read business ${id} in this browser.`); continue;
+    }
+    if (!n.receipt && !n.tickets.length) continue;
+    const update = n.activity.find(a => /^(Merchant |Request sent from App Builder)/.test(a.text)) ||
+      { text: n.receipt ? 'Submission received' : 'Help requested', at: n.receipt?.at || n.tickets[0].at };
+    records.push({ id, n, update });
+  }
+  records.sort((a, b) => Date.parse(b.update.at) - Date.parse(a.update.at));
+  const status = (s, n) => { const v = storeState(s, true, n); return h('span', { class: `chip tone-${v.tone}` }, v.label); };
+  return h('section', { class: 'st-section' }, h('h2', null, 'Recent submissions'),
+    h('p', { class: 'fine' }, 'Sent launches and help requests, newest update first. Draft edits stay in App Builder.'),
+    errors.map(text => h('p', { role: 'alert' }, text)),
+    h('div', { class: 'st-table-wrap', role: 'region', 'aria-label': 'Recent submission updates', tabindex: '0' },
+      h('table', { class: 'st-table' },
+        h('thead', null, h('tr', null, ['Business', 'Latest merchant update', 'Apple', 'Google Play', 'Next action'].map(t => h('th', { scope: 'col' }, t)))),
+        h('tbody', null, records.map(({ id, n, update }) => {
+          const [owner, action] = nextOpsAction(n);
+          return h('tr', null, h('th', { scope: 'row' }, h('button', { class: 'link-btn', type: 'button', onclick: () => openBusiness(id) }, n.fields.name), h('small', null, id)),
+            h('td', null, update.text, h('small', null, when(update.at))), h('td', null, status('apple', n)), h('td', null, status('google', n)),
+            h('td', null, action, h('small', null, owner)));
+        })))), !records.length ? h('p', { class: 'fine' }, 'No submissions or help requests yet.') : null);
+}
+const CHECK_LABELS = { verified: 'Access verified', missing: 'Access missing', unknown: 'No demo result for this project' };
+function firebaseResult(n) {
+  const check = n.firebaseCheck;
+  return check && check.project === n.fields.projectId ? `${CHECK_LABELS[check.result]} · ${when(check.at)}` : 'Not checked';
+}
+function firebaseAccess() {
+  const project = state.fields.projectId;
+  const checkAccess = () => {
+    const fixture = EXAMPLES[LOC_ID], result = fixture?.project !== project ? 'unknown' : fixture.scenario === 'blocked' && !isDone('firebase') ? 'missing' : 'verified';
+    commit(n => { n.firebaseCheck = { project, result, at: new Date().toISOString() }; log(n, `Firebase: ${CHECK_LABELS[result]}`); });
+    render({ keepScroll: true }); byId('st-check')?.focus(); announce(CHECK_LABELS[result]);
+  };
+  return h('section', { class: 'st-check' }, h('div', null, h('h3', null, 'Firebase access'),
+    h('p', null, project || 'No project ID from the merchant yet.'),
+    h('small', null, firebaseResult(state))),
+    h('button', { id: 'st-check', class: 'btn', type: 'button', disabled: !project, onclick: checkAccess }, 'Check Firebase access'),
+    h('small', { class: 'st-check-note' }, 'Simulated check. Does not contact Google or start a build.'));
+}
+function processJob() {
+  const job = state.job;
+  const status = h('select', { id: 'st-job-status' }, ['pending', 'running', 'success', 'failed'].map(v => h('option', { value: v, selected: v === (job?.status || 'pending') }, v)));
+  return h('details', { class: 'more st-job' }, h('summary', null, icon('chevron', 'sm'), 'Technical process', job ? ` · ${job.status}` : ''),
+    h('div', { class: 'st-sections' }, h('p', { class: 'fine' }, 'Internal job only. Updating this does not submit the app or change what the merchant sees.'),
+      h('div', { class: 'field' }, h('label', { for: 'st-job-id' }, 'Process ID'), h('input', { id: 'st-job-id', readonly: true, value: job?.id || 'No process yet' })),
+      h('div', { class: 'field' }, h('label', { for: status.id }, 'Status'), status),
+      h('button', { class: 'btn', type: 'button', onclick: () => {
+        commit(n => { n.job = { id: crypto.randomUUID(), status: status.value, at: new Date().toISOString() }; });
+        drawPanel({ keepScroll: true }); const box = document.querySelector('.st-job'); box.open = true; box.querySelector('button').focus(); announce('Demo process updated. New process ID generated.');
+      } }, `Update process for ${LOC_ID}`)));
+}
 function paneOps() {
-  const r = state.receipt, p = progress();
-  return [
-    paneHead(appName(), r ? `Request ${r.id} · sent ${when(r.at)}` : 'Not sent yet. You see their progress live.', `LocID ${LOC_ID} · Launch contact ${state.fields.contact} · ${p.done} of ${p.total} steps done`),
-    intakeCard(),
-    opsStoreCard('apple'), opsStoreCard('google'),
-    composer(),
-    h('section', { class: 'block' }, h('h2', { class: 'block-title' }, `Help requests (${state.tickets.filter(t => t.status !== 'solved').length} open)`),
-      state.tickets.length ? state.tickets.map(t => ticketCard(t, true)) : h('p', { class: 'fine' }, 'None yet. They show here as soon as the merchant asks.')),
-    hub1Block(),
-    activityBlock(),
-    narrow.matches ? h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'What the merchant sees'), mirrorView()) : null,
-  ];
+  const top = [paneHead('Submission', 'Find a business or review the latest store submissions.'), businessLookup()];
+  if (opsPage === 'recent') return [...top, recentTable(), h('p', { class: 'fine' }, `Current App Builder business: ${LOC_ID} · ${appName()}`)];
+  const tabs = h('nav', { class: 'st-tabs', 'aria-label': 'Business views' },
+    [['recent', 'Recent submissions'], ['data', 'Application data'], ['process', 'Process status']].map(([key, title]) =>
+      h('button', { type: 'button', 'aria-current': opsPage === key ? 'page' : null, onclick: () => openOpsPage(key) }, title)));
+  const heading = h('h2', { class: 'st-name' }, appName(), h('small', null, `Business ${LOC_ID}`));
+  if (opsPage === 'data') return [...top, tabs, heading, applicationData()];
+  const [owner, action] = nextOpsAction(state);
+  return [...top, tabs, heading, h('p', { class: 'st-strip' }, h('strong', null, `${owner}: `), action),
+    h('div', { class: 'st-stores' }, opsStoreCard('apple'), opsStoreCard('google')), firebaseAccess(),
+    ...state.tickets.filter(t => t.status !== 'solved').map(t => ticketCard(t, true)), processJob(),
+    h('details', { class: 'more', open: !!mailDraft }, h('summary', null, icon('chevron', 'sm'), 'Merchant emails and intake'), composer(), intakeCard()),
+    activityBlock(), h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'What the merchant sees'), mirrorView())];
 }
 
 /* Canvas: the picture for this screen, the merchant's app, or (for Ops) what the merchant sees */
@@ -2196,9 +2429,9 @@ function drawCanvas() {
   stopPlayer('canvas');
   const body = byId('cv-body');
   if (narrow.matches) { body.replaceChildren(); return; }
-  if (state.mode === 'ops') { body.className = 'cv-mirror'; body.replaceChildren(mirrorView()); return; }
+  if (state.mode === 'ops') { body.replaceChildren(); return; }
   const id = state.step, n = isTask(id) ? GUIDES[id].length : 0;
-  const guide = showGuide(id) && !(isDone(id) && momentOf(id) >= n);
+  const guide = showGuide(id) && !blockedBy(id) && state.outcomes[id] !== 'waiting' && !(isDone(id) && momentOf(id) >= n);
   body.className = guide ? 'cv-guide' : 'cv-app';
   body.replaceChildren(guide ? mediaFigure(id, Math.min(momentOf(id), n - 1), 'canvas') : appView());
 }
@@ -2217,8 +2450,8 @@ function clearAlert() {
   byId('p-foot').hidden = state.mode === 'ops';
 }
 function whereLabel(id) {
-  const step = stepOf(id), parts = partsOf(step);
-  return `Step ${STEPS.indexOf(step) + 1} of ${STEPS.length}${parts.length > 1 ? ` · Part ${parts.indexOf(id) + 1} of ${parts.length}` : ''}`;
+  const steps = checklistSteps(), step = stepOf(id), parts = partsOf(step);
+  return `Step ${steps.findIndex(s => s.id === step.id) + 1} of ${steps.length}${parts.length > 1 ? ` · Part ${parts.indexOf(id) + 1} of ${parts.length}` : ''}`;
 }
 function buildPane(id) {
   if (state.mode === 'ops') return paneOps();
@@ -2228,7 +2461,7 @@ function buildPane(id) {
 function drawPanel({ enter = false, focus = false, keepScroll = false } = {}) {
   stopPlayer('panel');
   const ops = state.mode === 'ops', body = byId('p-body'), top = body.scrollTop, pane = byId('p-pane');
-  byId('p-where').textContent = ops ? 'SmallTool · App Submission' : whereLabel(state.step);
+  byId('p-where').textContent = ops ? 'Small Tool v3 / Submission     ·     US demo' : whereLabel(state.step);
   pane.replaceChildren(...buildPane(state.step).filter(Boolean));
   body.scrollTop = keepScroll ? top : 0;
   if (enter && !reduceMotion.matches) { pane.classList.remove('enter'); void pane.offsetWidth; pane.classList.add('enter'); }
@@ -2291,8 +2524,12 @@ function setMode(mode) {
   stopPlayer();
   dropDraft();
   opsEdit = null;
+  if (mode === 'ops') opsPage = 'recent';
   closeRail(false);
   commit(n => { n.mode = mode; }, { quiet: true });
+  const url = new URL(location.href);
+  url.searchParams.set('view', mode);
+  history.replaceState(null, '', url);
   clearAlert();
   render({ enter: true, focus: true });
   announce(mode === 'ops' ? 'Showing SmallTool, what Como Operations sees.' : 'Showing the Merchant view.');
@@ -2307,25 +2544,82 @@ function openDialog(d, from) {
   if (!d.open) d.showModal();
 }
 function openIntro(from) {
-  const d = byId('dlg-intro'), name = state.fields.name.trim() || 'your app';
-  const journey = [
-    ['Store accounts', false, 'About 30 min each. Then Apple and Google take a few days to check your business.'],
-    ['Store page', false, 'About 5 min. It is filled in from your app.'],
-    ['Give Como access', false, 'About 30 min. You invite Como by email. You never share a password.'],
-    ['Build and launch', true, 'About 2 weeks. We build, test and send your app, and email you at each step.'],
+  const d = byId('dlg-intro');
+  if (d.open) return;
+  const close = h('button', { type: 'button', class: 'icon-btn', 'data-close': true, 'aria-label': 'Close overview' }, icon('x'));
+  const header = title => h('header', { class: 'plan-head' },
+    h('div', null, h('div', { class: 'plan-app' }, appIcon('app-icon xs'), appName()),
+      h('h2', { id: 'intro-title', tabindex: '-1' }, title)), close);
+  if (state.receipt) {
+    d.replaceChildren(header('Your store launch'),
+      h('div', { class: 'dlg-body plan-body' }, h('p', null, 'Como has your submission. Follow Apple and Google Play separately and check here for anything you need to fix.')),
+      h('footer', { class: 'dlg-foot' }, h('button', { type: 'button', class: 'btn primary', 'data-close': true }, 'Back to my launch')));
+    openDialog(d, from); byId('intro-title').focus(); return;
+  }
+  const draft = { ...state.answers };
+  const accounts = [['have', 'Have one'], ['new', 'Need one'], ['unsure', 'Not sure']];
+  const questions = [
+    ['apple', 'Apple Developer account', 'US$99 / year', accounts],
+    ['google', 'Google Play Console account', 'US$25 once', accounts],
+    ['duns', 'Business D-U-N-S number', 'Free · 9 digits', [['have', 'Have it'], ['lookup', 'Look it up'], ['unsure', 'What is it?']]],
   ];
-  const ready = [['building', 'Legal business name', 'Exactly as on your papers'], ['id', 'D-U-N-S number', 'Free. We show you how to get one'], ['card', 'Payment card', 'Apple $99 a year, Google $25 once'], ['mail', 'Business email and phone', 'The stores send codes to them']];
+  for (const store of ['apple', 'google']) {
+    if (isDone(`${store}-account`)) draft[store] = 'have';
+    if (state.outcomes[`${store}-account`] === 'waiting') draft[store] = 'new';
+  }
+  const complete = () => questions.every(([key]) => draft[key]);
+  const path = h('div', { class: 'plan-route', role: 'status' });
+  const details = h('p', { id: 'plan-duns-help', class: 'plan-help' }, DUNS_EXPLANATION, ' ', ext('Look up my business', DUNS_LOOKUP, 'link-btn'));
+  const count = h('span', { class: 'plan-count' });
+  const build = h('button', { type: 'button', class: 'btn primary', onclick: () => applyPlan(false) }, 'Build my checklist', icon('arrow', 'sm'));
+  const startPart = answers => checklistSteps(answers).flatMap(partsOf).find(actionable) || state.step;
+  function updatePreview() {
+    const answered = questions.filter(([key]) => draft[key]).length;
+    count.textContent = complete() ? `${checklistSteps(draft).length}-step checklist` : `${answered} of 3 answered`;
+    build.disabled = !complete();
+    details.hidden = draft.duns !== 'unsure';
+    const hasAccounts = draft.apple && draft.google;
+    const preview = { ...draft, duns: draft.duns || 'unsure' };
+    let title = 'Your recommended path', text = 'Choose your accounts to see where to start.';
+    if (hasAccounts) {
+      const id = startPart(preview), store = PART[id].store;
+      title = `Start with ${id === 'listing' ? 'your store page' : store ? STORES[store] : 'your handoff'}`;
+      if (id === 'listing') text = 'Prepare your listing while you find out who manages your accounts.';
+      else if (TASKS[id]?.ask && preview[store] === 'have') text = `Skip ${STORES[store]} enrollment. Confirm your existing account, then give Como access.`;
+      else if (TASKS[id]?.ask && preview[store] === 'new') text = store === 'apple' ? 'Start Apple enrollment early. Verification may take about two weeks; Google setup can continue meanwhile.' : 'Start Google enrollment while you check on the Apple account.';
+      else if (TASKS[id]?.ask) text = `Check whether your business is already enrolled before creating another ${STORES[store]} account.`;
+      else text = `Continue with “${titleOf(id)}”. Your completed work stays saved.`;
+      if (complete() && draft.duns !== 'have' && [draft.apple, draft.google].includes('new')) text += ' We’ll include the D-U-N-S lookup.';
+    }
+    path.replaceChildren(icon('list'), h('div', null, h('strong', null, title), h('p', null, text)));
+  }
+  function applyPlan(skip) {
+    const next = skip ? { ...state.answers, duns: null } : { ...draft };
+    const target = startPart(next);
+    commit(n => { n.answers = next; n.introSeen = true; });
+    d.close(); go(target);
+    dlgReturn.set(d, byId('p-title'));
+    announce(skip ? 'Full six-step checklist opened.' : 'Your launch checklist is ready.');
+  }
+  function question([key, label, hint, choices]) {
+    const locked = key !== 'duns' && (isDone(`${key}-account`) || state.outcomes[`${key}-account`] === 'waiting');
+    const titleId = `plan-${key}-title`;
+    const options = choices.map(([value, caption]) => {
+      const radio = h('input', { type: 'radio', name: `plan-${key}`, value, checked: draft[key] === value, disabled: locked,
+        onchange: () => { draft[key] = value; updatePreview(); } });
+      return h('label', { class: 'plan-option' }, radio, h('span', null, caption));
+    });
+    return h('fieldset', { class: 'plan-question', 'aria-labelledby': titleId },
+      h('div', { class: 'plan-question-title' }, key === 'duns' ? h('span', { class: 'store-mark page', 'aria-hidden': 'true' }, icon('id', 'sm')) : storeMark(key),
+        h('strong', { id: titleId }, label), h('small', null, locked ? (isDone(`${key}-account`) ? 'Already confirmed' : 'Awaiting verification') : hint)),
+      h('div', { class: 'plan-choices' }, options), key === 'duns' ? details : null);
+  }
   d.replaceChildren(
-    h('header', { class: 'dlg-head' }, h('div', null, h('h2', { id: 'intro-title', tabindex: '-1' }, `Put ${name} in the App Store and Google Play`), h('p', null, 'About an hour of your time, spread over a few weeks. We show you every screen.')),
-      h('button', { type: 'button', class: 'icon-btn', 'data-close': true, 'aria-label': 'Close' }, icon('x'))),
-    h('div', { class: 'dlg-body' },
-      h('ol', { class: 'journey' }, journey.map(([t, como, p], i) => h('li', { class: como ? 'is-como' : null },
-        h('span', { class: 'node', 'aria-hidden': 'true' }, String(i + 1)),
-        h('div', null, h('h3', null, t, h('span', { class: `chip${como ? '' : ' tone-muted'}` }, como ? 'Como does this' : 'You')), h('p', null, p))))),
-      h('section', { class: 'ready', 'aria-labelledby': 'ready-title' }, h('h3', { class: 'ready-title', id: 'ready-title' }, 'Have these ready'),
-        h('ul', null, ready.map(([ic, t, s]) => h('li', null, h('span', { class: 'ic-box' }, icon(ic)), h('div', null, h('strong', null, t), h('small', null, s))))))),
-    h('footer', { class: 'dlg-foot' }, h('p', { class: 'fine' }, 'Your progress is saved. Stop any time.'),
-      h('button', { type: 'button', class: 'btn primary', 'data-close': true }, 'Let’s start', icon('arrow', 'sm'))));
+    header('Tailor your launch checklist'),
+    h('div', { class: 'dlg-body plan-body' }, h('p', { class: 'plan-lead' }, 'Tell us what your business already has. We’ll skip setup you don’t need. Nothing is published.'),
+      h('div', { class: 'plan-questions' }, questions.map(question)), path),
+    h('footer', { class: 'dlg-foot plan-foot' }, h('button', { type: 'button', class: 'link-btn', onclick: () => applyPlan(true) }, 'See all 6 steps'), count, build));
+  updatePreview();
   openDialog(d, from);
   byId('intro-title').focus();
 }
@@ -2369,7 +2663,7 @@ function openHandoff(from) {
 const fileSize = n => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 async function openBundle(from) {
   const list = h('ul', { class: 'zip-list', 'aria-busy': 'true' }, h('li', { class: 'fine' }, 'Making the files'));
-  docDialog('bundle', 'Pictures and text (ZIP)', 'Everything for Hub 1 and the store pages. No passwords, and the Apple key file stays in SmallTool.', list,
+  docDialog('bundle', 'Pictures and text (ZIP)', 'The approved listing and store artwork. No passwords or private keys.', list,
     [h('button', { type: 'button', class: 'btn primary', onclick: e => downloadZip(e.currentTarget) }, icon('download', 'sm'), 'Download ZIP')], from);
   let files;
   try { files = await bundleFiles(); }
@@ -2480,13 +2774,17 @@ function closeRail(restore) {
   if (restore) byId('steps-btn').focus();
 }
 async function resetDemo() {
-  try { localStorage.removeItem(KEY); }
+  const mode = state.mode;
+  try { localStorage.removeItem(KEY); localStorage.removeItem(keyFor(LOC_ID, 5)); if (LOC_ID === PRIMARY_ID) localStorage.removeItem(OLD_KEY); }
   catch (error) { if (!(error instanceof DOMException)) throw error; }
-  try { await fileStore.clear(); } catch { /* nothing stored */ }
+  try { await Promise.all([fileStore.set(iconStorageKey, null), fileStore.set(`banner:${LOC_ID}:${state.app}`, null)]); }
+  catch (error) { if (!(error instanceof DOMException)) throw error; showAlert('Could not clear this business’s stored artwork.'); return; }
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   stopPlayer();
   dropDraft();
-  state = freshFor(state.app);
+  state = LOC_ID === PRIMARY_ID ? freshFor(state.app) : initialBusiness(LOC_ID);
+  state.mode = mode;
+  opsPage = 'recent';
   railDone = null;
   iconFull = null;
   opsEdit = null;
@@ -2497,17 +2795,20 @@ async function resetDemo() {
   openRows.clear();
   clearAlert();
   render({ enter: true });
-  openIntro(byId('p-title'));
+  if (mode === 'merchant' && !state.introSeen) openIntro(byId('p-title'));
 }
 
 byId('next-btn').addEventListener('click', primaryAction);
 byId('back-btn').addEventListener('click', backAction);
 byId('help-btn').addEventListener('click', e => openHelp(state.step, null, e.currentTarget));
 byId('howto-open').addEventListener('click', e => openIntro(e.currentTarget));
-byId('reset-demo').addEventListener('click', resetDemo);
+const demoSwitch = byId('demo-switch');
+byId('reset-demo').addEventListener('click', () => { demoSwitch.open = false; resetDemo(); });
 byId('steps-btn').addEventListener('click', () => (document.body.classList.contains('rail-open') ? closeRail(true) : openRail()));
 byId('rail-scrim').addEventListener('click', () => closeRail(true));
-document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { demoSwitch.open = false; demoSwitch.querySelector('summary').focus(); setMode(b.dataset.mode); }));
+document.addEventListener('click', e => { if (demoSwitch.open && !demoSwitch.contains(e.target)) demoSwitch.open = false; });
+demoSwitch.addEventListener('keydown', e => { if (e.key === 'Escape') { demoSwitch.open = false; demoSwitch.querySelector('summary').focus(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('rail-open')) closeRail(true); });
 narrow.addEventListener('change', () => { closeRail(false); render({ keepScroll: true }); });
 
@@ -2516,13 +2817,16 @@ if (loaded === 'invalid') {
   try { localStorage.removeItem(KEY); }
   catch (error) { if (!(error instanceof DOMException)) throw error; }
 }
-const arrived = new URLSearchParams(location.search);
 const arrivedApp = (arrived.get('app') || '').trim();
-if (arrivedApp && arrivedApp !== state.app) {
+if (LOC_ID === PRIMARY_ID && arrivedApp && arrivedApp !== state.app) {
   state = freshFor(arrivedApp);
   commit(() => {}, { quiet: true });
 }
+state.mode = arrived.get('view') === 'ops' ? 'ops' : 'merchant';
 // From App Builder's Review step, Back returns to it as it was. Otherwise it opens the sample app at Review.
+if (location.origin === 'http://127.0.0.1:5291' && location.pathname === '/launch.html') {
+  byId('top-back').href = 'http://127.0.0.1:5290/?flow=review';
+}
 byId('top-back').addEventListener('click', e => {
   if (arrived.get('from') !== 'review' || history.length < 2) return;
   e.preventDefault();
@@ -2531,8 +2835,8 @@ byId('top-back').addEventListener('click', e => {
 render();
 if (loaded === 'invalid') showAlert('The saved demo could not be opened, so it started again.');
 if (loaded === 'nostorage') showAlert('This browser blocks storage. The demo works, but progress is not saved.');
-if (state.icon) fileStore.get('icon').then(b => { iconFull = b; }).catch(() => { iconFull = null; });
-if (!state.introSeen && new URLSearchParams(location.search).get('intro') !== '0') openIntro(byId('p-title'));
+if (state.icon) fileStore.get(iconStorageKey).then(b => { iconFull = b; }).catch(() => { iconFull = null; });
+if (state.mode === 'merchant' && !state.introSeen && arrived.get('intro') !== '0') openIntro(byId('p-title'));
   </script>
 </body>
 </html>

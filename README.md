@@ -12,6 +12,8 @@ A clickable prototype of the Como App Builder, the tool restaurant merchants use
 
 In use case 1, "Continue to app submission" on Review & submit opens the same launch page with your app's name. `?flow=review` opens a complete first app at Review & submit. The old `?existing=1` link still opens use case 2.
 
+Whether you arrive from **Review & submit** or the [direct submission link](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit), **Build my checklist** uses three answers (Apple, Google Play and D-U-N-S) to choose a starting point and show the relevant guides. An existing account still needs confirmation and an invite. **See all 6 steps** uses the standard checklist. Neither action submits the app. Choose **Demo views → Operations** to look up a business or open a recent submission. Try **Alder Table**: Apple is verifying the business, while Google Play is ready for Ops. **Application data** shows the merchant's project ID and store artwork. **Process status** separates store progress from the internal job. Firebase checks and technical process updates are simulated in this browser; they never call a provider, run a build, or publish an app.
+
 ## Leave a comment
 
 1. Open the live link and click **Add comment** (bottom right).
