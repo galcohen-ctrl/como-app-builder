@@ -1,6 +1,6 @@
 # Como App Builder prototype
 
-A clickable prototype of the Como App Builder, the tool restaurant merchants use to build their loyalty app. It covers three use cases, each with its own link. All merchant and Member data is made up. Nothing is saved, so a reload starts over.
+A clickable prototype of the Como App Builder, the tool restaurant merchants use to build their loyalty app. It covers three use cases, each with its own link. All merchant and Member data is made up. App Builder saves nothing, so a reload starts over. The store launch page remembers progress in your browser until you press **Reset**.
 
 ## The three use cases
 
@@ -8,9 +8,9 @@ A clickable prototype of the Como App Builder, the tool restaurant merchants use
 |---|---|---|
 | **1. Create my app for the first time** | [Open](https://galcohen-ctrl.github.io/como-app-builder/) | Almost done. Setup questions, a private draft, then a guided walk through each screen to Review & submit. |
 | **2. Edit an existing app** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=edit) | Starting point: the full editor on a complete app. Review & submit ends in "Continue to update". The editing experience is the next design focus. |
-| **3. Submit to the App Store and Google Play** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit) | Starts at Review & submit on a complete first app. The submission steps after "Continue to app submission" are still to design. |
+| **3. Submit to the App Store and Google Play** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit) | The store launch page for a first app: store accounts, store page and icon, access for Como, then Send to Como and the status tracker. The **Operations** switch shows Como's SmallTool side. |
 
-The old `?existing=1` link still opens use case 2.
+In use case 1, "Continue to app submission" on Review & submit opens the same launch page with your app's name. `?flow=review` opens a complete first app at Review & submit. The old `?existing=1` link still opens use case 2.
 
 ## Leave a comment
 
@@ -19,7 +19,7 @@ The old `?existing=1` link still opens use case 2.
 3. Type your comment. To add a screenshot, copy it and press **⌘V** in the comment box (up to 3). On a Mac, ⌘⇧⌃4 copies part of the screen.
 4. Click **Submit**. The comment is pinned to that spot and saved as an issue in this repo.
 
-**Hide comments** shows the screen without pins. **Refresh** loads new comments from other people.
+**Hide comments** shows the screen without pins. **Refresh** loads new comments from other people. The store launch page doesn't have the comment button yet.
 
 ## Run it on your Mac
 
@@ -56,6 +56,7 @@ src/
   app/            comment anchors for editor elements
   comments/       review comments (GitHub issues)
 public/           font catalog, menu reels, guided-flow images
+  submit/         the store launch page (use case 3): one static HTML page with its CSS, guide pictures and videos
 comment-relay/    Google Apps Script relay for comments
 scripts/          comment download
 ```
@@ -66,4 +67,4 @@ Some internal names are left over from the first experiment: the `src/experiment
 
 - `main` is what the live link shows. Push small changes often, or open a pull request when you want a review first.
 - Run `git pull` before you start, so you build on the latest version.
-- The use-case links work locally too, for example http://127.0.0.1:5290/?flow=edit.
+- The use-case links work locally too, for example http://127.0.0.1:5290/?flow=edit. Locally, open the launch page as http://127.0.0.1:5290/submit/index.html.

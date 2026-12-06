@@ -2463,7 +2463,7 @@ export function initFullJourney(ctx) {
       ${samples.length ? `<p class="jf-warning">Members would see sample details: ${samples.map(([page, what]) => `${esc(page.label)} (${esc(what.join(', '))})`).join('; ')}. Replace them before you submit.</p>` : ''}
       ${tasks.some(item => !item.done) ? `<p class="jf-warning">Still to finish: ${tasks.filter(item=>!item.done).map(item=>esc(item.label)).join(', ')}.</p>` : complete ? '<p class="jf-positive">All required page confirmations are complete.</p>' : ''}
       <div class="br-actions">${button('plan','Keep editing')}${button('handoff',s.origin === 'existing' ? 'Continue to update' : 'Continue to app submission',complete ? '' : 'disabled',true)}</div>
-      <p class="br-note">Illustrative app and Member data. The next step is an introduction only. Nothing is submitted, published or sent to Members.</p>`;
+      <p class="br-note">Illustrative app and Member data. ${s.origin === 'existing' ? 'The next step is an introduction only.' : 'Next is a clickable demo of the store launch.'} Nothing is submitted, published or sent to Members.</p>`;
   }
   // Setup → Edit: reopens the wizard with the current answers; the last question saves and returns where the merchant was.
   function returnFromAnswers() {
@@ -3025,6 +3025,13 @@ export function initFullJourney(ctx) {
     else if(action==='restart'){location.assign(location.pathname);return;}
     else if(action==='handoff'){
       if(model.tasks().some(item=>!item.done))return;
+      // A first app continues into the store launch page (public/submit/). Review goes into this page's URL first, so
+      // coming back lands on Review even when the browser reloads the page instead of restoring it.
+      if(s.origin!=='existing'){
+        history.replaceState(history.state,'',`${location.pathname}?flow=review`);
+        location.assign(`${import.meta.env.BASE_URL}submit/index.html?from=review&app=${encodeURIComponent(s.business.name.trim()||'Velvet Bistro')}`);
+        return;
+      }
       drawer.hidden=false;
       drawer.innerHTML=`${heading('Next step · introduction only',s.origin==='existing'?'Prepare an app update':'Prepare your first store submission',s.origin==='existing'?'Next, review how these changes will be delivered. Some changes may not need store resubmission. No update has been sent to Members.':'Next, prepare listing information, required assets and approvals. No app has been submitted.')}<p class="jf-warning">This walkthrough stops here. There are no forms, credentials or publishing actions in this introduction.</p>${button('close-modal','Back to Review','',true)}`;
       ui.modal=true;return;
@@ -3170,13 +3177,14 @@ export function initFullJourney(ctx) {
   captureSamples();
   window.journeyExperiment={model,ui,lists:LIST_SCREENS};
   // One link per use case (Gal, Dec 2): no parameter = create a first app, ?flow=edit = edit an existing app
-  // (?existing=1 still works), ?flow=submit = a complete first app at Review & submit, where store submission starts.
+  // (?existing=1 still works), ?flow=review = a complete first app at Review & submit. ?flow=submit opens the store
+  // launch page (Dec 6): index.html sends it there before the app loads, so it only reaches here as a fallback.
   const params = new URLSearchParams(location.search);
   const flow = params.get('flow') || (params.get('existing') === '1' ? 'edit' : 'create');
   if (flow === 'edit') {
     model.existing();
     openEditor();
-  } else if (flow === 'submit') {
+  } else if (flow === 'review' || flow === 'submit') {
     model.existing({ origin: 'new' });
     setStage('review');
   }

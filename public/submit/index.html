@@ -1,0 +1,2538 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>Launch your app | Como App Builder</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23262aff'/%3E%3Cpath d='M22 10a8 8 0 1 0 0 12' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./launch.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="ic-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
+    <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="ic-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="ic-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="ic-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12 5 5L19 7"/></symbol>
+    <symbol id="ic-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
+    <symbol id="ic-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="ic-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="ic-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.8"/><path d="m5.6 5.6 3.7 3.7m5.4 5.4 3.7 3.7m0-12.8-3.7 3.7m-5.4 5.4-3.7 3.7"/></symbol>
+    <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="ic-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></symbol>
+    <symbol id="ic-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2a3.4 3.4 0 0 1 6.4 0M14 10h4m-4 4h3"/></symbol>
+    <symbol id="ic-building" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16m0-12h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/></symbol>
+    <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="ic-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></symbol>
+    <symbol id="ic-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9m7 1v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19zM12 10v4.5m0 2.9v.1"/></symbol>
+    <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M4 19h16"/></symbol>
+    <symbol id="ic-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.01"/></symbol>
+    <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="ic-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+  </defs></svg>
+
+  <header class="topbar">
+    <a class="top-back" id="top-back" href="../?flow=review" aria-label="Back to Review &amp; submit in App Builder"><svg class="ic sm" aria-hidden="true"><use href="#ic-back"/></svg><span>Review</span></a>
+    <div class="brand"><span class="brand-logo" id="brand-logo" aria-hidden="true">C</span><div><strong class="brand-name" id="brand-name">Como App Builder</strong><span class="brand-sub" id="brand-sub">Launching your first app · Velvet Bistro</span></div></div>
+    <span class="top-spacer"></span>
+    <span class="status-pill" id="status-pill">Private draft · nothing is live</span>
+    <div class="demo" role="group" aria-label="Demo controls">
+      <span class="demo-label">Demo</span>
+      <div class="seg" role="group" aria-label="Preview as">
+        <button type="button" data-mode="merchant" aria-pressed="true">Merchant</button>
+        <button type="button" data-mode="ops" aria-pressed="false">Operations</button>
+      </div>
+      <button type="button" class="link-btn" id="reset-demo">Reset</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="rail" id="rail" aria-label="Launch steps">
+      <div class="r-head">
+        <strong id="r-title">Launch your app</strong>
+        <div class="r-progress" id="r-progress"><span id="prog-text">0 of 6 done</span><div class="bar" aria-hidden="true"><i id="prog-bar"></i></div></div>
+      </div>
+      <div class="r-up" id="r-up"></div>
+      <nav id="r-nav" aria-label="Steps"></nav>
+      <div class="r-foot" id="r-foot"></div>
+      <button type="button" class="link-btn r-howto" id="howto-open"><svg class="ic sm" aria-hidden="true"><use href="#ic-info"/></svg>How it works</button>
+    </aside>
+    <div class="rail-scrim" id="rail-scrim" hidden></div>
+
+    <section class="panel" id="panel" aria-labelledby="p-title">
+      <header class="p-head">
+        <button type="button" class="icon-btn steps-btn" id="steps-btn" aria-expanded="false" aria-controls="rail"><svg class="ic" aria-hidden="true"><use href="#ic-list"/></svg>Steps</button>
+        <span class="p-where" id="p-where"></span>
+        <span class="saved" id="saved" aria-hidden="true">Saved</span>
+      </header>
+      <div class="p-body" id="p-body"><div class="p-pane" id="p-pane"></div></div>
+      <footer class="p-foot" id="p-foot">
+        <p class="alert" id="alert" role="alert" hidden></p>
+        <button type="button" class="link-btn" id="help-btn"><svg class="ic sm" aria-hidden="true"><use href="#ic-help"/></svg>Get help</button>
+        <span class="grow"></span>
+        <button type="button" class="btn" id="back-btn"><svg class="ic sm" aria-hidden="true"><use href="#ic-back"/></svg>Back</button>
+        <button type="button" class="btn primary" id="next-btn"><span id="next-label">Save &amp; continue</span><svg class="ic sm" id="next-icon" aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+      </footer>
+    </section>
+
+    <section class="canvas" id="canvas" aria-label="Picture of this screen, or your app">
+      <div id="cv-body"></div>
+    </section>
+  </div>
+
+  <dialog class="dlg dlg-intro" id="dlg-intro" aria-labelledby="intro-title"></dialog>
+  <dialog class="dlg dlg-sheet" id="dlg-help" aria-labelledby="help-title">
+    <header class="dlg-head"><div><h2 id="help-title" tabindex="-1">Get help from Como</h2><p id="help-sub"></p></div><button type="button" class="icon-btn" data-close aria-label="Close help"><svg class="ic" aria-hidden="true"><use href="#ic-x"/></svg></button></header>
+    <div class="dlg-body" id="help-body"></div>
+    <footer class="dlg-foot" id="help-foot"></footer>
+  </dialog>
+  <dialog class="dlg dlg-share" id="dlg-share" aria-labelledby="share-title"></dialog>
+  <dialog class="dlg dlg-doc" id="dlg-doc" aria-labelledby="doc-title"></dialog>
+  <p class="visually-hidden" id="live" aria-live="polite"></p>
+
+  <script type="application/json" id="guide-data">{"apple-account":[{"img":"apple-account-1.jpg","w":962,"h":131,"title":"Go to developer.apple.com and click Account","tips":["Click Account at the top right."],"alt":"Apple Developer website menu. Account is at the far right.","note":"","spots":[[0.885,0.2,0.99,0.66]]},{"img":"apple-account-2.jpg","w":722,"h":400,"title":"Sign in with your business’s Apple Account","tips":["Type the Apple Account your business will use.","No account yet? Click Create yours now."],"alt":"Sign in to Apple Developer, with the Apple ID field and a link to create an account.","note":"Older screens say Apple ID. It’s the same thing.","spots":[[0.165,0.225,0.85,0.395],[0.29,0.845,0.72,0.955]]},{"img":"apple-account-3.jpg","w":1032,"h":369,"title":"Click Enroll today","tips":["Under Join the Apple Developer Program, click Enroll today."],"alt":"Apple Developer account page with the Enroll today button.","note":"","spots":[[0.085,0.78,0.235,0.9]]},{"img":"apple-account-4.jpg","w":990,"h":573,"title":"Choose to continue on the web","tips":["Click Continue enrollment on the web. You can also use the Apple Developer app."],"alt":"Enroll with the Apple Developer app, with a link to continue enrollment on the web.","note":"","spots":[[0.37,0.875,0.63,0.95]]},{"img":"apple-account-5.jpg","w":943,"h":522,"title":"Choose Company / Organization","tips":["Pick Company / Organization. Not Individual."],"alt":"Select your entity type menu with Company / Organization highlighted.","note":"Use your business’s legal name. Apple doesn’t accept trade names.","spots":[[0.148,0.343,0.318,0.39]]},{"img":"apple-account-6.jpg","w":572,"h":600,"title":"Pay the yearly fee","tips":["Check the price ($99 a year), then click Place Your Order."],"alt":"Apple checkout: Apple Developer Program membership for one year, $99.00, and Place Your Order.","note":"","spots":[[0.635,0.858,0.958,0.93]]},{"img":"apple-account-7.jpg","w":983,"h":618,"title":"When Apple emails you, upload your ID","tips":["Open Apple’s email and click Upload ID. Add a photo of your government ID."],"alt":"Email from Apple Developer asking for a photo ID, with an Upload ID button. The name is hidden.","note":"","spots":[[0.366,0.598,0.482,0.69]]}],"apple-invite":[{"img":"apple-invite-1.jpg","w":1001,"h":490,"title":"Open Users and Access","tips":["Go to developer.apple.com/account. Under App Store Connect, click Users and Access."],"alt":"Program resources page. Under App Store Connect, Users and Access is highlighted.","note":"","spots":[[0.042,0.757,0.215,0.828]]},{"img":"apple-invite-2.jpg","w":896,"h":191,"title":"Go to People and click +","tips":["Make sure People is open.","Click the blue + button."],"alt":"Users and Access with the People tab and the blue plus button.","note":"","spots":[[0.3083,0.02,0.4417,0.36],[0.2528,0.42,0.35,0.73]]},{"img":"apple-invite-3.jpg","w":550,"h":444,"title":"Add Como Business as an Admin","tips":["Type Como and Business.","Paste the email from the copy box.","Tick Admin.","Click Invite."],"alt":"New User form: first name Como, last name Business, a hidden email, Admin ticked and the Invite button.","note":"","spots":[[0.028,0.13,0.96,0.205],[0.028,0.245,0.335,0.322],[0.026,0.45,0.152,0.5],[0.878,0.918,0.968,0.98]]}],"apple-key":[{"img":"apple-key-1.jpg","w":1148,"h":214,"title":"Open the API keys page","tips":["In Users and Access, open Integrations. Older screens call it Keys.","If you see Request Access, click it. Only the Account Holder can."],"alt":"Users and Access with the Keys tab, a message that only the Account Holder can request access, and Request Access.","note":"This picture shows an older Apple screen.","spots":[[0.392,0.03,0.45,0.205],[0.508,0.585,0.627,0.71]]},{"img":"apple-key-2.jpg","w":1120,"h":295,"title":"Create the key and copy its details","tips":["Click + to make a key. Name it Como and choose Admin.","Copy the Issuer ID.","Copy the Key ID, then download the key file."],"alt":"API keys list with the Issuer ID, a plus button and the Key ID column. Private values are hidden.","note":"","spots":[[0.243,0.5759,0.282,0.6651],[0.352,0.4723,0.4,0.5446],[0.528,0.7229,0.622,0.9398]]}],"google-account":[{"img":"google-account-1.jpg","w":829,"h":240,"title":"Choose an account for an organization","tips":["Go to play.google.com/console/signup and sign in. Choose A company or business.","Click Get started."],"alt":"Google Play Console sign-up for an organization, with A company or business and Get started.","note":"","spots":[[0.028,0.49,0.325,0.755],[0.006,0.86,0.192,0.975]]},{"img":"google-account-2.jpg","w":701,"h":418,"title":"Add your developer name","tips":["Type your business name as guests know it. Use the same name as on Apple.","Click Next."],"alt":"First, give us a developer name, with an empty name field and Next.","note":"","spots":[[0.022,0.612,0.632,0.8],[0.858,0.872,0.988,0.968]]},{"img":"google-account-3.jpg","w":681,"h":529,"title":"Create a payments profile","tips":["Click Create or select payments profile. Use your business’s legal name and address."],"alt":"Link a payments profile to verify your identity, with Create or select payments profile.","note":"","spots":[[0.008,0.772,0.368,0.848]]},{"img":"google-account-4.jpg","w":686,"h":629,"title":"Check your D-U-N-S details","tips":["Make sure Google shows your business correctly.","Click Confirm."],"alt":"Confirm your D-U-N-S business info, comparing your payments profile with the D-U-N-S record.","note":"Business details in this picture were hidden by Como.","spots":[[0.525,0.365,0.958,0.715],[0.8,0.885,0.935,0.955]]},{"img":"google-account-5.jpg","w":776,"h":230,"title":"Type the codes Google sends you","tips":["Enter the 6-digit code from your email. Google does the same for your phone.","Click Verify."],"alt":"Email verification with a 6-digit code field and Verify.","note":"","spots":[[0.032,0.735,0.312,0.935],[0.348,0.735,0.448,0.935]]},{"img":"google-account-6.jpg","w":874,"h":162,"title":"Wait for Google to check your documents","tips":["If Google asks, upload your ID and a business document. Google says this can take a few days."],"alt":"Verify your identity: your identity verification is in progress. Please allow a few days.","note":"","spots":[[0.08,0.24,0.86,0.76]]}],"google-invite":[{"img":"google-invite-1.jpg","w":1247,"h":402,"title":"Open Users and permissions","tips":["In Play Console, click Users and permissions on the left.","Click Invite new users."],"alt":"Play Console Users and permissions page with the Invite new users button.","note":"","spots":[[0.004,0.31,0.152,0.392],[0.855,0.638,0.958,0.722]]},{"img":"google-invite-2.jpg","w":883,"h":332,"title":"Type the Como email","tips":["Paste the email from the copy box."],"alt":"Invite user form with the email field. The email is hidden.","note":"","spots":[[0.331,0.4867,0.8479,0.62]]},{"img":"google-invite-3.jpg","w":1079,"h":506,"title":"Make Como an admin and send the invite","tips":["Open Account permissions.","Tick Admin (all permissions). Newer screens show a switch: Make this user an account admin.","Click Invite user."],"alt":"Account permissions with Admin (all permissions) ticked and the Invite user button.","note":"","spots":[[0.142,0.252,0.288,0.318],[0.242,0.458,0.432,0.532],[0.882,0.912,0.997,0.972]]}],"cloud":[{"img":"cloud-1.jpg","w":845,"h":112,"title":"Open the project picker","tips":["Go to console.cloud.google.com with the same Google account. Click the project name at the top."],"alt":"Google Cloud top bar with the project picker.","note":"","spots":[[0.228,0.06,0.412,0.34]]},{"img":"cloud-2.jpg","w":790,"h":127,"title":"Click New project","tips":["In the window that opens, click New project."],"alt":"Select a project window with the New project button.","note":"","spots":[[0.852,0.04,0.992,0.25]]},{"img":"cloud-3.jpg","w":566,"h":398,"title":"Name it after your app","tips":["Type your app’s name.","Click Create."],"alt":"New Project form with a project name field and the Create button.","note":"","spots":[[0.038,0.445,0.872,0.565],[0.043,0.882,0.168,0.968]]},{"img":"cloud-4.jpg","w":520,"h":463,"title":"Open IAM & Admin, then IAM","tips":["Open the menu at the top left. Point to IAM & Admin.","Click IAM."],"alt":"Google Cloud menu with IAM & Admin and IAM highlighted.","note":"","spots":[[0.0,0.766,0.536,0.874],[0.528,0.3,0.946,0.4]]},{"img":"cloud-5.jpg","w":782,"h":330,"title":"Click Grant access","tips":["On the IAM page, click Grant access."],"alt":"IAM page with the Grant access button.","note":"","spots":[[0.298,0.848,0.442,0.932]]},{"img":"cloud-6.jpg","w":735,"h":551,"title":"Add Como as an Owner","tips":["Under New principals, paste the email from the copy box.","Under Select a role, choose Basic.","Choose Owner, then click Save."],"alt":"Grant access panel with New principals, Basic and Owner highlighted. The email is hidden.","note":"","spots":[[0.02,0.1636,0.725,0.2758],[0.078,0.7424,0.205,0.797],[0.312,0.803,0.405,0.8667]]}],"firebase":[{"img":"firebase-1.jpg","w":627,"h":524,"title":"Start a Firebase project","tips":["Go to console.firebase.google.com with the same Google account. Click Create a new Firebase project."],"alt":"Firebase welcome page with Create a new Firebase project highlighted. The name is hidden.","note":"","spots":[[0.135,0.488,0.93,0.695]]},{"img":"firebase-2.jpg","w":914,"h":555,"title":"Use your Google Cloud project","tips":["Click Add Firebase to Google Cloud project at the bottom."],"alt":"Create a project screen with Add Firebase to Google Cloud project.","note":"","spots":[[0.122,0.888,0.408,0.942]]},{"img":"firebase-3.jpg","w":844,"h":549,"title":"Pick the project you just made","tips":["Choose your app’s project. Then click Continue until Firebase is added."],"alt":"Choose your Google Cloud project, with a list of example projects.","note":"","spots":[[0.106,0.53,0.738,0.905]]},{"img":"firebase-4.jpg","w":615,"h":414,"title":"Open Users and permissions","tips":["Next to Project Overview, click the gear.","Click Users and permissions."],"alt":"Firebase project menu with the settings gear and Users and permissions highlighted. The project name is hidden.","note":"","spots":[[0.308,0.118,0.408,0.272],[0.424,0.212,0.708,0.308]]},{"img":"firebase-5.jpg","w":898,"h":349,"title":"Add Como as an Owner","tips":["Click Add member.","Paste the email from the copy box.","Choose Owner.","Click Add member."],"alt":"Firebase Users and permissions with Add member, a hidden email, the Owner role and Add member.","note":"","spots":[[0.8028,0.378,0.9278,0.452],[0.025,0.64,0.275,0.81],[0.5597,0.652,0.9333,0.8],[0.7861,0.832,0.9361,0.936]]}]}</script>
+  <script type="application/json" id="video-data">{"apple-account":{"src":"apple-account.mp4","poster":"apple-account-poster.jpg","duration":22.9,"chapters":[0.0,2.95,7.05,10.0,12.95,15.9,18.85]},"apple-invite":{"src":"apple-invite.mp4","poster":"apple-invite-poster.jpg","duration":14.55,"chapters":[0.0,2.95,7.05]},"apple-key":{"src":"apple-key.mp4","poster":"apple-key-poster.jpg","duration":10.45,"chapters":[0.0,4.1]},"google-account":{"src":"google-account.mp4","poster":"google-account-poster.jpg","duration":23.4,"chapters":[0.0,4.1,8.2,11.15,15.25,19.35]},"google-invite":{"src":"google-invite.mp4","poster":"google-invite-poster.jpg","duration":13.4,"chapters":[0.0,4.1,7.05]},"cloud":{"src":"cloud.mp4","poster":"cloud-poster.jpg","duration":23.4,"chapters":[0.0,2.95,5.9,10.0,14.1,17.05]},"firebase":{"src":"firebase.mp4","poster":"firebase-poster.jpg","duration":20.45,"chapters":[0.0,2.95,5.9,8.85,12.95]}}</script>
+  <script>
+'use strict';
+const byId = id => document.getElementById(id);
+const GUIDES = JSON.parse(byId('guide-data').textContent);
+const VIDEOS = JSON.parse(byId('video-data').textContent);
+const KEY = 'como:mockup:launch:v4';
+const COMO_EMAIL = 'submission-team@como.example';
+const TEAM_INBOX = 'app-submissions@como.example';
+const LOC_ID = '48213';
+const COMO_PRIVACY_URL = 'http://www.app4mobile.biz/app-privacypolicy.html';
+const APP_BUILDER_URL = 'https://appbuilder.como.example/launch';
+const SMALLTOOL_URL = 'https://smalltool.como.example/app-submission';
+const MEDIA = './media/guide/';
+const STORES = { apple: 'Apple', google: 'Google Play' };
+const SVGNS = 'http://www.w3.org/2000/svg';
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const narrow = matchMedia('(max-width: 900px)');
+
+// Six steps. A step with more than one part shows its parts only while it is open.
+const STEPS = [
+  { id: 'apple-account', title: 'Apple developer account', parts: ['apple-account'] },
+  { id: 'google-account', title: 'Google Play developer account', parts: ['google-account'] },
+  { id: 'store-page', title: 'Store page', parts: ['listing'] },
+  { id: 'apple-access', title: 'Give Como access to Apple', parts: ['apple-invite', 'apple-key'] },
+  { id: 'google-access', title: 'Give Como access to Google', parts: ['google-invite', 'cloud', 'firebase'] },
+  { id: 'send', title: 'Send to Como', parts: ['send'] },
+];
+const PART = {
+  'apple-account': { title: 'Apple developer account', short: 'Apple account', piece: 'Account', store: 'apple' },
+  'google-account': { title: 'Google Play developer account', short: 'Google Play account', piece: 'Account', store: 'google' },
+  listing: { title: 'Store page', short: 'Store page' },
+  'apple-invite': { title: 'Invite Como to Apple', short: 'Invite Como', piece: 'Invite', store: 'apple' },
+  'apple-key': { title: 'Create a key for Como', short: 'Upload a key', piece: 'Key', store: 'apple' },
+  'google-invite': { title: 'Invite Como to Google Play', short: 'Invite Como', piece: 'Invite', store: 'google' },
+  cloud: { title: 'Add Como to Google Cloud', short: 'Google Cloud', piece: 'Google Cloud', store: 'google' },
+  firebase: { title: 'Add Como to Firebase', short: 'Firebase', piece: 'Firebase', store: 'google' },
+  send: { title: 'Send to Como', short: 'Send' },
+  status: { title: 'Submission status', short: 'Status' },
+};
+const PART_IDS = STEPS.flatMap(s => s.parts);
+const PANE_IDS = [...PART_IDS, 'status'];
+const TASK_IDS = Object.keys(GUIDES);
+const isTask = id => TASK_IDS.includes(id);
+const titleOf = id => PART[id]?.title ?? id;
+const stepOf = id => STEPS.find(s => s.parts.includes(id === 'status' ? 'send' : id));
+const partsOf = step => step.parts.map(p => (p === 'send' && state.receipt ? 'status' : p));
+const appName = () => state.fields.name.trim() || 'Velvet Bistro';
+
+// Per-screen extras are keyed by screen index, so each detail shows only on the screen that needs it.
+const SOMEONE = ['delegated', 'Someone else will do this', 'We give you the steps to send them'];
+const TASKS = {
+  'apple-account': {
+    lead: 'Apple checks that your business is real. Start now, because it can take a few days.',
+    who: 'The business owner', time: 'about 30 minutes', need: 'Legal business name, D-U-N-S number, website, payment card',
+    ask: 'Do you already have an Apple developer account?',
+    have: ['It is an Organization account, not one in a person’s name', 'It uses your business’s legal name', 'You can sign in at developer.apple.com/account'],
+    unsure: 'Search your business email for “Apple Developer”. A welcome email means you have one. You can also ask whoever made your last app.',
+    screens: { 0: { open: ['Open Apple Developer', 'https://developer.apple.com/account'] }, 4: { duns: true } },
+    outcomes: [['done', 'Apple approved us', 'We got Apple’s welcome email and can sign in'], ['waiting', 'We applied. Apple is checking', 'This usually takes a few days. Keep going with other steps'], SOMEONE],
+    result: 'Apple emails you a welcome message and you can sign in at developer.apple.com/account. Nothing after 5 business days? Contact Apple Support.',
+    fixes: ['Use your legal business name, exactly as on your registration papers. Apple doesn’t accept trade names (DBAs).', 'Can’t find your D-U-N-S number? Use Apple’s lookup. A new number can take up to 5 business days, then about 2 more to reach Apple.', 'Sign in with an Apple Account that uses your business email.'],
+  },
+  'google-account': {
+    lead: 'Google also checks that your business is real. Start now, because it can take a few days.',
+    who: 'The business owner or office manager', time: 'about 30 minutes', need: 'D-U-N-S number, business email and phone, payment card, photo ID',
+    ask: 'Do you already have a Google Play developer account?',
+    have: ['It is an organization account, not a personal one', 'It uses your business’s legal name', 'You can open play.google.com/console'],
+    unsure: 'Search your business email for “Google Play Console”. You can also ask whoever made your last app.',
+    screens: { 0: { open: ['Open Play Console sign-up', 'https://play.google.com/console/signup'] }, 2: { note: 'Google charges $25 once.' }, 3: { duns: true } },
+    outcomes: [['done', 'Google verified us', 'We can open the Play Console'], ['waiting', 'We applied. Google is checking', 'This usually takes a few days. Keep going with other steps'], SOMEONE],
+    result: 'Google emails you that your account is verified and you can open play.google.com/console.',
+    fixes: ['Choose an account for an organization or business, not for yourself.', 'Google sends codes by email and text message. Type them in soon, before they expire.', 'Your D-U-N-S details must match your payments profile: same legal name and address.'],
+  },
+  'apple-invite': {
+    lead: 'So Como can upload and submit your app. You stay the owner and can remove us at any time.',
+    who: 'The Account Holder or an Admin', time: 'about 5 minutes', need: 'An approved Apple developer account',
+    screens: { 0: { open: ['Open App Store Connect', 'https://appstoreconnect.apple.com/access/users'] }, 2: { copy: () => [['Email', COMO_EMAIL], ['First name', 'Como'], ['Last name', 'Business']], note: 'The invite expires after 3 days, so mark it done here right away.' } },
+    outcomes: [['done', 'I sent the invite', 'Como Business shows in your list of people'], ['waiting', 'Our Apple account isn’t approved yet', 'Come back after Apple’s welcome email'], SOMEONE],
+    result: 'Como Business shows in your list of people. Apple invites expire after 3 days, so tell us right away.',
+    fixes: ['Don’t see Users and Access? Your role can’t add people. Ask your Account Holder or an Admin.', 'Apple invites expire after 3 days. If it expired, send it again from Users and Access.', 'Tick Admin. Without it, Como can’t submit your app.'],
+  },
+  'apple-key': {
+    lead: 'A key lets Como upload your app without your password. Make it once, then upload it here.',
+    who: 'The Account Holder or an Admin', time: 'about 5 minutes', need: 'An approved Apple developer account',
+    screens: { 0: { open: ['Open App Store Connect', 'https://appstoreconnect.apple.com/access/integrations/api'] }, 1: { key: true } },
+    key: true, sendBack: 'the Issuer ID, the Key ID and the key file (.p8)',
+    outcomes: [['waiting', 'Our Apple account isn’t approved yet', 'Come back after Apple’s welcome email'], SOMEONE],
+    result: 'You see “Key uploaded” on this step in App Builder.',
+    fixes: ['No Integrations tab? Older screens call it Keys. Only the Account Holder or an Admin can make keys.', 'The first time, the Account Holder may need to click Request Access.', 'Apple lets you download each key file only once. Lost it? Revoke it and make a new one.'],
+  },
+  'google-invite': {
+    lead: 'So Como can upload and publish your app. You stay the owner and can remove us at any time.',
+    who: 'The Play Console owner or an admin', time: 'about 5 minutes', need: 'A verified Google Play developer account',
+    screens: { 0: { open: ['Open Play Console', 'https://play.google.com/console'] }, 1: { copy: () => [['Email', COMO_EMAIL]] } },
+    outcomes: [['done', 'I sent the invite', 'Como’s email shows in Users and permissions'], ['waiting', 'Google hasn’t verified us yet', 'Come back after Google’s email'], SOMEONE],
+    result: 'Como’s email shows in Users and permissions in the Play Console.',
+    fixes: ['Only the account owner or an admin can invite people.', 'Newer screens show a “Make this user an account admin” switch instead of the Admin box. Either one works.', 'Copy the email from this step so it is exactly right.'],
+  },
+  cloud: {
+    lead: 'Your app uses Google for maps and notifications. Make a project for it and add Como.',
+    who: 'Anyone with your business Google account', time: 'about 10 minutes', need: 'A Google account for your business',
+    screens: { 0: { open: ['Open Google Cloud', 'https://console.cloud.google.com/'] }, 2: { copy: () => [['Project name', `${appName()} App`]], projectId: true }, 5: { copy: () => [['Email', COMO_EMAIL]] } },
+    sendBack: 'the project ID (Google shows it under the project name)',
+    outcomes: [['done', 'I added Como as an Owner', 'Como’s email shows in the IAM list'], SOMEONE],
+    result: 'Google says access was granted, or Como’s email shows in the IAM list.',
+    fixes: ['Can’t find IAM & Admin? Open the menu with three lines at the top left.', 'Check that your app’s project is picked at the top of the page.', 'Don’t see Owner? Type Owner in the role search box.'],
+  },
+  firebase: {
+    lead: 'Firebase sends your app’s notifications. Connect it to your Google Cloud project and add Como.',
+    who: 'The person who did Google Cloud', time: 'about 10 minutes', need: 'The Google Cloud project from the last part',
+    screens: { 0: { open: ['Open Firebase', 'https://console.firebase.google.com/'] }, 2: { copy: () => (state.fields.projectId ? [['Your project ID', state.fields.projectId]] : [['Project name', `${appName()} App`]]) }, 4: { copy: () => [['Email', COMO_EMAIL]] } },
+    outcomes: [['done', 'I added Como as an Owner', 'Como’s email shows in Users and permissions'], SOMEONE],
+    result: 'Como’s email shows in Users and permissions in Firebase.',
+    fixes: ['Pick your app’s Google Cloud project when Firebase asks. Don’t make a new one.', 'Users and permissions is under the gear next to Project Overview.', 'Make sure the role is Owner.'],
+  },
+};
+const PAGES = {
+  listing: { fixes: ['Your app name can be up to 30 characters.', 'The support email is public. Use a shared inbox, not a personal email.', 'Apple needs a page on your website where people can reach you.', 'For your own icon, a big square picture works best. You can move and zoom it here.'] },
+  send: { fixes: ['You can send when one store is ready. The other can follow.', 'Parts with a colleague must be done before Como can use that store.'] },
+  status: { fixes: ['Como emails your launch contact when anything changes.', 'If a store needs something from you, it shows here with a button.'] },
+};
+const ISSUES = [['find', 'I can’t find what the picture shows'], ['missing', 'I don’t have something it asks for'], ['error', 'I see an error'], ['allowed', 'It says I’m not allowed'], ['account', 'Not sure if we have an account'], ['other', 'Something else']];
+const issueLabel = k => ISSUES.find(([id]) => id === k)?.[1] ?? k;
+
+function icon(name, extra = '') {
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('class', `ic ${extra}`.trim());
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(SVGNS, 'use');
+  use.setAttribute('href', `#ic-${name}`);
+  svg.append(use);
+  return svg;
+}
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = true;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const when = iso => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const randomId = prefix => `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
+const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+const joinList = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+function announce(text) {
+  const live = byId('live');
+  live.textContent = '';
+  requestAnimationFrame(() => { live.textContent = text; });
+}
+function note(kind, iconName, ...kids) {
+  return h('div', { class: `note ${kind}` }, icon(iconName), h('div', null, ...kids));
+}
+function ext(label, url, cls = 'btn wide') {
+  return h('a', { class: cls, href: url, target: '_blank', rel: 'noopener noreferrer' }, label, icon('external', 'sm'), h('span', { class: 'visually-hidden' }, ' (opens in a new tab)'));
+}
+function storeMark(store) {
+  return h('span', { class: `store-mark ${store}`, 'aria-hidden': 'true' }, store === 'apple' ? 'A' : 'G');
+}
+function appIcon(cls = 'app-icon') {
+  const box = h('span', { class: cls, 'aria-hidden': 'true' });
+  if (state.icon) box.append(h('img', { src: state.icon.thumb, alt: '' }));
+  else box.textContent = (state.fields.iconName.trim() || state.fields.name.trim() || 'V').charAt(0).toUpperCase();
+  return box;
+}
+function pvIcon(cls = 'app-icon') {
+  const el = appIcon(cls);
+  el.dataset.pv = 'icon';
+  return el;
+}
+
+/* State */
+const opsFresh = () => ({ status: null, reason: '', note: '', link: '', at: null, fixed: null });
+function fresh() {
+  return {
+    v: 4, app: 'Velvet Bistro', mode: 'merchant', step: 'apple-account', introSeen: false,
+    answers: { apple: null, google: null }, outcomes: {}, moment: {}, previewStore: 'apple', listingDone: false,
+    fields: {
+      name: 'Velvet Bistro', iconName: 'Velvet',
+      short: 'Earn points on every visit and unlock rewards at Velvet Bistro.',
+      description: 'Order ahead, earn points every time you visit and unlock rewards made for regulars.\n\nSee our menu and locations, get members-only offers and keep all your rewards in one place.',
+      keywords: 'rewards, loyalty, restaurant, points, offers, order ahead',
+      website: 'https://velvet.example',
+      support: '', privacy: 'como', privacyUrl: '', contact: 'launch@velvet.example', projectId: '',
+    },
+    icon: null, key: null, tickets: [], receipt: null,
+    ops: { apple: opsFresh(), google: opsFresh() }, activity: [],
+  };
+}
+// A launch for an app made in App Builder starts with that app's name in place of the sample's.
+function freshFor(name) {
+  const n = fresh();
+  name = (name || '').trim();
+  if (!name || name === n.app) return n;
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'restaurant';
+  const first = name.split(/\s+/)[0];
+  const short = `Earn points on every visit and unlock rewards at ${name}.`;
+  n.app = name;
+  n.fields.name = name.length <= 30 ? name : name.slice(0, 30).trim();
+  n.fields.iconName = (first.length <= 12 ? first : name).slice(0, 12).trim();
+  n.fields.short = short.length <= 80 ? short : 'Earn points on every visit and unlock rewards.';
+  n.fields.website = `https://${slug}.example`;
+  n.fields.contact = `launch@${slug}.example`;
+  return n;
+}
+let state = fresh();
+let saveFailed = false;
+let savedTimer = 0;
+let iconFull = null;
+let iconDraft = null;
+let opsEdit = null;
+let mailDraft = null;
+const revealed = new Set();
+const openRows = new Set();
+
+function isValid(v) {
+  const obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const answer = a => a === null || ['have', 'new', 'unsure'].includes(a);
+  const date = d => typeof d === 'string' && Number.isFinite(Date.parse(d));
+  const str = (o, keys) => keys.every(k => typeof o[k] === 'string');
+  const opsOk = o => obj(o) && (o.status === null || OPS_STATUS.includes(o.status)) && str(o, ['reason', 'note', 'link'])
+    && (o.at === null || date(o.at)) && (o.fixed === null || date(o.fixed));
+  return obj(v) && v.v === 4 && typeof v.app === 'string' && ['merchant', 'ops'].includes(v.mode)
+    && PANE_IDS.includes(v.step) && typeof v.introSeen === 'boolean'
+    && obj(v.answers) && answer(v.answers.apple) && answer(v.answers.google)
+    && obj(v.outcomes) && Object.entries(v.outcomes).every(([k, o]) => isTask(k) && (o === null || ['done', 'waiting', 'delegated'].includes(o)))
+    && obj(v.moment) && Object.entries(v.moment).every(([k, n]) => isTask(k) && Number.isInteger(n) && n >= 0 && n <= GUIDES[k].length)
+    && ['apple', 'google'].includes(v.previewStore) && typeof v.listingDone === 'boolean'
+    && obj(v.fields) && str(v.fields, Object.keys(fresh().fields)) && ['como', 'own'].includes(v.fields.privacy)
+    && (v.icon === null || (obj(v.icon) && typeof v.icon.thumb === 'string' && v.icon.thumb.startsWith('data:image/png;base64,')
+      && typeof v.icon.name === 'string' && /^#[0-9a-f]{6}$/i.test(v.icon.bg) && [0, 1, 2].includes(v.icon.small)))
+    && (v.key === null || (obj(v.key) && str(v.key, ['file', 'keyId', 'issuer'])))
+    && Array.isArray(v.tickets) && v.tickets.every(t => obj(t) && typeof t.id === 'string' && PANE_IDS.includes(t.step) && ['open', 'answered', 'solved'].includes(t.status)
+      && str(t, ['issue', 'message', 'contact', 'file']) && Number.isInteger(t.screen) && date(t.at)
+      && (t.reply === null || (obj(t.reply) && typeof t.reply.text === 'string' && date(t.reply.at))))
+    && (v.receipt === null || (obj(v.receipt) && typeof v.receipt.id === 'string' && date(v.receipt.at)
+      && Array.isArray(v.receipt.ready) && v.receipt.ready.every(s => s in STORES) && obj(v.receipt.email) && str(v.receipt.email, ['to', 'subject', 'body'])))
+    && obj(v.ops) && ['apple', 'google'].every(s => opsOk(v.ops[s]))
+    && Array.isArray(v.activity) && v.activity.every(a => obj(a) && typeof a.text === 'string' && date(a.at));
+}
+function load() {
+  let raw;
+  try { raw = localStorage.getItem(KEY); }
+  catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    saveFailed = true;
+    return 'nostorage';
+  }
+  if (raw === null) return 'fresh';
+  try {
+    const saved = JSON.parse(raw);
+    if (!isValid(saved)) throw new RangeError('Saved mockup state is not valid.');
+    state = saved;
+    if (state.step === 'send' && state.receipt) state.step = 'status';
+    if (state.step === 'status' && !state.receipt) state.step = 'send';
+    return 'loaded';
+  } catch (error) {
+    if (!(error instanceof SyntaxError || error instanceof RangeError)) throw error;
+    return 'invalid';
+  }
+}
+function commit(edit, { quiet = false } = {}) {
+  const next = structuredClone(state);
+  edit(next);
+  state = next;
+  try { localStorage.setItem(KEY, JSON.stringify(next)); saveFailed = false; }
+  catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    saveFailed = true;
+  }
+  if (!quiet || saveFailed) flashSaved();
+}
+function flashSaved() {
+  const el = byId('saved');
+  el.textContent = saveFailed ? 'Not saved: this browser blocks storage' : 'Saved';
+  el.classList.add('show');
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => el.classList.remove('show'), saveFailed ? 4000 : 1400);
+}
+const log = (n, text) => n.activity.unshift({ text, at: new Date().toISOString() });
+
+// The full-size icon is too big for localStorage, so the file itself lives in IndexedDB.
+const fileStore = {
+  db: null,
+  open() {
+    this.db ||= new Promise((resolve, reject) => {
+      const req = indexedDB.open('como-launch-mockup', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('files');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return this.db;
+  },
+  async run(mode, work) {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('files', mode);
+      const req = work(tx.objectStore('files'));
+      tx.oncomplete = () => resolve(req.result ?? null);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  },
+  get(key) { return this.run('readonly', s => s.get(key)); },
+  set(key, value) { return this.run('readwrite', s => s.put(value, key)); },
+  clear() { return this.run('readwrite', s => s.clear()); },
+};
+
+/* What is done, waiting, blocked or next */
+const DEPENDS = { 'apple-invite': 'apple-account', 'apple-key': 'apple-account', 'google-invite': 'google-account', firebase: 'cloud' };
+const OPS_STATUS = ['verified', 'action', 'review', 'live'];
+const STATUS_WORD = { verified: 'In progress · Access checked', action: 'Action needed', review: 'In store review', live: 'Live' };
+// What Ops can ask for. A reason with `go` sends the merchant back to that part and reopens it.
+const REASONS = {
+  apple: [
+    { id: 'invite', label: 'New invite needed', merchant: 'Your invite to Como expired before we could accept it. Apple invites last 3 days.', go: 'apple-invite', fix: 'Send a new invite' },
+    { id: 'key', label: 'Key missing or not working', merchant: 'The key you uploaded doesn’t work. Please make a new one and upload it.', go: 'apple-key', fix: 'Upload a new key' },
+    { id: 'agreement', label: 'Agreement to accept', merchant: 'Apple needs your Account Holder to accept an updated agreement at developer.apple.com/account.' },
+    { id: 'other', label: 'Something else', merchant: '' },
+  ],
+  google: [
+    { id: 'invite', label: 'New invite needed', merchant: 'We couldn’t accept your Google Play invite. Please send it again.', go: 'google-invite', fix: 'Send a new invite' },
+    { id: 'cloud', label: 'Google Cloud access missing', merchant: 'Como isn’t an Owner of your Google Cloud project yet.', go: 'cloud', fix: 'Add Como to Google Cloud' },
+    { id: 'firebase', label: 'Firebase not connected', merchant: 'Firebase isn’t connected to your Google Cloud project yet.', go: 'firebase', fix: 'Add Como to Firebase' },
+    { id: 'other', label: 'Something else', merchant: '' },
+  ],
+};
+const reasonOf = (store, id = state.ops[store].reason) => REASONS[store].find(r => r.id === id) ?? null;
+const order = () => PART_IDS.map(id => (id === 'send' && state.receipt ? 'status' : id));
+const storeParts = store => PART_IDS.filter(id => PART[id].store === store);
+const momentOf = id => state.moment[id] ?? 0;
+function isDone(id) {
+  if (id === 'listing') return state.listingDone;
+  if (id === 'send' || id === 'status') return !!state.receipt;
+  return state.outcomes[id] === 'done';
+}
+const blockedBy = id => (DEPENDS[id] && !isDone(DEPENDS[id]) ? DEPENDS[id] : null);
+const openTicket = id => state.tickets.find(t => t.step === id && t.status !== 'solved');
+const fixTarget = store => (state.ops[store].status === 'action' ? reasonOf(store)?.go ?? 'status' : null);
+function statusOf(id) {
+  const store = PART[id]?.store;
+  if (id === 'status') return ['apple', 'google'].some(s => state.ops[s].status === 'action') ? 'action' : 'done';
+  if (store && fixTarget(store) === id) return 'action';
+  if (isDone(id)) return 'done';
+  if (openTicket(id)) return 'help';
+  const o = state.outcomes[id];
+  if (o === 'waiting' || o === 'delegated') return o;
+  if (blockedBy(id)) return 'blocked';
+  return 'todo';
+}
+function stepStatus(step) {
+  const sts = partsOf(step).map(statusOf);
+  if (sts.every(s => s === 'done')) return 'done';
+  const hit = ['action', 'help', 'waiting', 'delegated'].find(k => sts.includes(k));
+  if (hit) return hit;
+  return sts.filter(s => s !== 'done').every(s => s === 'blocked') ? 'blocked' : 'todo';
+}
+const storeReady = store => storeParts(store).every(isDone);
+const canSend = () => state.listingDone && ['apple', 'google'].some(storeReady);
+function actionable(id) {
+  if (id === 'send') return !state.receipt && canSend();
+  if (id === 'status') return false;
+  return !isDone(id) && !blockedBy(id) && !['waiting', 'delegated'].includes(state.outcomes[id]);
+}
+function nextUp() {
+  if (state.receipt) {
+    for (const s of ['apple', 'google']) {
+      const target = fixTarget(s);
+      if (!target || state.step === target) continue;
+      const r = reasonOf(s);
+      return { id: target, label: r?.go ? `${r.fix} (${STORES[s]})` : `${STORES[s]} needs something from you` };
+    }
+  }
+  const ids = order(), cur = ids.indexOf(state.step);
+  const rest = [...ids.slice(cur + 1), ...ids.slice(0, Math.max(cur, 0))];
+  // A part that only waits for the one open now comes next.
+  const id = rest.find(x => actionable(x) || (blockedBy(x) === state.step && !isDone(x) && !['waiting', 'delegated'].includes(state.outcomes[x])));
+  if (id) return { id, label: titleOf(id) };
+  const waiting = ['apple', 'google'].filter(s => state.outcomes[`${s}-account`] === 'waiting').map(s => STORES[s]);
+  if (waiting.length) return { waiting: `Waiting for ${joinList(waiting)}. We email you when it moves.` };
+  if (PART_IDS.some(x => state.outcomes[x] === 'delegated')) return { waiting: 'Waiting for a colleague to finish a part.' };
+  return null;
+}
+function progress() {
+  return { done: STEPS.filter(s => stepStatus(s) === 'done').length, total: STEPS.length };
+}
+function entryPart(step) {
+  const parts = partsOf(step);
+  if (parts.includes(state.step)) return state.step;
+  return parts.find(p => !isDone(p) && !blockedBy(p)) ?? parts.find(p => !isDone(p)) ?? parts[0];
+}
+function storeState(store, ops = state.mode === 'ops') {
+  const o = state.ops[store];
+  if (o.status === 'live') return { key: 'live', tone: 'ok', label: 'Live' };
+  if (o.status === 'review') return { key: 'review', tone: 'info', label: 'In store review' };
+  if (o.status === 'verified') return { key: 'verified', tone: 'info', label: ops ? 'Access checked' : 'In progress' };
+  if (o.status === 'action') return { key: 'action', tone: 'act', label: 'Action needed' };
+  if (storeReady(store)) return state.receipt ? { key: 'ready', tone: 'info', label: ops ? 'To check' : 'With Como' } : { key: 'ready', tone: 'ok', label: 'Ready' };
+  if (state.outcomes[`${store}-account`] === 'waiting') return { key: 'waiting', tone: 'wait', label: `${store === 'apple' ? 'Apple' : 'Google'} is checking` };
+  const left = storeParts(store).filter(id => !isDone(id)).length;
+  return { key: 'left', tone: 'muted', label: `${left} to do` };
+}
+// When the merchant redoes the part Ops asked for, the store goes back to Ops to check.
+function resolveFix(n, id) {
+  const store = PART[id]?.store, o = store && n.ops[store];
+  if (!o || o.status !== 'action' || reasonOf(store, o.reason)?.go !== id) return;
+  log(n, `Merchant fixed it in App Builder: ${STORES[store]}, ${reasonOf(store, o.reason).label.toLowerCase()}`);
+  n.ops[store] = { ...opsFresh(), fixed: new Date().toISOString() };
+}
+
+/* Rail: titles, one status hint, and the parts of the open step only */
+const DOT_ICON = { done: 'check', waiting: 'clock', delegated: 'user', help: 'chat', action: 'alert' };
+const ST_WORD = { done: 'done', waiting: 'waiting', delegated: 'with a colleague', help: 'help requested', action: 'action needed', blocked: 'not yet', todo: 'to do' };
+const afterApproval = store => (store === 'apple' ? 'After Apple approves' : 'After Google verifies');
+function partHint(id, st) {
+  const store = PART[id]?.store;
+  if (id === 'status') {
+    if (st === 'action') return 'Como needs something';
+    const live = ['apple', 'google'].filter(s => state.ops[s].status === 'live');
+    return live.length ? `Live on ${joinList(live.map(s => STORES[s]))}` : 'With Como';
+  }
+  if (id === 'send') return canSend() ? 'Ready to send' : '';
+  if (st === 'waiting') return id.endsWith('-account') ? `${store === 'apple' ? 'Apple' : 'Google'} is checking` : afterApproval(store);
+  if (st === 'delegated') return 'With a colleague';
+  if (st === 'help') return 'Help requested';
+  if (st === 'action') return reasonOf(store)?.fix ?? 'Como needs something';
+  if (st === 'blocked') return blockedBy(id) === 'cloud' ? 'After Google Cloud' : afterApproval(store);
+  return '';
+}
+function stepHint(step, st) {
+  const parts = partsOf(step);
+  if (parts.length === 1) return partHint(parts[0], statusOf(parts[0]));
+  if (st === 'done') return '';
+  if (st === 'todo') {
+    const d = parts.filter(isDone).length;
+    return d ? `${d} of ${parts.length} done` : '';
+  }
+  return partHint(parts.find(p => statusOf(p) === st), st);
+}
+function dot(st, label, small = false) {
+  const cls = `dot${small ? ' sm' : ''} ${st === 'blocked' ? 'todo blocked' : st}`;
+  return h('span', { class: cls, 'aria-hidden': 'true' }, DOT_ICON[st] ? icon(DOT_ICON[st]) : label);
+}
+let railDone = null;
+function drawRail() {
+  const ops = state.mode === 'ops', doneNow = new Set();
+  byId('r-title').textContent = ops ? 'App Submission' : 'Launch your app';
+  byId('r-progress').hidden = ops;
+  byId('howto-open').hidden = ops;
+  if (ops) { drawQueue(); return; }
+  const list = h('ol', { class: 'r-list' });
+  STEPS.forEach((step, i) => {
+    const parts = partsOf(step), st = stepStatus(step), active = parts.includes(state.step), single = parts.length === 1;
+    if (st === 'done') doneNow.add(step.id);
+    const d = dot(st, String(i + 1));
+    if (st === 'done' && railDone && !railDone.has(step.id) && !reduceMotion.matches) d.classList.add('pop');
+    const hintText = stepHint(step, st);
+    const label = h('span', { class: 'lbl' }, h('span', null, single ? titleOf(parts[0]) : step.title),
+      hintText ? h('small', null, h('span', { class: 'visually-hidden' }, ', '), hintText) : h('span', { class: 'visually-hidden' }, `, ${ST_WORD[st]}`));
+    const attrs = { class: `r-step${st === 'blocked' ? ' is-blocked' : ''}${active ? ' is-active' : ''}`, 'aria-current': active && single ? 'step' : null };
+    const li = h('li', { class: st === 'done' ? 'is-done' : null }, h('button', { ...attrs, type: 'button', onclick: () => go(entryPart(step)) }, d, label));
+    if (active && !single) {
+      li.append(h('ol', { class: 'r-sub', 'aria-label': `Parts of ${step.title}` }, parts.map(p => {
+        const pst = statusOf(p), ph = partHint(p, pst);
+        return h('li', null, h('button', { type: 'button', class: 'r-subitem', 'aria-current': state.step === p ? 'step' : null, onclick: () => go(p) },
+          dot(pst, '', true), h('span', { class: 'lbl' }, h('span', null, PART[p].short),
+            ph ? h('small', null, h('span', { class: 'visually-hidden' }, ', '), ph) : h('span', { class: 'visually-hidden' }, `, ${ST_WORD[pst]}`))));
+      })));
+    }
+    list.append(li);
+  });
+  byId('r-nav').replaceChildren(list);
+  railDone = doneNow;
+  const p = progress();
+  byId('prog-text').textContent = `${p.done} of ${p.total} done`;
+  byId('prog-bar').style.transform = `scaleX(${p.done / p.total})`;
+  const up = byId('r-up'), n = nextUp();
+  if (!n) up.replaceChildren();
+  else if (n.id) up.replaceChildren(h('button', { type: 'button', class: 'r-up-btn', onclick: () => go(n.id) }, h('span', { class: 'r-up-k' }, 'Up next'), h('span', { class: 'r-up-v' }, h('span', { class: 'r-up-t' }, n.label), icon('arrow', 'sm'))));
+  else up.replaceChildren(h('p', { class: 'r-up-wait' }, icon('clock', 'sm'), h('span', null, n.waiting)));
+  const open = state.tickets.filter(t => t.status !== 'solved');
+  byId('r-foot').replaceChildren(...open.slice(0, 2).map(t => h('button', { type: 'button', class: 'r-card', onclick: () => go(t.step) }, icon('chat'),
+    h('span', null, h('strong', null, t.status === 'answered' ? 'Como replied' : 'Help requested'), h('small', null, `${t.id} · ${titleOf(t.step)}`)))));
+}
+// SmallTool's App Submission queue. Phase 1 has one request: this merchant's.
+function drawQueue() {
+  const r = state.receipt;
+  const chip = s => { const st = storeState(s); return h('span', { class: `chip tone-${st.tone}` }, `${s === 'apple' ? 'Apple' : 'Google'} · ${st.label}`); };
+  byId('r-up').replaceChildren();
+  byId('r-nav').replaceChildren(
+    h('p', { class: 'q-k' }, r ? 'From App Builder' : 'In App Builder, not sent yet'),
+    h('ol', { class: 'queue' }, h('li', null, h('div', { class: 'q-item', 'aria-current': 'page' },
+      h('strong', null, appName()),
+      h('small', null, r ? `${r.id} · LocID ${LOC_ID}` : `LocID ${LOC_ID}`),
+      h('span', { class: 'q-chips' }, chip('apple'), chip('google'))))));
+  byId('r-foot').replaceChildren(h('p', { class: 'r-note' }, 'Phase 1: requests come from App Builder. Hub 1 still builds the app.'));
+}
+function drawTop() {
+  const ops = state.mode === 'ops', pill = byId('status-pill');
+  document.body.classList.toggle('is-ops', ops);
+  byId('brand-logo').textContent = ops ? 'ST' : 'C';
+  byId('brand-name').textContent = ops ? 'SmallTool' : 'Como App Builder';
+  byId('brand-sub').textContent = ops ? 'App Submission · Como Operations' : `Launching your first app · ${appName()}`;
+  byId('steps-btn').lastChild.textContent = ops ? 'Queue' : 'Steps';
+  pill.hidden = ops;
+  const live = ['apple', 'google'].filter(s => state.ops[s].status === 'live');
+  if (live.length) { pill.textContent = `Live on ${joinList(live.map(s => STORES[s]))}`; pill.dataset.tone = 'ok'; }
+  else if (state.receipt) { pill.textContent = 'With Como · not live yet'; pill.dataset.tone = 'info'; }
+  else { pill.textContent = 'Private draft · nothing is live'; delete pill.dataset.tone; }
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
+}
+
+/* Media: one still per screen. Play runs that screen once, then the still comes back. Nothing plays by itself. */
+const filmCache = new Map();
+let activePlayer = null;
+function filmUrl(id) {
+  const path = MEDIA + VIDEOS[id].src;
+  if (location.protocol === 'file:') return Promise.resolve(path);
+  // Static servers without byte ranges cannot seek; a blob URL always can.
+  if (!filmCache.has(id)) {
+    filmCache.set(id, fetch(path, { credentials: 'omit' })
+      .then(r => { if (!r.ok) throw new Error(`Video request failed (${r.status})`); return r.blob(); })
+      .then(blob => URL.createObjectURL(blob))
+      .catch(error => { filmCache.delete(id); throw error; }));
+  }
+  return filmCache.get(id);
+}
+function once(el, type) {
+  return new Promise((resolve, reject) => {
+    const ok = () => { el.removeEventListener('error', bad); resolve(); };
+    const bad = () => { el.removeEventListener(type, ok); reject(new Error(`Video ${type} failed`)); };
+    el.addEventListener(type, ok, { once: true });
+    el.addEventListener('error', bad, { once: true });
+  });
+}
+function stopPlayer(host) {
+  if (activePlayer && (!host || activePlayer.host === host)) activePlayer.stop();
+}
+function mediaFigure(id, i, host) {
+  const shots = GUIDES[id], shot = shots[i], ch = VIDEOS[id].chapters;
+  const from = ch[i], to = ch[i + 1] ?? VIDEOS[id].duration, secs = Math.max(1, Math.round(to - from));
+  const still = h('img', { class: 'still', src: `${MEDIA}stills/${id}-${i + 1}.jpg`, alt: shot.alt, width: 1280, height: 720, decoding: 'async', draggable: 'false' });
+  const glyph = icon('play', 'sm'), word = h('span', null);
+  const btn = h('button', { type: 'button', class: 'play' }, glyph, word);
+  const frame = h('div', { class: 'frame' }, still);
+  const fig = h('figure', { class: 'media', 'data-state': 'still' }, frame,
+    h('figcaption', null, h('span', { class: 'count' }, `Screen ${i + 1} of ${shots.length}`), btn));
+  const player = { host, stop };
+  let video = null, raf = 0, busy = false;
+  function label(kind) {
+    glyph.firstElementChild.setAttribute('href', `#ic-${kind === 'pause' ? 'pause' : 'play'}`);
+    word.textContent = { play: `Play (${secs} sec)`, again: 'Play again', pause: 'Pause', resume: 'Play', loading: 'Loading' }[kind];
+    btn.setAttribute('aria-label', { play: `Play screen ${i + 1}, ${secs} seconds`, again: `Play screen ${i + 1} again`, pause: 'Pause', resume: 'Keep playing', loading: 'Loading the video' }[kind]);
+  }
+  function stop(kind = 'play') {
+    cancelAnimationFrame(raf);
+    video?.pause();
+    fig.dataset.state = 'still';
+    label(kind);
+    if (activePlayer === player) activePlayer = null;
+  }
+  function tick() {
+    if (!video || fig.dataset.state !== 'playing') return;
+    if (video.currentTime >= to - 0.06 || video.ended) { stop('again'); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  async function play() {
+    if (busy) return;
+    if (activePlayer && activePlayer !== player) activePlayer.stop();
+    activePlayer = player;
+    busy = true;
+    try {
+      if (fig.dataset.state !== 'paused') {
+        fig.dataset.state = 'loading';
+        label('loading');
+        const url = await filmUrl(id);
+        if (activePlayer !== player) return;
+        if (!video) {
+          video = h('video', { class: 'clip', muted: true, playsinline: true, preload: 'auto', 'aria-hidden': 'true', tabindex: '-1' });
+          video.muted = true;
+          video.src = url;
+          frame.append(video);
+          await once(video, 'loadedmetadata');
+        }
+        video.currentTime = from + 0.02;
+        await once(video, 'seeked');
+        if (activePlayer !== player) return;
+      }
+      fig.dataset.state = 'playing';
+      label('pause');
+      await video.play();
+      raf = requestAnimationFrame(tick);
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      stop();
+      showAlert('The video could not play here. The picture shows the same screen.');
+    } finally { busy = false; }
+  }
+  function pause() {
+    cancelAnimationFrame(raf);
+    video.pause();
+    fig.dataset.state = 'paused';
+    label('resume');
+  }
+  const toggle = () => (fig.dataset.state === 'playing' ? pause() : play());
+  btn.addEventListener('click', toggle);
+  frame.addEventListener('click', toggle);
+  label('play');
+  return fig;
+}
+
+/* Task panel: one part, one screen at a time */
+const showGuide = id => isTask(id) && (!TASKS[id].ask || state.answers[PART[id].store] === 'new');
+function outcomeVisible(id) {
+  const t = TASKS[id];
+  if (t.key && state.key) return false;
+  if (state.outcomes[id] || revealed.has(id)) return true;
+  if (t.ask && state.answers[PART[id].store] === 'have') return true;
+  return !t.key && momentOf(id) >= GUIDES[id].length;
+}
+function paneHead(title, lead, meta) {
+  return h('div', { class: 'p-intro' },
+    h('h1', { class: 'p-title', id: 'p-title', tabindex: '-1' }, title),
+    lead ? h('p', { class: 'p-lead' }, lead) : null,
+    meta ? h('p', { class: 'p-meta' }, meta) : null);
+}
+function ticketNote(id) {
+  const t = openTicket(id);
+  if (!t) return null;
+  if (t.status === 'answered') return note('ok', 'chat', h('strong', null, 'Como replied. '), `“${t.reply.text}”`);
+  return note('info', 'chat', h('strong', null, `Help request ${t.id} is with Como. `), `We reply to ${t.contact}. You can keep going.`);
+}
+function partNotes(id) {
+  const store = PART[id].store, out = [];
+  if (fixTarget(store) === id) {
+    const o = state.ops[store], r = reasonOf(store);
+    out.push(note('act', 'alert', h('strong', null, 'Como needs this again. '), o.note || r?.merchant || ''));
+  }
+  const dep = blockedBy(id);
+  if (dep) {
+    out.push(note('warn', 'clock', h('strong', null, dep === 'cloud' ? 'Do Google Cloud first. ' : `Do this after ${store === 'apple' ? 'Apple approves' : 'Google verifies'} your account. `),
+      h('button', { type: 'button', class: 'link-btn', onclick: () => go(dep) }, `Go to ${titleOf(dep)}`)));
+  }
+  return out;
+}
+function askBlock(id) {
+  const t = TASKS[id], store = PART[id].store, cur = state.answers[store], hid = `ask-${id}`;
+  return h('div', { class: 'ask' }, h('h2', { class: 'block-title', id: hid }, t.ask),
+    h('div', { class: 'seg seg-lg', role: 'group', 'aria-labelledby': hid }, [['have', 'Yes'], ['new', 'No'], ['unsure', 'Not sure']].map(([v, label]) =>
+      h('button', { type: 'button', 'data-answer': v, 'aria-pressed': String(cur === v), onclick: () => setAnswer(id, store, v) }, label))));
+}
+function setAnswer(id, store, value) {
+  commit(n => { n.answers[store] = value; });
+  render({ keepScroll: true });
+  byId('p-pane').querySelector(`[data-answer="${value}"]`)?.focus({ preventScroll: true });
+  announce({ have: 'Check the 3 things below.', new: 'Follow the screens below, one at a time.', unsure: 'Here is how to find out.' }[value]);
+}
+function haveBlock(id) {
+  return h('section', { class: 'block' }, h('h2', { class: 'block-title' }, 'Check these 3 things'),
+    h('div', { class: 'checks' }, TASKS[id].have.map(x => h('label', null, h('input', { type: 'checkbox' }), h('span', null, x)))));
+}
+function screensBlock(id) {
+  const shots = GUIDES[id], cur = momentOf(id);
+  return h('ol', { class: 'screens', 'aria-label': `${shots.length} screens` }, shots.map((s, i) => {
+    const past = i < cur, open = i === cur;
+    const head = h('button', { type: 'button', class: 'screen-head', 'aria-current': open ? 'step' : null, onclick: () => setMoment(id, i, { focus: true }) },
+      h('span', { class: 'screen-n', 'aria-hidden': 'true' }, past ? icon('check') : String(i + 1)),
+      h('span', { class: 'screen-t' }, s.title),
+      h('span', { class: 'visually-hidden' }, `, screen ${i + 1} of ${shots.length}${past ? ', done' : ''}`));
+    return h('li', { class: `screen${open ? ' is-open' : ''}${past ? ' is-past' : ''}` }, head, open ? screenBody(id, i) : null);
+  }));
+}
+function screenBody(id, i) {
+  const s = GUIDES[id][i], x = TASKS[id].screens[i] || {}, last = i === GUIDES[id].length - 1;
+  const body = h('div', { class: 'screen-body' },
+    h('ol', { class: 'tips' }, s.tips.map((tip, k) => h('li', null, h('span', { class: 'tip-n', 'aria-hidden': 'true' }, String(k + 1)), h('span', null, tip)))));
+  if (narrow.matches) body.append(mediaFigure(id, i, 'panel'));
+  [s.note, x.note].filter(Boolean).forEach(text => body.append(h('p', { class: 'fine' }, text)));
+  if (x.open) body.append(ext(...x.open, 'btn'));
+  if (x.copy) body.append(copyRows(x.copy()));
+  if (x.projectId) body.append(projectIdField());
+  if (x.duns) body.append(dunsBlock());
+  if (x.key && !state.key) body.append(keyBox());
+  if (!last) body.append(h('div', { class: 'screen-nav' }, h('button', { type: 'button', class: 'btn', onclick: () => setMoment(id, i + 1, { focus: true }) }, 'Next screen', icon('arrow', 'sm'))));
+  else if (!x.key && !isDone(id)) body.append(h('div', { class: 'screen-nav' }, h('button', { type: 'button', class: 'btn primary', onclick: () => finishScreens(id) }, icon('check', 'sm'), 'I’ve done this')));
+  return body;
+}
+function setMoment(id, i, { focus = false } = {}) {
+  if (momentOf(id) === i) return;
+  commit(n => { n.moment[id] = i; }, { quiet: true });
+  drawPanel({ keepScroll: true });
+  drawCanvas();
+  if (!focus) return;
+  const head = byId('p-pane').querySelector('.screen.is-open .screen-head');
+  head?.focus({ preventScroll: true });
+  head?.closest('.screen').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
+  announce(`Screen ${i + 1} of ${GUIDES[id].length}: ${GUIDES[id][i].title}`);
+}
+function finishScreens(id) {
+  if (id === 'cloud' && !projectIdOk(state.fields.projectId)) { needProjectId(); return; }
+  commit(n => { n.moment[id] = GUIDES[id].length; }, { quiet: true });
+  drawPanel({ keepScroll: true });
+  drawCanvas();
+  focusOutcome(id);
+  announce('Now tell us how it went.');
+}
+function projectIdField() {
+  const input = h('input', { id: 'f-projectId', type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: 'velvet-bistro-app-123456', value: state.fields.projectId, 'aria-describedby': 'f-projectId-hint' });
+  input.addEventListener('input', () => { commit(n => { n.fields.projectId = input.value.trim().toLowerCase(); }, { quiet: true }); clearError('f-projectId'); });
+  input.addEventListener('change', flashSaved);
+  return h('div', { class: 'field send-back' }, h('span', null, h('label', { for: 'f-projectId' }, 'Then paste the project ID here')), input,
+    h('small', { id: 'f-projectId-hint' }, 'Google shows it in small letters under the name. Como needs it to set up your app.'));
+}
+// Como can't find the project without its ID, so Google Cloud isn't done until it is pasted.
+function needProjectId() {
+  if (momentOf('cloud') !== 2) commit(n => { n.moment.cloud = 2; }, { quiet: true });
+  drawPanel({ keepScroll: true });
+  drawCanvas();
+  const input = byId('f-projectId');
+  if (!input) return;
+  clearError('f-projectId');
+  markError(input, 'Paste the project ID first. It looks like velvet-bistro-app-123456.');
+  input.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+  input.focus({ preventScroll: true });
+}
+function revealOutcome(id) {
+  revealed.add(id);
+  drawPanel({ keepScroll: true });
+  focusOutcome(id);
+}
+function copyRows(rows) {
+  return h('div', { class: 'copy' }, h('ul', { class: 'copy-list' }, rows.map(([k, v]) => h('li', { class: 'copy-row' },
+    h('div', null, h('small', { class: 'k' }, k), h('strong', { class: 'v' }, v)),
+    h('button', { type: 'button', class: 'btn copy-btn', 'aria-label': `Copy ${k}: ${v}`, onclick: e => copyText(v, e.currentTarget) }, icon('copy', 'sm'), 'Copy')))),
+    rows.some(([k]) => k === 'Email') ? h('p', { class: 'fine' }, 'Como’s team address. We never ask for passwords or codes.') : null);
+}
+function dunsBlock() {
+  return h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'What is a D-U-N-S number?'),
+    h('div', null,
+      h('p', null, 'A free 9-digit number that shows your business is real. Apple and Google both ask for it.'),
+      h('p', null, 'Your business may already have one. ', ext('Look it up with Apple’s tool', 'https://developer.apple.com/enroll/duns-lookup/', 'link-btn'), '.'),
+      h('p', null, 'A new number can take up to 5 business days, then about 2 more before Apple can see it.')));
+}
+function markError(input, text) {
+  const err = h('small', { class: 'field-err', id: `${input.id}-err` }, text);
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', `${input.id}-err ${input.id}-hint`);
+  input.after(err);
+}
+function clearError(id) {
+  byId(`${id}-err`)?.remove();
+  const input = byId(id);
+  if (!input) return;
+  input.removeAttribute('aria-invalid');
+  input.setAttribute('aria-describedby', `${id}-hint`);
+}
+function fieldRow(id, labelText, control, hintText) {
+  return h('div', { class: 'field' }, h('span', null, h('label', { for: id }, labelText)), control, h('small', { id: `${id}-hint` }, hintText));
+}
+function keyBox() {
+  const input = (id, extra) => h('input', { id, type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': `${id}-hint`, oninput: () => clearError(id), ...extra });
+  const issuer = input('k-issuer', { placeholder: '57246542-96fe-1a63-e053-0824d011072a' });
+  const keyId = input('k-id', { maxlength: 10, placeholder: '2X9R4HXF34' });
+  const file = h('input', { id: 'k-file', type: 'file', accept: '.p8', 'aria-describedby': 'k-file-hint', onchange: () => clearError('k-file') });
+  const upload = () => {
+    ['k-issuer', 'k-id', 'k-file'].forEach(clearError);
+    const name = file.files[0]?.name || '', errors = [];
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(issuer.value.trim())) errors.push([issuer, 'Paste the Issuer ID from the top of Apple’s keys page.']);
+    if (!/^[A-Z0-9]{10}$/i.test(keyId.value.trim())) errors.push([keyId, 'The Key ID has 10 letters and numbers.']);
+    if (!/^AuthKey_[A-Z0-9]+\.p8$/i.test(name)) errors.push([file, 'Choose the .p8 file you downloaded from Apple.']);
+    errors.forEach(([el, text]) => markError(el, text));
+    if (errors.length) { errors[0][0].focus(); return; }
+    commit(n => {
+      n.key = { file: name, keyId: keyId.value.trim().toUpperCase(), issuer: issuer.value.trim().toLowerCase() };
+      n.outcomes['apple-key'] = 'done';
+      n.moment['apple-key'] = GUIDES['apple-key'].length;
+      resolveFix(n, 'apple-key');
+    });
+    render({ keepScroll: true });
+    byId('key-box')?.focus({ preventScroll: true });
+    announce('Key uploaded.');
+  };
+  return h('section', { class: 'keybox', id: 'key-box', 'aria-labelledby': 'key-title', tabindex: '-1' },
+    h('h3', { class: 'block-title', id: 'key-title' }, 'Then add them here'),
+    fieldRow('k-issuer', 'Issuer ID', issuer, 'At the top of Apple’s keys page.'),
+    fieldRow('k-id', 'Key ID', keyId, 'In the row of the key you made.'),
+    fieldRow('k-file', 'Key file', file, 'Starts with AuthKey_ and ends with .p8. Apple lets you download it only once.'),
+    h('button', { type: 'button', class: 'btn primary', onclick: upload }, icon('upload', 'sm'), 'Upload key'),
+    h('p', { class: 'fine' }, 'Demo only. Nothing is uploaded.'));
+}
+function keyDone() {
+  return h('div', { class: 'keydone', id: 'key-box', tabindex: '-1' },
+    note('ok', 'check', h('strong', null, 'Key uploaded. '), `${state.key.file}, Key ID ${state.key.keyId}. Como can upload your app without your password.`),
+    h('button', { type: 'button', class: 'link-btn', onclick: () => {
+      commit(n => { n.key = null; n.outcomes['apple-key'] = null; n.moment['apple-key'] = 1; });
+      render({ keepScroll: true });
+      announce('Key removed. You can upload it again.');
+    } }, 'Remove and upload again'));
+}
+function outcomeBlock(id) {
+  const t = TASKS[id], cur = state.outcomes[id];
+  const fs = h('fieldset', { class: 'outcome', id: `outcome-${id}` }, h('legend', null, t.key ? 'Can’t do it yet?' : 'How did it go?'));
+  t.outcomes.forEach(([value, title, sub]) => fs.append(h('label', { class: 'opt' },
+    h('input', { type: 'radio', name: `out-${id}`, value, checked: cur === value, onchange: () => setOutcome(id, value) }),
+    h('span', null, h('strong', null, title), cur === value ? h('small', null, sub) : null))));
+  if (cur === 'delegated') fs.append(h('button', { type: 'button', class: 'link-btn', onclick: e => openShare(id, e.currentTarget) }, icon('send', 'sm'), 'Show the steps to send again'));
+  return fs;
+}
+function setOutcome(id, value) {
+  if (value === 'done' && id === 'cloud' && !projectIdOk(state.fields.projectId)) { needProjectId(); return; }
+  commit(n => {
+    n.outcomes[id] = value;
+    if (value === 'done') { n.moment[id] = GUIDES[id].length; resolveFix(n, id); }
+  });
+  render({ keepScroll: true });
+  const radio = byId(`outcome-${id}`)?.querySelector('input:checked');
+  radio?.focus({ preventScroll: true });
+  announce({ done: 'Done. Press Save and continue for the next part.', waiting: 'Saved. Keep going with other steps meanwhile.', delegated: 'Saved. Send these steps to the right person.' }[value]);
+  if (value === 'delegated') openShare(id, radio);
+}
+function focusOutcome(id) {
+  const target = byId(`outcome-${id}`);
+  if (!target) return;
+  target.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
+  (target.querySelector('input:checked') || target.querySelector('input') || target).focus({ preventScroll: true });
+}
+function paneTask(id) {
+  const t = TASKS[id], answer = t.ask ? state.answers[PART[id].store] : null;
+  const out = [paneHead(titleOf(id), t.lead, `${t.who} · ${t.time}`), ticketNote(id), ...partNotes(id)];
+  if (t.key && state.key) out.push(keyDone());
+  if (t.ask) out.push(askBlock(id));
+  if (answer === 'have') out.push(haveBlock(id));
+  if (answer === 'unsure') out.push(note('info', 'info', t.unsure, ' ', h('button', { type: 'button', class: 'link-btn', onclick: e => openHelp(id, 'account', e.currentTarget) }, 'Ask Como to check with you')));
+  if (showGuide(id)) {
+    if (t.ask) out.push(h('p', { class: 'have-ready' }, h('strong', null, 'Have ready: '), t.need));
+    out.push(screensBlock(id));
+  }
+  if (outcomeVisible(id)) out.push(outcomeBlock(id));
+  else if (showGuide(id) && !(t.key && state.key)) out.push(h('button', { type: 'button', class: 'link-btn reveal', onclick: () => revealOutcome(id) }, t.key ? 'Can’t do it yet?' : 'Already done this? Mark it'));
+  return out;
+}
+async function copyText(text, btn) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch {
+    const area = h('textarea', { readonly: true, 'aria-hidden': 'true', tabindex: '-1' });
+    area.value = text;
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    (btn.closest('dialog') || document.body).append(area);
+    area.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    area.remove();
+    btn.focus();
+  }
+  if (!ok) { showAlert('Copy did not work in this browser. Select the text and copy it yourself.'); return; }
+  const label = [...btn.childNodes].findLast(n => n.nodeType === Node.TEXT_NODE);
+  if (label) {
+    btn.dataset.label ||= label.textContent;
+    label.textContent = 'Copied';
+    clearTimeout(Number(btn.dataset.timer));
+    btn.dataset.timer = String(setTimeout(() => { label.textContent = btn.dataset.label; }, 1600));
+  }
+  announce('Copied. Now paste it.');
+}
+function shareText(id) {
+  const t = TASKS[id], name = state.fields.name.trim() || 'our app';
+  const rows = Object.values(t.screens).filter(x => x.copy).flatMap(x => x.copy());
+  const copy = rows.length ? `\nCopy these:\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n` : '';
+  const steps = GUIDES[id].map((s, n) => `${n + 1}. ${s.title}. ${s.tips.join(' ')}`).join('\n');
+  return `Hi, can you do this for ${name}? It takes ${t.time}.\n\n${titleOf(id)}\nWho can do it: ${t.who}\nYou need: ${t.need}\nStart here: ${t.screens[0].open[1]}\n${copy}\nSteps:\n${steps}\n\nHow you know it worked: ${t.result}${t.sendBack ? `\nThen send back: ${t.sendBack}.` : ''}\n\nNever share passwords or codes. Questions? Email ${state.fields.contact}.`;
+}
+
+/* Store page: review rows that open into an editor only when asked */
+const ROWS = [
+  { key: 'name', label: 'App name', max: 30, hint: 'Shown in both stores. Up to 30 characters.' },
+  { key: 'short', label: 'One-line description', max: 80, hint: 'Shown under your app name.' },
+  { key: 'description', label: 'Description', max: 4000, rows: 6, hint: 'Say what members get. Both stores show it.' },
+  { key: 'keywords', label: 'Search words', max: 100, hint: 'Words people might search for in the App Store, with commas between them.' },
+  { key: 'icon', label: 'App icon', change: true },
+  { key: 'iconName', label: 'Name on the phone', max: 12, hint: 'Shown under the icon on the home screen. Short names fit best.' },
+  { key: 'website', label: 'Website', type: 'url', placeholder: 'https://', hint: 'Apple shows it as your support page. Use a page where people can reach you.' },
+  { key: 'privacy', label: 'Privacy policy', change: true },
+  { key: 'support', label: 'Support email', type: 'email', placeholder: 'help@velvet.example', hint: 'Public. People write to it from your store page. Use a shared inbox.' },
+];
+const CONTACT_ROW = { key: 'contact', label: 'Updates go to', type: 'email', placeholder: 'you@restaurant.example', hint: 'Your launch contact. Not shown in the store.' };
+const httpsOk = v => /^https:\/\/[^\s/]+\.[^\s]+$/.test(v.trim());
+const projectIdOk = v => /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(v.trim());
+const rowOf = key => (key === 'privacyUrl' ? 'privacy' : key);
+function listingErrors() {
+  const f = state.fields, errors = [];
+  const need = (key, ok, text) => { if (!ok) errors.push([key, text]); };
+  need('name', f.name.trim(), 'Add your app name.');
+  need('short', f.short.trim(), 'Add one sentence about your app.');
+  need('description', f.description.trim(), 'Add a description.');
+  need('keywords', f.keywords.trim(), 'Add a few search words, with commas between them.');
+  need('iconName', f.iconName.trim(), 'Add a short name for the home screen.');
+  need('website', httpsOk(f.website), 'Add a link to your website. It starts with https://');
+  if (f.privacy === 'own') need('privacyUrl', httpsOk(f.privacyUrl), 'Add a link that starts with https://');
+  need('support', emailOk(f.support), 'Add an email people can write to, like help@velvet.example.');
+  return errors;
+}
+const contactErrors = () => (emailOk(state.fields.contact) ? [] : [['contact', 'Add an email where Como can reach you.']]);
+const rowErrors = key => (key === 'contact' ? contactErrors() : listingErrors().filter(([k]) => rowOf(k) === key));
+function field(key, label, { max, hint, type = 'text', rows = 0, placeholder } = {}) {
+  const id = `f-${key}`;
+  const control = rows
+    ? h('textarea', { id, rows, maxlength: max, 'aria-describedby': `${id}-hint`, value: state.fields[key] })
+    : h('input', { id, type, maxlength: max, placeholder, autocomplete: { email: 'email', url: 'url' }[type] ?? 'off', spellcheck: type === 'text' ? null : 'false', 'aria-describedby': `${id}-hint`, value: state.fields[key] });
+  const counter = max ? h('small', { class: 'counter', 'aria-hidden': 'true' }, `${state.fields[key].length}/${max}`) : null;
+  control.addEventListener('input', () => {
+    commit(n => { n.fields[key] = control.value; }, { quiet: true });
+    if (counter) counter.textContent = `${control.value.length}/${max}`;
+    clearError(id);
+    refreshPreview();
+  });
+  control.addEventListener('change', flashSaved);
+  return h('div', { class: 'field' }, h('span', null, h('label', { for: id }, label), counter), control, h('small', { id: `${id}-hint` }, hint));
+}
+function refreshPreview() {
+  const f = state.fields;
+  const set = (key, text) => document.querySelectorAll(`[data-pv="${key}"]`).forEach(el => { el.textContent = text; });
+  set('name', f.name.trim() || 'Your app name');
+  set('short', f.short.trim() || 'Add a one-line description');
+  set('desc', f.description.trim() || 'Add a description.');
+  set('home', f.iconName.trim() || f.name.trim() || 'App');
+  document.querySelectorAll('[data-pv="icon"]').forEach(el => el.replaceWith(pvIcon(el.className)));
+  madeCache.clear();
+}
+function rowValue(key) {
+  const f = state.fields;
+  if (key === 'icon') return h('span', { class: 'rv-icon' }, pvIcon('app-icon xs'), state.icon ? 'Your own picture' : 'From your app design');
+  if (key === 'privacy') return f.privacy === 'como' ? 'Como’s standard policy' : f.privacyUrl.trim();
+  return f[key].trim();
+}
+function rvRow(row) {
+  const open = openRows.has(row.key), value = rowValue(row.key), empty = value === '';
+  if (open) {
+    const editor = row.key === 'icon' ? iconEditor() : row.key === 'privacy' ? privacyEditor() : field(row.key, row.label, row);
+    const cropping = row.key === 'icon' && iconDraft;
+    return h('li', { class: `rv-row is-open${row.key === 'icon' ? ' is-icon' : ''}`, id: `rv-${row.key}` }, editor,
+      cropping ? null : h('div', { class: 'rv-actions' }, h('button', { type: 'button', class: 'btn', onclick: () => closeRow(row.key) }, 'Done')));
+  }
+  return h('li', { class: 'rv-row', id: `rv-${row.key}` },
+    h('div', { class: 'rv-main' }, h('span', { class: 'rv-label', id: `rv-l-${row.key}` }, row.label),
+      h('span', { class: `rv-value${empty ? ' is-empty' : ''}${row.key === 'description' ? ' clamp' : ''}` }, empty ? 'Not added yet' : value)),
+    h('button', { type: 'button', class: 'link-btn rv-edit', 'aria-describedby': `rv-l-${row.key}`, onclick: () => openRow(row.key) }, row.change ? 'Change' : empty ? 'Add' : 'Edit'));
+}
+function openRow(key) {
+  openRows.add(key);
+  drawPanel({ keepScroll: true });
+  const row = byId(`rv-${key}`);
+  (row?.querySelector('input:not([type="radio"]):not([type="file"]):not([hidden]), textarea, input:checked') || row?.querySelector('button'))?.focus();
+}
+function closeRow(key) {
+  const row = byId(`rv-${key}`);
+  row?.querySelectorAll('.field-err').forEach(e => e.remove());
+  const errors = rowErrors(key);
+  if (errors.length) {
+    errors.forEach(([k, text]) => { const input = byId(`f-${k}`); if (input) markError(input, text); });
+    byId(`f-${errors[0][0]}`)?.focus();
+    return;
+  }
+  openRows.delete(key);
+  drawPanel({ keepScroll: true });
+  flashSaved();
+  byId(`rv-${key}`)?.querySelector('.rv-edit')?.focus();
+}
+function showListingErrors(errors) {
+  errors.forEach(([k]) => openRows.add(rowOf(k)));
+  drawPanel({ keepScroll: true });
+  for (const [key, text] of errors) { const input = byId(`f-${key}`); if (input) markError(input, text); }
+  byId(`f-${errors[0][0]}`)?.focus();
+  showAlert(errors.length === 1 ? 'One thing to fix. It is marked in red.' : `${errors.length} things to fix. They are marked in red.`);
+}
+function privacyEditor() {
+  const f = state.fields;
+  const url = h('input', { id: 'f-privacyUrl', type: 'url', placeholder: 'https://', value: f.privacyUrl, 'aria-label': 'Link to your privacy policy', 'aria-describedby': 'f-privacyUrl-hint', hidden: f.privacy !== 'own', oninput: () => { commit(n => { n.fields.privacyUrl = url.value; }, { quiet: true }); clearError('f-privacyUrl'); } });
+  const radio = (value, label) => h('label', { class: 'radio-line' }, h('input', { type: 'radio', name: 'privacy', value, checked: f.privacy === value, onchange: () => {
+    commit(n => { n.fields.privacy = value; });
+    url.hidden = value !== 'own';
+    clearError('f-privacyUrl');
+    if (value === 'own') url.focus();
+  } }), label);
+  return h('fieldset', { class: 'field' }, h('legend', null, 'Privacy policy'), radio('como', 'Use Como’s standard privacy policy'), radio('own', 'Use our own link'), url,
+    h('small', { id: 'f-privacyUrl-hint' }, 'Both stores need one. Como’s works for most restaurants.'));
+}
+
+/* App icon: fit any picture into the stores' square, with App Builder's drag-and-zoom */
+const BG_SWATCHES = [['#ffffff', 'White'], ['#292232', 'Plum'], ['#f1dca4', 'Cream'], ['#6d1f2a', 'Wine']];
+const ICON_WARN = [
+  '',
+  'This picture is a little small, so your icon may look soft in the store. A bigger file works best.',
+  'This picture is too small for a sharp icon. Upload a bigger one if you can, at least 1024 pixels wide.',
+];
+// How many of the picture's own pixels end up across the 1024-pixel icon.
+const iconLevel = d => { const span = Math.max(d.w, d.h) / d.s; return span >= 1024 ? 0 : span >= 600 ? 1 : 2; };
+function drawCrop(ctx, size, d) {
+  ctx.fillStyle = d.bg;
+  ctx.fillRect(0, 0, size, size);
+  const k = (size / Math.max(d.w, d.h)) * d.s, dw = d.w * k, dh = d.h * k;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(d.img, size / 2 + d.x * size - dw / 2, size / 2 + d.y * size - dh / 2, dw, dh);
+}
+function shape(kind, content) {
+  return h('figure', { class: `shape ${kind}` }, h('span', { class: 'shape-box' }, content), h('figcaption', null, kind === 'iphone' ? 'iPhone' : 'Android'));
+}
+const iconEditor = () => (iconDraft ? cropEditor() : iconOverview());
+function iconOverview() {
+  const file = h('input', { type: 'file', id: 'icon-file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: e => startCrop(e.currentTarget) });
+  const own = !!state.icon;
+  return h('div', { class: 'icon-ed' },
+    h('p', { class: 'icon-ed-t' }, 'App icon'),
+    h('div', { class: 'shapes' }, shape('iphone', pvIcon()), shape('android', pvIcon())),
+    h('p', { class: 'fine' }, own ? (ICON_WARN[state.icon.small] || 'Your own picture, ready for both stores.') : 'From your app design, ready for both stores.'),
+    h('div', { class: 'icon-actions' },
+      h('button', { type: 'button', class: 'btn', onclick: () => file.click() }, icon('upload', 'sm'), own ? 'Upload a different picture' : 'Upload your own picture'), file,
+      own ? h('button', { type: 'button', class: 'link-btn', onclick: useDesignIcon }, 'Use the icon from my app design') : null));
+}
+function hasAlpha(img) {
+  const { ctx } = makeCanvas(48);
+  ctx.drawImage(img, 0, 0, 48, 48);
+  const px = ctx.getImageData(0, 0, 48, 48).data;
+  for (let i = 3; i < px.length; i += 4) if (px[i] < 250) return true;
+  return false;
+}
+function startCrop(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { showAlert('Choose a PNG or JPEG picture.'); return; }
+  if (file.size > 20_000_000) { showAlert('Choose a picture under 20 MB.'); return; }
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const w = img.naturalWidth, hh = img.naturalHeight, r = w / hh;
+    // Nearly square pictures start filled; wide logos start whole, so nothing is cut off.
+    const start = r > 0.8 && r < 1.25 ? Math.max(r, 1 / r) : 1;
+    iconDraft = { img, url, name: file.name, w, h: hh, x: 0, y: 0, s: start, start, bg: '#ffffff', alpha: hasAlpha(img) };
+    clearAlert();
+    drawPanel({ keepScroll: true });
+    byId('crop-frame')?.focus({ preventScroll: true });
+    announce('Drag the picture to move it. Use Zoom to make it bigger or smaller.');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); showAlert('That picture could not be opened. Try a PNG or JPEG.'); };
+  img.src = url;
+}
+function cropEditor() {
+  const d = iconDraft;
+  const img = h('img', { class: 'crop-img', src: d.url, alt: '', draggable: 'false' });
+  const frame = h('div', { class: 'crop-frame', id: 'crop-frame', tabindex: '0', role: 'group', 'aria-label': 'Your icon. Drag to move it. Arrow keys move it, plus and minus zoom.' },
+    img, h('span', { class: 'crop-grid', 'aria-hidden': 'true' }));
+  const minis = ['iphone', 'android'].map(() => h('canvas', { width: 128, height: 128, class: 'mini' }));
+  const zoom = h('input', { type: 'range', id: 'crop-zoom', min: '50', max: '400', step: '1' });
+  const zoomOut = h('span', { class: 'zoom-v', 'aria-hidden': 'true' });
+  const warn = h('p', { class: 'crop-warn', role: 'status' });
+  const custom = h('input', { type: 'color', class: 'swatch-pick', value: d.bg, 'aria-label': 'Pick any colour' });
+  const swatches = h('div', { class: 'swatches', role: 'radiogroup', 'aria-labelledby': 'bg-label' });
+  BG_SWATCHES.forEach(([c, label]) => {
+    const b = h('button', { type: 'button', class: 'swatch', role: 'radio', 'data-c': c, 'aria-label': label });
+    b.style.backgroundColor = c;
+    swatches.append(b);
+  });
+  swatches.append(custom);
+  let raf = 0;
+  const paint = () => {
+    raf = 0;
+    const F = frame.clientWidth || 240, k = (F / Math.max(d.w, d.h)) * d.s;
+    img.style.width = `${d.w * k}px`;
+    img.style.height = `${d.h * k}px`;
+    img.style.transform = `translate(-50%, -50%) translate(${d.x * F}px, ${d.y * F}px)`;
+    frame.style.backgroundColor = d.bg;
+    minis.forEach(c => drawCrop(c.getContext('2d'), 128, d));
+    zoom.value = String(Math.round(d.s * 100));
+    zoomOut.textContent = `${Math.round(d.s * 100)}%`;
+    const level = iconLevel(d);
+    warn.textContent = ICON_WARN[level];
+    warn.hidden = !level;
+    warn.dataset.level = String(level);
+    swatches.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c === d.bg)));
+  };
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(paint); };
+  const clampPos = () => { d.x = Math.max(-0.75, Math.min(0.75, d.x)); d.y = Math.max(-0.75, Math.min(0.75, d.y)); };
+  const setScale = s => { d.s = Math.max(0.5, Math.min(4, s)); schedule(); };
+  const reset = () => { d.x = 0; d.y = 0; d.s = d.start; schedule(); };
+  let drag = null;
+  frame.addEventListener('pointerdown', e => {
+    drag = { sx: e.clientX, sy: e.clientY, ox: d.x, oy: d.y, F: frame.clientWidth || 240 };
+    frame.setPointerCapture(e.pointerId);
+    frame.classList.add('is-dragging');
+  });
+  frame.addEventListener('pointermove', e => {
+    if (!drag) return;
+    d.x = drag.ox + (e.clientX - drag.sx) / drag.F;
+    d.y = drag.oy + (e.clientY - drag.sy) / drag.F;
+    clampPos();
+    schedule();
+  });
+  const end = () => { drag = null; frame.classList.remove('is-dragging'); };
+  frame.addEventListener('pointerup', end);
+  frame.addEventListener('pointercancel', end);
+  frame.addEventListener('wheel', e => { e.preventDefault(); setScale(d.s * (1 + (e.deltaY > 0 ? -1 : 1) * 0.045)); }, { passive: false });
+  frame.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 0.05 : 0.01;
+    const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (moves[e.key]) { d.x += moves[e.key][0]; d.y += moves[e.key][1]; clampPos(); schedule(); }
+    else if (e.key === '+' || e.key === '=') setScale(d.s * 1.05);
+    else if (e.key === '-' || e.key === '_') setScale(d.s / 1.05);
+    else if (e.key === '0') reset();
+    else return;
+    e.preventDefault();
+  });
+  zoom.addEventListener('input', () => setScale(Number(zoom.value) / 100));
+  swatches.addEventListener('click', e => {
+    const b = e.target.closest('.swatch');
+    if (!b) return;
+    d.bg = b.dataset.c;
+    custom.value = d.bg;
+    schedule();
+  });
+  custom.addEventListener('input', () => { d.bg = custom.value; schedule(); });
+  requestAnimationFrame(paint);
+  return h('div', { class: 'icon-ed is-crop' },
+    h('p', { class: 'icon-ed-t' }, 'Fit your icon'),
+    h('p', { class: 'fine' }, 'Drag to move it. Zoom until it fills the square the way you like.'),
+    h('div', { class: 'crop-row' }, frame, h('div', { class: 'shapes' }, shape('iphone', minis[0]), shape('android', minis[1]))),
+    h('div', { class: 'crop-zoom' }, h('label', { for: 'crop-zoom' }, 'Zoom'), zoom, zoomOut),
+    h('div', { class: 'crop-bg' }, h('span', { id: 'bg-label' }, d.alpha ? 'Colour for the see-through parts' : 'Colour behind your picture'), swatches),
+    warn,
+    h('div', { class: 'rv-actions' },
+      h('button', { type: 'button', class: 'link-btn', onclick: reset }, 'Reset'),
+      h('span', { class: 'grow' }),
+      h('button', { type: 'button', class: 'btn', onclick: cancelCrop }, 'Cancel'),
+      h('button', { type: 'button', class: 'btn primary', id: 'crop-use', onclick: e => applyCrop(e.currentTarget) }, 'Use this icon')));
+}
+function dropDraft() {
+  if (!iconDraft) return;
+  URL.revokeObjectURL(iconDraft.url);
+  iconDraft = null;
+}
+function cancelCrop() {
+  dropDraft();
+  drawPanel({ keepScroll: true });
+  byId('rv-icon')?.querySelector('.icon-actions .btn')?.focus({ preventScroll: true });
+}
+async function applyCrop(btn) {
+  const d = iconDraft;
+  if (!d) return;
+  btn.disabled = true;
+  btn.textContent = 'Saving';
+  try {
+    const big = makeCanvas(1024);
+    drawCrop(big.ctx, 1024, d);
+    const blob = await opaquePng(big.c);
+    const small = makeCanvas(192);
+    drawCrop(small.ctx, 192, d);
+    const thumb = small.c.toDataURL('image/png'), level = iconLevel(d);
+    iconFull = blob;
+    try { await fileStore.set('icon', blob); } catch { /* kept for this visit only */ }
+    commit(n => { n.icon = { thumb, name: d.name, bg: d.bg, small: level }; });
+    dropDraft();
+    refreshPreview();
+    drawPanel({ keepScroll: true });
+    byId('rv-icon')?.querySelector('.icon-actions .btn')?.focus({ preventScroll: true });
+    announce(level ? 'Icon saved. It may look a little soft in the store.' : 'Icon saved. It is ready for both stores.');
+  } catch {
+    btn.disabled = false;
+    btn.textContent = 'Use this icon';
+    showAlert('The icon could not be saved. Try again.');
+  }
+}
+async function useDesignIcon() {
+  iconFull = null;
+  try { await fileStore.set('icon', null); } catch { /* nothing was stored */ }
+  commit(n => { n.icon = null; });
+  refreshPreview();
+  drawPanel({ keepScroll: true });
+  byId('rv-icon')?.querySelector('.icon-actions .btn')?.focus({ preventScroll: true });
+  announce('Back to the icon from your app design.');
+}
+function comoMade() {
+  const grid = h('div', { class: 'made-grid' });
+  const d = h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'Pictures Como makes for you'),
+    h('div', null, h('p', null, 'Made from your app design. You don’t need to do anything.'), grid));
+  d.addEventListener('toggle', async () => {
+    if (!d.open || grid.childElementCount) return;
+    grid.append(h('p', { class: 'fine' }, 'Making previews'));
+    const items = await madePreviews();
+    grid.replaceChildren(...items.map(([label, url, cls]) => h('figure', { class: `made ${cls}` }, h('img', { src: url, alt: '' }), h('figcaption', null, label))));
+  });
+  return d;
+}
+function paneListing() {
+  if (!emailOk(state.fields.support)) openRows.add('support');
+  return [paneHead('Store page', 'How your app shows in the App Store and Google Play. We filled it in from your app, so just check it.', 'You · about 5 minutes'),
+    ticketNote('listing'),
+    h('ul', { class: 'rv', 'aria-label': 'Your store page' }, ROWS.map(rvRow)),
+    narrow.matches ? h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'See how it looks in the store'), storeCard()) : null,
+    comoMade()];
+}
+
+/* Send and status */
+const AFTER = [
+  ['Como checks your invites', 'If something is missing, we tell you here and by email.'],
+  ['We build and test your app', 'On real phones, from your design.'],
+  ['Apple and Google review it', 'They check every new app. It usually takes a few days.'],
+  ['Your app goes live', 'We email you when members can download it.'],
+];
+function chipFor(store) {
+  const s = storeState(store);
+  return h('span', { class: `chip tone-${s.tone}` }, s.label);
+}
+function firstOpen(store) {
+  const parts = storeParts(store);
+  return parts.find(id => !isDone(id) && !blockedBy(id)) || parts.find(id => !isDone(id)) || parts[0];
+}
+function readyRow(kind) {
+  if (kind === 'listing') {
+    const ok = state.listingDone;
+    return h('li', { class: 'rd-row' }, h('span', { class: 'store-mark page', 'aria-hidden': 'true' }, icon('image', 'sm')),
+      h('div', { class: 'rd-main' }, h('strong', null, 'Store page')),
+      h('span', { class: `chip tone-${ok ? 'ok' : 'muted'}` }, ok ? 'Ready' : 'To do'),
+      ok ? null : h('button', { type: 'button', class: 'link-btn', 'aria-label': 'Open the store page', onclick: () => go('listing') }, 'Open'));
+  }
+  return h('li', { class: 'rd-row' }, storeMark(kind),
+    h('div', { class: 'rd-main' }, h('strong', null, STORES[kind]),
+      h('ul', { class: 'pieces', 'aria-label': `${STORES[kind]} parts` }, storeParts(kind).map(p => {
+        const done = isDone(p);
+        return h('li', { class: `piece${done ? ' is-done' : ''}` }, h('span', { class: 'pc', 'aria-hidden': 'true' }, done ? icon('check') : null), PART[p].piece,
+          h('span', { class: 'visually-hidden' }, done ? ', done' : ', not done'));
+      }))),
+    chipFor(kind),
+    storeReady(kind) ? null : h('button', { type: 'button', class: 'link-btn', 'aria-label': `Open the next ${STORES[kind]} part`, onclick: () => go(firstOpen(kind)) }, 'Open'));
+}
+function paneSend() {
+  if (!emailOk(state.fields.contact)) openRows.add('contact');
+  const ready = ['apple', 'google'].filter(storeReady);
+  const other = ready.length === 1 ? (ready[0] === 'apple' ? 'google' : 'apple') : null;
+  const lead = !canSend() ? 'You can send when your store page and one store are ready. The other store can follow.'
+    : other ? `${STORES[ready[0]]} is ready. Send now, and ${STORES[other]} follows when its parts are done. You only send once.`
+      : 'Everything is ready. Send it and Como takes it from here.';
+  return [paneHead('Send to Como', lead), ticketNote('send'),
+    h('ul', { class: 'ready-list', 'aria-label': 'What is ready' }, readyRow('listing'), readyRow('apple'), readyRow('google')),
+    h('ul', { class: 'rv' }, rvRow(CONTACT_ROW)),
+    h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'What happens after you send'),
+      h('ol', { class: 'timeline' }, AFTER.map(([t, d], i) => h('li', null, h('span', { class: 'dot todo', 'aria-hidden': 'true' }, String(i + 1)), h('div', null, h('strong', null, t), h('small', null, d))))))];
+}
+function waitingWhy(n, store) {
+  if (n.outcomes[`${store}-account`] === 'waiting') return `${store === 'apple' ? 'Apple' : 'Google'} is checking the business`;
+  const parts = storeParts(store).filter(p => n.outcomes[p] !== 'done');
+  if (parts.some(p => n.outcomes[p] === 'delegated')) return 'a colleague is doing a part';
+  return `${parts.length} ${parts.length === 1 ? 'part' : 'parts'} to do`;
+}
+// The email App Builder sends to the submission team when the merchant presses Send.
+function handoffEmail(n, id, ready) {
+  const f = n.fields, waiting = ['apple', 'google'].filter(s => !ready.includes(s));
+  const lines = [
+    `${f.name} sent their app from App Builder.`, '',
+    `Request: ${id}`, `LocID: ${LOC_ID}`, `Launch contact: ${f.contact}`, '',
+    `Ready now: ${ready.map(s => `${STORES[s]} (${storeParts(s).map(p => PART[p].piece.replace(/^(Account|Invite|Key)$/, w => w.toLowerCase())).join(', ')})`).join('; ')}`,
+    waiting.length ? `Still to come: ${waiting.map(s => `${STORES[s]} (${waitingWhy(n, s)})`).join('; ')}` : 'Still to come: nothing. Both stores are ready.',
+    '',
+    n.key ? `Apple key: Key ID ${n.key.keyId}, Issuer ID ${n.key.issuer}. The .p8 file is in SmallTool, not in this email.` : 'Apple key: not uploaded yet.',
+    f.projectId ? `Google Cloud and Firebase project: ${f.projectId}. Como is an Owner.` : 'Google Cloud project: not added yet.',
+    'Google password: not collected. Como was invited instead.',
+    '', 'Attached: launch summary (PDF) and assets (ZIP).',
+    `Open in SmallTool: ${SMALLTOOL_URL}/${id}`,
+  ];
+  return { to: TEAM_INBOX, subject: `New app launch: ${f.name} (${id}, LocID ${LOC_ID})`, body: lines.join('\n') };
+}
+function send() {
+  if (contactErrors().length) {
+    openRows.add('contact');
+    drawPanel({ keepScroll: true });
+    const input = byId('f-contact');
+    if (input) { markError(input, contactErrors()[0][1]); input.focus(); }
+    showAlert('Add an email where Como can reach you.');
+    return;
+  }
+  if (state.listingDone && listingErrors().length) commit(n => { n.listingDone = false; }, { quiet: true });
+  const ready = ['apple', 'google'].filter(storeReady), missing = [];
+  if (!state.listingDone) missing.push('your store page');
+  if (!ready.length) missing.push('every part for Apple or for Google Play');
+  if (missing.length) { render({ keepScroll: true, canvas: false }); showAlert(`Before you send, finish ${joinList(missing)}.`); return; }
+  const id = randomId('SUB');
+  commit(n => {
+    n.receipt = { id, at: new Date().toISOString(), ready, email: handoffEmail(n, id, ready) };
+    n.step = 'status';
+    log(n, `Request sent from App Builder. Ready: ${joinList(ready.map(s => STORES[s]))}`);
+  });
+  openRows.clear();
+  bundleCache = null;
+  render({ enter: true, focus: true });
+  announce('Sent to Como.');
+}
+function merchantNext(store) {
+  const name = STORES[store];
+  return {
+    review: `Como sent your app to ${name}. ${name} reviews every new app, which usually takes a few days.`,
+    verified: 'Como checked your access. We are building and testing your app now.',
+    ready: 'Como checks your invite next. We tell you if anything is missing.',
+    waiting: `${name} is still checking your business. When it is approved, finish the last parts and we add this store.`,
+    left: 'Finish the parts for this store. We add it when they are done.',
+  }[storeState(store).key] ?? '';
+}
+function merchantFixed(store) {
+  const r = reasonOf(store);
+  commit(n => {
+    log(n, `Merchant says it’s done: ${STORES[store]}, ${(r?.label || 'action needed').toLowerCase()}`);
+    n.ops[store] = { ...opsFresh(), fixed: new Date().toISOString() };
+  });
+  render({ keepScroll: true });
+  announce('Thanks. Como checks it again.');
+}
+function storeStatusRow(store) {
+  const st = storeState(store, false), o = state.ops[store], r = reasonOf(store), where = store === 'apple' ? 'the App Store' : 'Google Play';
+  const body = [], actions = [];
+  if (st.key === 'action') {
+    body.push(h('p', null, r?.merchant || 'Como needs one thing from you for this store.'));
+    if (o.note) body.push(h('p', { class: 'ops-note' }, h('b', null, 'From Como: '), o.note));
+    actions.push(r?.go
+      ? h('button', { type: 'button', class: 'btn primary', onclick: () => go(r.go) }, r.fix, icon('arrow', 'sm'))
+      : h('button', { type: 'button', class: 'btn primary', onclick: () => merchantFixed(store) }, icon('check', 'sm'), 'I did it'));
+    actions.push(h('button', { type: 'button', class: 'link-btn', onclick: e => openHelp('status', null, e.currentTarget) }, 'Ask Como'));
+  } else if (st.key === 'live') {
+    body.push(h('p', null, `Your app is live on ${where}. Share the link with your members.`));
+    actions.push(ext(`Open in ${where}`, o.link, 'btn'), h('button', { type: 'button', class: 'btn', onclick: e => copyText(o.link, e.currentTarget) }, icon('copy', 'sm'), 'Copy link'));
+  } else {
+    body.push(h('p', null, merchantNext(store)));
+    if (['left', 'waiting'].includes(st.key)) actions.push(h('button', { type: 'button', class: 'btn', onclick: () => go(firstOpen(store)) }, 'Open the next part'));
+  }
+  return h('section', { class: 'store-row', 'aria-label': STORES[store] }, h('header', null, storeMark(store), h('h3', null, STORES[store]), h('span', { class: `chip tone-${st.tone}` }, st.label)),
+    ...body, actions.length ? h('div', { class: 'actions' }, ...actions) : null);
+}
+function timeline() {
+  const any = v => ['apple', 'google'].some(s => state.ops[s].status === v);
+  const now = any('live') ? 5 : any('review') ? 3 : any('verified') ? 2 : 1;
+  const items = [['Sent to Como', when(state.receipt.at)], ['Como checks access', 'We make sure your invites work'], ['Como builds and tests', 'On real phones'], ['Store review', 'Apple and Google check every new app'], ['Live in the stores', 'We email you when members can download it']];
+  return h('ol', { class: 'timeline' }, items.map(([t, d], i) => h('li', { class: i < now ? 'done' : i === now ? 'now' : null, 'aria-current': i === now ? 'step' : null },
+    h('span', { class: `dot ${i < now ? 'done' : 'todo'}`, 'aria-hidden': 'true' }, i < now ? icon('check') : ''), h('div', null, h('strong', null, t), h('small', null, d)))));
+}
+function paneStatus() {
+  const open = state.tickets.filter(t => t.status !== 'solved');
+  return [paneHead('Submission status', `Como has your app. We email ${state.fields.contact} when anything changes.`),
+    h('p', { class: 'receipt-line' }, icon('check', 'sm'), h('span', null, `Sent ${when(state.receipt.at)} · Request ${state.receipt.id}`)),
+    storeStatusRow('apple'), storeStatusRow('google'),
+    open.length ? h('section', { class: 'block' }, h('h2', { class: 'block-title' }, 'Your help requests'), open.map(t => ticketCard(t, false))) : null,
+    h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'Where your app is'), timeline()),
+    h('button', { type: 'button', class: 'link-btn', onclick: e => openSummary(e.currentTarget, false) }, icon('list', 'sm'), 'See what you sent')];
+}
+
+/* Files made in the browser: a PNG without see-through parts, a ZIP and a one-page PDF */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(...parts) {
+  let c = 0xffffffff;
+  for (const p of parts) for (let i = 0; i < p.length; i++) c = CRC_TABLE[(c ^ p[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+const ascii = s => Uint8Array.from(s, ch => ch.charCodeAt(0) & 0xff);
+const bytesOf = async blob => new Uint8Array(await blob.arrayBuffer());
+function makeCanvas(w, hh = w) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = hh;
+  return { c, ctx: c.getContext('2d') };
+}
+const toBlob = (c, type = 'image/png', quality = 0.9) => new Promise((resolve, reject) => {
+  c.toBlob(b => (b ? resolve(b) : reject(new Error('Canvas export failed'))), type, quality);
+});
+// Apple rejects a store icon that has an alpha channel, so this writes 8-bit RGB with no alpha at all.
+async function opaquePng(c) {
+  if (typeof CompressionStream !== 'function') return toBlob(c);
+  const { width: w, height: hh } = c, px = c.getContext('2d').getImageData(0, 0, w, hh).data;
+  const raw = new Uint8Array((w * 3 + 1) * hh);
+  for (let y = 0, o = 0, i = 0; y < hh; y++) {
+    raw[o++] = 1;
+    for (let x = 0; x < w; x++, i += 4) {
+      for (let ch = 0; ch < 3; ch++) raw[o++] = (px[i + ch] - (x ? px[i + ch - 4] : 0)) & 0xff;
+    }
+  }
+  const idat = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const chunk = (type, data) => {
+    const out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer), t = ascii(type);
+    dv.setUint32(0, data.length);
+    out.set(t, 4);
+    out.set(data, 8);
+    dv.setUint32(8 + data.length, crc32(t, data));
+    return out;
+  };
+  const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
+  dv.setUint32(0, w);
+  dv.setUint32(4, hh);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))], { type: 'image/png' });
+}
+function makeZip(entries) {
+  const enc = new TextEncoder(), now = new Date(), parts = [], central = [];
+  const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const put = (dv, fields) => fields.forEach(([at, v, n]) => (n === 4 ? dv.setUint32(at, v, true) : dv.setUint16(at, v, true)));
+  let offset = 0;
+  for (const { name, bytes } of entries) {
+    const nm = enc.encode(name), crc = crc32(bytes), local = new DataView(new ArrayBuffer(30)), cen = new DataView(new ArrayBuffer(46));
+    put(local, [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, bytes.length, 4], [22, bytes.length, 4], [26, nm.length, 2]]);
+    put(cen, [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, bytes.length, 4], [24, bytes.length, 4], [28, nm.length, 2], [42, offset, 4]]);
+    parts.push(new Uint8Array(local.buffer), nm, bytes);
+    central.push(new Uint8Array(cen.buffer), nm);
+    offset += 30 + nm.length + bytes.length;
+  }
+  const size = central.reduce((n, p) => n + p.length, 0), end = new DataView(new ArrayBuffer(22));
+  put(end, [[0, 0x06054b50, 4], [8, entries.length, 2], [10, entries.length, 2], [12, size, 4], [16, offset, 4]]);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+// Helvetica and Helvetica-Bold widths for characters 32 to 126, so the PDF can wrap lines itself.
+const HELV = '278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584'.split(' ').map(Number);
+const HELV_B = '278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584'.split(' ').map(Number);
+const WIN = { '€': 128, '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151 };
+const WIN_W = { 128: 556, 133: 1000, 145: 222, 146: 222, 147: 333, 148: 333, 149: 350, 150: 556, 151: 1000, 160: 278, 169: 737, 183: 278, 215: 584 };
+function winBytes(s) {
+  const out = [];
+  for (const ch of String(s)) {
+    const c = ch.codePointAt(0);
+    if (c >= 32 && c < 127) out.push(c);
+    else if (WIN[ch]) out.push(WIN[ch]);
+    else if (c >= 160 && c <= 255) out.push(c);
+    else out.push(c === 9 || c === 10 ? 32 : 63);
+  }
+  return out;
+}
+const glyphW = (b, bold) => (b >= 32 && b < 127 ? (bold ? HELV_B : HELV)[b - 32] : WIN_W[b] ?? 556);
+const textW = (s, size, bold) => (winBytes(s).reduce((n, b) => n + glyphW(b, bold), 0) * size) / 1000;
+const pdfLit = s => `(${winBytes(s).map(b => (b === 40 || b === 41 || b === 92 ? `\\${String.fromCharCode(b)}` : b < 127 ? String.fromCharCode(b) : `\\${b.toString(8).padStart(3, '0')}`)).join('')})`;
+function wrapText(s, size, maxW, bold = false) {
+  const lines = [];
+  for (const para of String(s).split(/\n+/)) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (!line || textW(next, size, bold) <= maxW) line = next;
+      else { lines.push(line); line = word; }
+    }
+    if (line) lines.push(line);
+  }
+  return lines.length ? lines : [''];
+}
+const TONE_INK = { ok: '17613c', info: '1d20b8', act: '8a3b00', wait: '6e4304', muted: '555a6c' };
+async function iconJpeg(size) {
+  const { c, ctx } = makeCanvas(size);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(await iconImage(), 0, 0, size, size);
+  return { bytes: await bytesOf(await toBlob(c, 'image/jpeg', 0.92)), size };
+}
+async function summaryPdf() {
+  const data = summaryData(), W = 595.28, H = 841.89, M = 48, LABEL = 138, ops = [];
+  const rgb = hex => hex.match(/../g).map(x => (parseInt(x, 16) / 255).toFixed(3)).join(' ');
+  const text = (x, y, s, size = 9, bold = false, color = '10112a') => ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${rgb(color)} rg ${x.toFixed(2)} ${y.toFixed(2)} Td ${pdfLit(s)} Tj ET`);
+  const rule = y => ops.push(`${rgb('dce7ee')} rg ${M} ${y.toFixed(2)} ${(W - 2 * M).toFixed(2)} 0.8 re f`);
+  const jpg = await iconJpeg(160);
+  let y = H - M;
+  ops.push(`q 54 0 0 54 ${M} ${(y - 54).toFixed(2)} cm /Im1 Do Q`);
+  text(M + 68, y - 18, 'App launch summary', 18, true);
+  text(M + 68, y - 34, data.line1, 10, false, '3a3f52');
+  text(M + 68, y - 48, data.line2, 8.5, false, '555a6c');
+  y -= 70;
+  rule(y);
+  y -= 22;
+  for (const sec of data.sections) {
+    text(M, y, sec.title.toUpperCase(), 7.5, true, '1d20b8');
+    y -= 15;
+    for (const [label, value, tone] of sec.rows) {
+      const lines = wrapText(value, 9, W - 2 * M - LABEL, !!tone);
+      text(M, y, label, 9, false, '555a6c');
+      lines.forEach((ln, i) => text(M + LABEL, y - i * 12, ln, 9, !!tone, TONE_INK[tone] || '10112a'));
+      y -= lines.length * 12 + 3;
+    }
+    y -= 10;
+  }
+  rule(48);
+  text(M, 34, data.footer, 7.5, false, '555a6c');
+  const content = ascii(ops.join('\n'));
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> /XObject << /Im1 6 0 R >> >> /Contents 7 0 R >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    [`<< /Type /XObject /Subtype /Image /Width ${jpg.size} /Height ${jpg.size} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.bytes.length} >>\nstream\n`, jpg.bytes, '\nendstream'],
+    [`<< /Length ${content.length} >>\nstream\n`, content, '\nendstream'],
+    `<< /Title ${pdfLit(`${data.app} launch summary`)} /Producer (Como App Builder mockup) >>`,
+  ];
+  const chunks = [], offsets = [];
+  let pos = 0;
+  const push = part => { const b = typeof part === 'string' ? ascii(part) : part; chunks.push(b); pos += b.length; };
+  push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  objects.forEach((o, i) => {
+    offsets.push(pos);
+    push(`${i + 1} 0 obj\n`);
+    (Array.isArray(o) ? o : [o]).forEach(push);
+    push('\nendobj\n');
+  });
+  const xref = pos;
+  push(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`);
+  push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 8 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+
+/* The one-page summary: what the merchant completed, for Ops and as the merchant's own copy */
+const clip = (s, n) => (s.length > n ? `${s.slice(0, n).replace(/\s+\S*$/, '')}…` : s);
+const piecesText = store => storeParts(store).map(p => `${PART[p].piece}: ${isDone(p) ? 'done' : 'not yet'}`).join(' · ');
+function summaryData() {
+  const f = state.fields, r = state.receipt, k = state.key, ops = state.mode === 'ops';
+  return {
+    app: appName(),
+    line1: `${appName()} · ${r ? `Request ${r.id}` : 'Not sent yet'} · LocID ${LOC_ID}`,
+    line2: `${r ? `Sent ${when(r.at)}` : 'Still in App Builder'} · Launch contact ${f.contact}`,
+    sections: [
+      { title: 'Stores', rows: ['apple', 'google'].map(s => { const st = storeState(s, ops); return [STORES[s], `${st.label}. ${piecesText(s)}`, st.tone]; }) },
+      { title: 'Store page', rows: [['App name', f.name], ['Name on the phone', f.iconName], ['One-line description', f.short], ['Description', clip(f.description.trim().replace(/\n{2,}/g, '\n'), 300)], ['Search words', f.keywords], ['Website', f.website], ['Support email', f.support.trim() || 'Not added yet'], ['Privacy policy', f.privacy === 'como' ? `Como standard: ${COMO_PRIVACY_URL}` : f.privacyUrl]] },
+      { title: 'Apple access', rows: [['Key ID', k?.keyId || 'Not uploaded yet'], ['Issuer ID', k?.issuer || 'Not uploaded yet'], ['Key file', k ? `${k.file}. Sensitive: kept in SmallTool, not in the ZIP or email.` : 'Not uploaded yet'], ['Team ID and company', 'Como reads them at developer.apple.com/account after accepting the invite.']] },
+      { title: 'Google access', rows: [['Project ID', f.projectId || 'Not added yet'], ['Como admin user', COMO_EMAIL], ['Google password', 'Not collected. Como was invited instead.']] },
+      { title: 'Pictures', rows: [['App icon', `${state.icon ? 'The merchant’s own picture, fitted in App Builder' : 'From the app design'}. 1024 × 1024 PNG with no see-through parts.`], ['Made by Como', 'Store screenshots, Google Play banner, notification icon and start screens. All in the ZIP.']] },
+    ],
+    footer: `Private: for Como’s submission team. Made ${when(new Date().toISOString())} by App Builder (mockup).`,
+  };
+}
+function summarySheet() {
+  const data = summaryData();
+  return h('article', { class: 'sheet', 'aria-label': 'Launch summary, one page' },
+    h('header', { class: 'sheet-head' }, appIcon('app-icon sheet-icon'), h('div', null, h('h3', null, 'App launch summary'), h('p', null, data.line1), h('small', null, data.line2))),
+    ...data.sections.map(sec => h('section', null, h('h4', null, sec.title),
+      h('dl', null, sec.rows.map(([k, v, tone]) => [h('dt', null, k), h('dd', { class: tone ? `tone-${tone}` : null }, v)])))),
+    h('footer', null, data.footer));
+}
+
+/* Store pictures Como makes from the app design */
+const BRAND = { dark: '#292232', cream: '#f1dca4', wine: '#6d1f2a' };
+const SHOTS = { 1: ['./media/demo-home.jpg', 'Earn points on every visit'], 2: ['./media/demo-rewards.jpg', 'Unlock rewards made for regulars'] };
+const madeCache = new Map();
+let bundleCache = null;
+const monogram = () => (state.fields.iconName.trim() || state.fields.name.trim() || 'V').charAt(0).toUpperCase();
+const loadImage = src => new Promise((resolve, reject) => {
+  const img = new Image();
+  img.onload = () => resolve(img);
+  img.onerror = () => reject(new Error(`Could not load ${src}`));
+  img.src = src;
+});
+async function iconImage() {
+  if (state.icon) {
+    if (!iconFull) { try { iconFull = await fileStore.get('icon'); } catch { iconFull = null; } }
+    return iconFull ? createImageBitmap(iconFull) : loadImage(state.icon.thumb);
+  }
+  const { c, ctx } = makeCanvas(1024);
+  ctx.fillStyle = BRAND.dark;
+  ctx.fillRect(0, 0, 1024, 1024);
+  ctx.fillStyle = BRAND.cream;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 580px Georgia, "Times New Roman", serif';
+  ctx.fillText(monogram(), 512, 548);
+  return c;
+}
+async function brandFonts() {
+  try { await Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 40px Inter`))); } catch { /* falls back to a system font */ }
+}
+function roundedDraw(ctx, img, x, y, w, hh, r) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, hh, r);
+  ctx.clip();
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, x, y, w, hh);
+  ctx.restore();
+}
+function canvasLines(ctx, text, maxW, maxLines) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (!line || ctx.measureText(next).width <= maxW) line = next;
+    else { lines.push(line); line = word; }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    lines.length = maxLines;
+    lines[maxLines - 1] = `${lines[maxLines - 1].replace(/\s+\S*$/, '')}…`;
+  }
+  return lines;
+}
+async function makeAsset(kind, scale = 1) {
+  await brandFonts();
+  const art = await iconImage(), name = appName();
+  if (kind === 'banner') {
+    const W = Math.round(1024 * scale), H = Math.round(500 * scale), u = W / 1024, { c, ctx } = makeCanvas(W, H);
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, BRAND.dark);
+    g.addColorStop(1, BRAND.wine);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    roundedDraw(ctx, art, 96 * u, 130 * u, 240 * u, 240 * u, 54 * u);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${58 * u}px Inter, sans-serif`;
+    ctx.fillText(canvasLines(ctx, name, 540 * u, 1)[0] ?? '', 392 * u, 222 * u);
+    ctx.fillStyle = BRAND.cream;
+    ctx.font = `400 ${30 * u}px Inter, sans-serif`;
+    canvasLines(ctx, state.fields.short.trim() || 'Rewards on every visit', 540 * u, 3).forEach((ln, i) => ctx.fillText(ln, 392 * u, (282 + i * 42) * u));
+    return c;
+  }
+  if (kind === 'notification') {
+    const S = Math.round(96 * scale), { c, ctx } = makeCanvas(S);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${S * 0.72}px Inter, sans-serif`;
+    ctx.fillText(monogram(), S / 2, S * 0.54);
+    return c;
+  }
+  if (kind.startsWith('start')) {
+    const [bw, bh] = kind === 'start-iphone' ? [1200, 2130] : [886, 1920];
+    const W = Math.round(bw * scale), H = Math.round(bh * scale), S = W * 0.3, { c, ctx } = makeCanvas(W, H);
+    ctx.fillStyle = BRAND.dark;
+    ctx.fillRect(0, 0, W, H);
+    roundedDraw(ctx, art, (W - S) / 2, H * 0.42 - S / 2, S, S, S * 0.2237);
+    ctx.fillStyle = BRAND.cream;
+    ctx.textAlign = 'center';
+    ctx.font = `600 ${W * 0.056}px Inter, sans-serif`;
+    ctx.fillText(canvasLines(ctx, name, W * 0.8, 1)[0] ?? '', W / 2, H * 0.42 + S / 2 + W * 0.11);
+    return c;
+  }
+  const [, size, n] = kind.split('-'), [src, caption] = SHOTS[n];
+  const W = Math.round(1242 * scale), H = Math.round((size === '65' ? 2688 : 2208) * scale), { c, ctx } = makeCanvas(W, H);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, BRAND.dark);
+  g.addColorStop(1, BRAND.wine);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = `700 ${W * 0.072}px Inter, sans-serif`;
+  canvasLines(ctx, caption, W * 0.8, 2).forEach((ln, i) => ctx.fillText(ln, W / 2, H * 0.1 + i * W * 0.088));
+  const shot = await loadImage(src), ph = H * 0.68, pw = (ph * shot.naturalWidth) / shot.naturalHeight, px = (W - pw) / 2, py = H - ph - H * 0.05, r = W * 0.05;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, .35)';
+  ctx.shadowBlur = W * 0.04;
+  ctx.shadowOffsetY = W * 0.015;
+  ctx.beginPath();
+  ctx.roundRect(px, py, pw, ph, r);
+  ctx.fillStyle = '#000000';
+  ctx.fill();
+  ctx.restore();
+  roundedDraw(ctx, shot, px, py, pw, ph, r);
+  return c;
+}
+async function madePreviews() {
+  const key = JSON.stringify([state.icon?.thumb.slice(-32) ?? '', state.fields.name, state.fields.short, state.fields.iconName]);
+  if (madeCache.has(key)) return madeCache.get(key);
+  const out = [];
+  for (const [label, kind, scale, cls] of [['Store screenshots', 'shot-65-1', 0.16, 'shot'], ['Google Play banner', 'banner', 0.3, 'banner'], ['Notification icon', 'notification', 0.5, 'notify'], ['Start screen', 'start-iphone', 0.14, 'start']]) {
+    out.push([label, (await makeAsset(kind, scale)).toDataURL('image/png'), cls]);
+  }
+  madeCache.clear();
+  madeCache.set(key, out);
+  return out;
+}
+
+/* The ZIP Ops gets with the handoff email */
+const MADE_FILES = [
+  ['banner', 'google-play-banner-1024x500.png', 'Google Play banner', 'image/png'],
+  ['notification', 'notification-icon-96.png', 'Notification icon, Android', 'image/png'],
+  ['start-iphone', 'start-screen-iphone-1200x2130.png', 'Start screen, iPhone', 'image/png'],
+  ['start-android', 'start-screen-android-886x1920.png', 'Start screen, Android', 'image/png'],
+  ['shot-65-1', 'screenshots/phone-6.5in-1.jpg', 'Screenshot 1, both stores', 'image/jpeg'],
+  ['shot-65-2', 'screenshots/phone-6.5in-2.jpg', 'Screenshot 2, both stores', 'image/jpeg'],
+  ['shot-55-1', 'screenshots/iphone-5.5in-1.jpg', 'Screenshot 1, older iPhones', 'image/jpeg'],
+  ['shot-55-2', 'screenshots/iphone-5.5in-2.jpg', 'Screenshot 2, older iPhones', 'image/jpeg'],
+];
+const slug = () => appName().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app';
+function thumbOf(c, height = 72) {
+  const w = Math.max(1, Math.round((c.width / c.height) * height)), t = makeCanvas(w, height);
+  t.ctx.imageSmoothingQuality = 'high';
+  t.ctx.drawImage(c, 0, 0, w, height);
+  return t.c.toDataURL('image/png');
+}
+function readmeText() {
+  const r = state.receipt;
+  return [
+    `${appName()}: launch bundle`,
+    `${r ? `Request ${r.id}` : 'Not sent yet'} · LocID ${LOC_ID} · Made ${when(new Date().toISOString())} by App Builder (mockup)`,
+    '',
+    'launch-summary.pdf   Everything the merchant completed, on one page',
+    'store-page.txt       App name, descriptions, search words, website, support email, privacy policy',
+    'app-icon-1024.png    The store icon: 1024 x 1024 PNG with no see-through parts',
+    'como-made/           Google Play banner, notification icon, start screens and store screenshots',
+    '',
+    'Not in this ZIP',
+    '- The Apple key file (.p8). It is sensitive, so it stays in SmallTool. Download it there only when you fill Hub 1.',
+    '- Passwords. App Builder never asks for them. Apple and Google access work through invites.',
+    '',
+  ].join('\n');
+}
+function listingText() {
+  const f = state.fields;
+  return [
+    `App name: ${f.name}`, `Name on the phone: ${f.iconName}`, `One-line description: ${f.short}`, '',
+    'Description:', f.description.trim(), '',
+    `Search words (App Store): ${f.keywords}`, `Website (support URL): ${f.website}`, `Support email: ${f.support.trim() || 'not added'}`,
+    `Privacy policy: ${f.privacy === 'como' ? COMO_PRIVACY_URL : f.privacyUrl}`, `Launch contact (not public): ${f.contact}`, '',
+  ].join('\n');
+}
+function keyNoteText() {
+  const k = state.key;
+  return [
+    'SENSITIVE: Apple API key', '',
+    `The key file ${k.file} is not in this ZIP.`,
+    'It stays in SmallTool. Download it from the App Submission page only when you fill Hub 1, and never email it.', '',
+    `Key ID: ${k.keyId}`, `Issuer ID: ${k.issuer}`, '',
+  ].join('\n');
+}
+async function bundleFiles() {
+  const key = JSON.stringify([state.fields, state.icon?.thumb.slice(-32) ?? '', state.key, state.receipt?.id ?? '', storeState('apple', true).label, storeState('google', true).label]);
+  if (bundleCache?.key === key) return bundleCache.files;
+  const enc = new TextEncoder(), dir = `${slug()}-launch/`, files = [];
+  const add = (name, bytes, label, thumb = null, sensitive = false) => files.push({ name: dir + name, bytes, label, thumb, sensitive });
+  add('README.txt', enc.encode(readmeText()), 'What is inside, and what is not');
+  add('launch-summary.pdf', await bytesOf(await summaryPdf()), 'Launch summary, 1 page');
+  add('store-page.txt', enc.encode(listingText()), 'Store page text');
+  const art = makeCanvas(1024);
+  art.ctx.drawImage(await iconImage(), 0, 0, 1024, 1024);
+  add('app-icon-1024.png', await bytesOf(state.icon && iconFull ? iconFull : await opaquePng(art.c)), 'App icon, no see-through parts', thumbOf(art.c));
+  for (const [kind, name, label, type] of MADE_FILES) {
+    const c = await makeAsset(kind);
+    add(`como-made/${name}`, await bytesOf(await toBlob(c, type, 0.9)), label, thumbOf(c));
+  }
+  if (state.key) add('SENSITIVE-apple-key-not-included.txt', enc.encode(keyNoteText()), 'Note only. The .p8 key file stays in SmallTool.', null, true);
+  bundleCache = { key, files };
+  return files;
+}
+
+/* Operations: SmallTool → App Submission */
+const ANSWER_WORD = { have: 'has one', new: 'new account', unsure: 'not sure' };
+const REPORT_DONE = { 'apple-account': 'approved', 'google-account': 'verified', 'apple-invite': 'invite sent', 'apple-key': 'uploaded', 'google-invite': 'invite sent', cloud: 'Owner added', firebase: 'Owner added' };
+const LINK_OK = {
+  apple: v => /^https:\/\/apps\.apple\.com\/\S+$/.test(v.trim()),
+  google: v => /^https:\/\/play\.google\.com\/store\/apps\/details\?id=[\w.]+\S*$/.test(v.trim()),
+};
+const TEMPLATES = [['received', 'We got your app'], ['invite', 'New invite needed'], ['action', 'Action needed'], ['verified', 'Access checked, building now'], ['review', 'Submitted for review'], ['live', 'App is live']];
+function opsReport(id) {
+  const o = state.outcomes[id];
+  if (o === 'done') return REPORT_DONE[id];
+  if (openTicket(id)) return 'help requested';
+  if (o === 'waiting') return id.endsWith('-account') ? 'store is checking' : 'waiting for approval';
+  if (o === 'delegated') return 'with a colleague';
+  return 'not yet';
+}
+function opsTip(store, key) {
+  if (key === 'ready') return store === 'apple'
+    ? 'Accept the invite in App Store Connect (it expires after 3 days), then check the key.'
+    : 'Accept the Play Console invite, then check that Como is an Owner in Google Cloud and Firebase.';
+  return {
+    waiting: 'The store is still checking the business. Nothing to do yet.',
+    left: 'The merchant is still working on this store.',
+    action: 'Waiting for the merchant. Their App Builder shows what to fix.',
+    verified: 'Access works. Fill Hub 1, build, test, then submit for review.',
+    review: 'Submitted. Watch for the store’s decision.',
+    live: 'Live. The merchant sees the store link in App Builder.',
+  }[key];
+}
+function intakeCard() {
+  const r = state.receipt;
+  const title = h('h2', { class: 'block-title', id: 'intake-title' }, 'Intake bundle');
+  if (!r) return h('section', { class: 'intake is-empty', 'aria-labelledby': 'intake-title' }, title,
+    h('p', { class: 'fine' }, 'Arrives when the merchant presses Send to Como: the handoff email, a one-page summary and a ZIP of pictures.'));
+  const row = (ic, name, sub, ...btns) => h('li', { class: 'in-row' }, h('span', { class: 'in-ic', 'aria-hidden': 'true' }, icon(ic)),
+    h('div', { class: 'in-main' }, h('strong', null, name), h('small', null, sub)), h('div', { class: 'in-btns' }, ...btns));
+  return h('section', { class: 'intake', 'aria-labelledby': 'intake-title' }, title,
+    h('ul', { class: 'in-list' },
+      row('mail', 'Handoff email', `To ${r.email.to} · ${when(r.at)}`, h('button', { type: 'button', class: 'btn sm', onclick: e => openHandoff(e.currentTarget) }, 'View')),
+      row('list', 'Launch summary', 'One page · PDF',
+        h('button', { type: 'button', class: 'btn sm', onclick: e => openSummary(e.currentTarget, true) }, 'View'),
+        h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Download the launch summary as a PDF', onclick: e => downloadPdf(e.currentTarget) }, icon('download', 'sm'), 'PDF')),
+      row('image', 'Pictures and text', 'Icon, store pictures and store page text · ZIP',
+        h('button', { type: 'button', class: 'btn sm', onclick: e => openBundle(e.currentTarget) }, 'View'),
+        h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Download the pictures and text as a ZIP', onclick: e => downloadZip(e.currentTarget) }, icon('download', 'sm'), 'ZIP'))));
+}
+function kindFor(store) {
+  const o = state.ops[store];
+  if (o.status === 'action') return o.reason === 'invite' ? 'invite' : 'action';
+  return o.status || 'received';
+}
+function opsStoreCard(store) {
+  const st = storeState(store), o = state.ops[store], r = reasonOf(store);
+  const card = h('section', { class: 'store-row ops-store', id: `ops-${store}`, 'aria-label': STORES[store] },
+    h('header', null, storeMark(store), h('h3', null, STORES[store]), h('span', { class: `chip tone-${st.tone}` }, st.label)),
+    h('ul', { class: 'op-steps' }, storeParts(store).map(id => h('li', null, dot(statusOf(id), '', true), h('span', null, titleOf(id)), h('small', null, opsReport(id))))),
+    o.status === 'action' ? h('p', { class: 'ops-why' }, h('b', null, `${r?.label ?? 'Action needed'}. `), o.note || r?.merchant || '') : null,
+    o.status === 'live' ? h('p', { class: 'ops-why' }, h('b', null, 'Store link: '), h('a', { href: o.link, target: '_blank', rel: 'noopener noreferrer' }, o.link)) : null,
+    o.fixed && !o.status ? h('p', { class: 'ops-fixed' }, icon('check', 'sm'), h('span', null, `The merchant fixed it · ${when(o.fixed)}`)) : null,
+    h('p', { class: 'fine' }, state.receipt ? opsTip(store, st.key) : 'The merchant is still working on it. You can update the status once they send.'));
+  if (!state.receipt) return card;
+  card.append(opsEdit?.store === store ? statusForm(store) : h('div', { class: 'actions' },
+    h('button', { type: 'button', class: 'btn', onclick: () => openStatusForm(store) }, 'Update status'),
+    h('button', { type: 'button', class: 'link-btn', onclick: () => startMail(kindFor(store), store) }, icon('mail', 'sm'), 'Email the merchant')));
+  return card;
+}
+function openStatusForm(store) {
+  const o = state.ops[store];
+  opsEdit = { store, status: o.status, reason: o.reason || REASONS[store][0].id, note: o.note, link: o.link };
+  drawPanel({ keepScroll: true });
+  byId(`ops-${store}`)?.querySelector('.status-form input:checked, .status-form input')?.focus();
+}
+function statusForm(store) {
+  const d = opsEdit, fs = h('fieldset', { class: 'status-form' }, h('legend', null, `New status for ${STORES[store]}`));
+  OPS_STATUS.forEach(v => fs.append(h('label', { class: 'opt' },
+    h('input', { type: 'radio', name: `st-${store}`, id: `st-${store}-${v}`, value: v, checked: d.status === v, onchange: () => {
+      d.status = v;
+      drawPanel({ keepScroll: true });
+      byId(`st-${store}-${v}`)?.focus();
+    } }),
+    h('span', null, h('strong', null, STATUS_WORD[v])))));
+  if (d.status === 'action') {
+    const sel = h('select', { id: `st-reason-${store}`, 'aria-describedby': `st-reason-${store}-hint`, onchange: () => { d.reason = sel.value; } },
+      REASONS[store].map(r => h('option', { value: r.id, selected: d.reason === r.id }, r.label)));
+    const note = h('textarea', { id: `st-note-${store}`, rows: 3, placeholder: 'The merchant sees this word for word.', 'aria-describedby': `st-note-${store}-hint`, oninput: () => { d.note = note.value; clearError(note.id); } });
+    note.value = d.note;
+    fs.append(fieldRow(sel.id, 'What does the merchant need to do?', sel, 'App Builder shows them a plain explanation and a button to fix it.'),
+      fieldRow(note.id, 'Note to the merchant', note, 'Optional. Needed for Something else.'));
+  }
+  if (d.status === 'live') {
+    const link = h('input', { id: `st-link-${store}`, type: 'url', placeholder: store === 'apple' ? 'https://apps.apple.com/app/id…' : 'https://play.google.com/store/apps/details?id=…', value: d.link, 'aria-describedby': `st-link-${store}-hint`, oninput: () => { d.link = link.value; clearError(link.id); } });
+    fs.append(fieldRow(link.id, 'Store link', link, 'The merchant gets an Open button and can copy it.'));
+  }
+  fs.append(h('div', { class: 'actions' },
+    h('button', { type: 'button', class: 'btn primary', onclick: () => saveStatus(store) }, 'Save status'),
+    h('button', { type: 'button', class: 'btn', onclick: () => {
+      opsEdit = null;
+      drawPanel({ keepScroll: true });
+      byId(`ops-${store}`)?.querySelector('.actions .btn')?.focus();
+    } }, 'Cancel')));
+  return fs;
+}
+function saveStatus(store) {
+  const d = opsEdit;
+  byId(`ops-${store}`)?.querySelectorAll('.field-err').forEach(e => e.remove());
+  if (!d.status) { showAlert('Choose a status first.'); byId(`st-${store}-verified`)?.focus(); return; }
+  if (d.status === 'action' && d.reason === 'other' && !d.note.trim()) {
+    const el = byId(`st-note-${store}`);
+    markError(el, 'Write what the merchant needs to do.');
+    el.focus();
+    return;
+  }
+  if (d.status === 'live' && !LINK_OK[store](d.link)) {
+    const el = byId(`st-link-${store}`);
+    markError(el, store === 'apple' ? 'Paste the App Store link. It starts with https://apps.apple.com/' : 'Paste the Google Play link. It starts with https://play.google.com/store/apps/details?id=');
+    el.focus();
+    return;
+  }
+  const r = reasonOf(store, d.reason);
+  commit(n => {
+    n.ops[store] = { status: d.status, reason: d.status === 'action' ? d.reason : '', note: d.status === 'action' ? d.note.trim() : '', link: d.status === 'live' ? d.link.trim() : '', at: new Date().toISOString(), fixed: null };
+    if (d.status === 'action' && r?.go) {
+      n.outcomes[r.go] = null;
+      n.moment[r.go] = 0;
+      if (r.go === 'apple-key') n.key = null;
+    }
+    log(n, `${STORES[store]}: ${STATUS_WORD[d.status]}${d.status === 'action' ? ` (${r.label.toLowerCase()})` : ''}`);
+  });
+  opsEdit = null;
+  bundleCache = null;
+  startMail(kindFor(store), store, false);
+  clearAlert();
+  render({ keepScroll: true });
+  byId('composer')?.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
+  byId('composer-title')?.focus({ preventScroll: true });
+  announce(`${STORES[store]} saved. The merchant sees it now in App Builder. An email is ready for you to check.`);
+}
+function templateText(kind, store) {
+  const name = appName(), S = STORES[store], o = state.ops[store], id = state.receipt?.id ?? '';
+  const r = o.status === 'action' ? reasonOf(store) : null, where = store === 'apple' ? 'the App Store' : 'Google Play';
+  const blocker = r?.merchant ? [r.merchant, o.note].filter(Boolean).join('\n\n') : o.note || 'We need one more thing from you before we can continue.';
+  const hi = `Hi ${name} team,`, bye = 'Thanks,\nThe Como submission team', open = `Open App Builder: ${APP_BUILDER_URL}`;
+  const fix = r?.go
+    ? `In App Builder, open “${titleOf(r.go)}” and follow the steps again. It takes about 5 minutes.`
+    : 'When it’s done, press “I did it” on your Submission status page in App Builder, or reply to this email.';
+  const t = {
+    received: [`We got ${name}’s app (${id})`, `Thank you. We have your app details and we’re checking your store access now.\n\nNext, we build and test your app, then send it to Apple and Google. We’ll email you at each step.`],
+    invite: [`Please send Como a new ${S} invite`, `${blocker}\n\n${fix}\n\n${open}`],
+    action: [`Action needed: ${name} on ${S}`, `We need one thing from you before we can continue with ${S}:\n\n${blocker}\n\n${fix}\n\n${open}`],
+    verified: [`Como can open your ${S} account`, `Good news: your invite works. We’re building and testing ${name} now. There’s nothing to do for ${S} right now.`],
+    review: [`${name} was sent to ${S} for review`, `We sent ${name} to ${S}. They review every new app, which usually takes a few days. We’ll email you as soon as it’s approved.`],
+    live: [`${name} is live on ${where}`, `${name} is live on ${where}. Members can download it now:\n${o.link || '[paste the store link]'}\n\nShare the link on your website, on social media and in your restaurant.`],
+  }[kind];
+  return { to: state.fields.contact, subject: t[0], body: `${hi}\n\n${t[1]}\n\n${bye}` };
+}
+function startMail(kind, store, show = true) {
+  mailDraft = { kind, store, ...templateText(kind, store), sentAt: null };
+  if (!show) return;
+  drawPanel({ keepScroll: true });
+  byId('composer')?.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
+  byId('composer-title')?.focus({ preventScroll: true });
+}
+function composer() {
+  const d = mailDraft;
+  const pick = h('select', { id: 'mail-kind', 'aria-label': 'Email template', onchange: () => startMail(pick.value, d?.store || 'apple') },
+    h('option', { value: '', disabled: true, selected: !d }, 'Choose a template'),
+    TEMPLATES.map(([k, label]) => h('option', { value: k, selected: d?.kind === k }, label)));
+  const storePick = h('select', { id: 'mail-store', 'aria-label': 'Which store', onchange: () => startMail(d.kind, storePick.value) },
+    ['apple', 'google'].map(s => h('option', { value: s, selected: d?.store === s }, STORES[s])));
+  const sec = h('section', { class: 'composer', id: 'composer', 'aria-labelledby': 'composer-title' },
+    h('div', { class: 'block-row' }, h('h2', { class: 'block-title', id: 'composer-title', tabindex: '-1' }, 'Email the merchant'), h('span', { class: 'fine' }, 'You check it and send it yourself')),
+    h('div', { class: 'mail-pick' }, pick, d && d.kind !== 'received' ? storePick : null));
+  if (!d) {
+    sec.append(h('p', { class: 'fine' }, 'Save a store status and the matching email opens here, with the name, launch contact and blocker filled in.'));
+    return sec;
+  }
+  const mailto = h('a', { class: 'btn', id: 'mail-open' }, icon('mail', 'sm'), 'Open in your email app');
+  const sync = () => { mailto.href = `mailto:${d.to.trim()}?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`; };
+  const to = h('input', { id: 'mail-to', type: 'email', value: d.to, oninput: () => { d.to = to.value; sync(); } });
+  const subject = h('input', { id: 'mail-subject', type: 'text', value: d.subject, oninput: () => { d.subject = subject.value; sync(); } });
+  const body = h('textarea', { id: 'mail-body', rows: 10, oninput: () => { d.body = body.value; sync(); } });
+  body.value = d.body;
+  sync();
+  const copy = (label, getText) => h('button', { type: 'button', class: 'link-btn', 'aria-label': `Copy the ${label.toLowerCase()}`, onclick: e => copyText(getText(), e.currentTarget) }, icon('copy', 'sm'), 'Copy');
+  sec.append(
+    h('div', { class: 'field' }, h('span', null, h('label', { for: 'mail-to' }, 'To')), to),
+    h('div', { class: 'field' }, h('span', null, h('label', { for: 'mail-subject' }, 'Subject'), copy('Subject', () => d.subject)), subject),
+    h('div', { class: 'field' }, h('span', null, h('label', { for: 'mail-body' }, 'Message'), copy('Message', () => d.body)), body),
+    h('div', { class: 'actions' }, mailto,
+      h('button', { type: 'button', class: 'btn', id: 'mail-sent', disabled: !!d.sentAt, onclick: markSent }, icon('check', 'sm'), d.sentAt ? `Marked as sent · ${when(d.sentAt)}` : 'Mark as sent')));
+  return sec;
+}
+function markSent() {
+  const d = mailDraft;
+  d.sentAt = new Date().toISOString();
+  commit(n => log(n, `Email sent by hand: “${d.subject}” to ${d.to}`));
+  drawPanel({ keepScroll: true });
+  byId('composer-title')?.focus({ preventScroll: true });
+  announce('Logged in Activity.');
+}
+function ticketCard(t, ops) {
+  const tone = { open: 'tone-wait', answered: '', solved: 'tone-ok' }[t.status];
+  const word = (ops ? { open: 'Needs a reply', answered: 'Replied', solved: 'Solved' } : { open: 'With Como', answered: 'Como replied', solved: 'Solved' })[t.status];
+  const card = h('article', { class: 'ticket' }, h('div', { class: 'ticket-top' }, h('strong', null, `${t.id} · ${titleOf(t.step)}`), h('span', { class: `chip ${tone}` }, word)),
+    h('p', null, h('b', null, issueLabel(t.issue)), t.message ? `: ${t.message}` : ''),
+    h('small', null, [when(t.at), `Reply to ${t.contact}`, t.screen ? `On screen ${t.screen}` : null, t.file ? `Screenshot: ${t.file}` : null].filter(Boolean).join(' · ')),
+    t.reply ? h('p', { class: 'reply' }, h('b', null, 'Como: '), t.reply.text) : null);
+  if (ops && t.status !== 'solved') {
+    const id = `reply-${t.id}`, area = h('textarea', { id, rows: 2, placeholder: 'Write a short, friendly answer', 'aria-describedby': `${id}-hint`, oninput: () => area.removeAttribute('aria-invalid') });
+    const fix = (TASKS[t.step]?.fixes || PAGES[t.step]?.fixes || [])[0];
+    card.append(h('div', { class: 'field' }, h('span', null, h('label', { for: id }, t.status === 'answered' ? 'Reply again' : 'Reply to the merchant'),
+      fix ? h('button', { type: 'button', class: 'link-btn', onclick: () => { area.value = `Thanks for asking. ${fix} If it still doesn’t work, reply here and we’ll look again.`; area.focus(); } }, 'Suggest a reply') : null), area,
+      h('small', { id: `${id}-hint` }, 'They see it on that step in App Builder.')),
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn primary', onclick: () => replyTicket(t.id, area) }, icon('send', 'sm'), 'Send reply'), h('button', { type: 'button', class: 'btn', onclick: () => solveTicket(t.id) }, 'Mark solved')));
+  }
+  return card;
+}
+function replyTicket(ticketId, area) {
+  const text = area.value.trim();
+  if (!text) { area.setAttribute('aria-invalid', 'true'); area.focus(); showAlert('Write a reply first.'); return; }
+  commit(n => {
+    const t = n.tickets.find(x => x.id === ticketId);
+    t.status = 'answered';
+    t.reply = { text, at: new Date().toISOString() };
+    log(n, `Replied to ${t.id} in App Builder`);
+  });
+  clearAlert();
+  render({ keepScroll: true });
+  announce('Reply sent. The merchant sees it on that step in App Builder.');
+}
+function solveTicket(ticketId) {
+  commit(n => { n.tickets.find(x => x.id === ticketId).status = 'solved'; log(n, `Marked ${ticketId} solved`); });
+  render({ keepScroll: true });
+  announce('Marked solved.');
+}
+const SOURCE = { m: ['Merchant', 'src-m'], d: ['App design', 'src-d'], c: ['Como', 'src-c'], x: ['Not collected', 'src-x'] };
+function hub1Rows() {
+  const f = state.fields, k = state.key, wait = 'Waiting for the merchant';
+  return [
+    ['General', [
+      ['Full App Name', f.name, 'm'],
+      ['Display App Name', f.iconName, 'm'],
+      ['Firebase Project Id', f.projectId, 'm', wait],
+      ['Display Font Name', 'From the app design', 'd'],
+      ['Deep link and dynamic link domains', 'Como defaults', 'c'],
+    ]],
+    ['iOS', [
+      ['Apple Account Company Name', '', 'c', 'Read it at developer.apple.com/account once you accept the invite'],
+      ['Apple Account Team ID', '', 'c', 'Same page, under Membership details'],
+      ['Apple Account Api Key Id', k?.keyId ?? '', 'm', wait],
+      ['Apple Account Api Issuer Id', k?.issuer ?? '', 'm', wait],
+      ['Secret Api Key (P8 file)', k ? `${k.file}, kept in SmallTool` : '', 'm', wait, true],
+      ['iOS Version and Build', '1.0.0 (1)', 'c'],
+      ['iPad supported', 'No', 'c'],
+      ['Ask For Tracking Permission', 'Match the App Privacy answers', 'c'],
+    ]],
+    ['Android', [
+      ['Google Account User Name and Password', 'Not needed. Como was invited, so no password', 'x'],
+      ['Google Como admin user', COMO_EMAIL, 'c'],
+      ['Google maps key', '', 'c', 'Create it in the merchant’s project: APIs & Services, Credentials'],
+      ['Android Version Name and Version', '1.0.0 (1)', 'c'],
+    ]],
+    ['Images submission setup', [
+      ['App icon', 'app-icon-1024.png in the ZIP', 'm'],
+      ['Push notification icon, splash, banner', 'In the ZIP, como-made folder', 'c'],
+    ]],
+  ];
+}
+function hub1Block() {
+  const groups = hub1Rows(), all = groups.flatMap(([, rows]) => rows), mine = all.filter(([, , src]) => src === 'm');
+  return h('details', { class: 'more hub1' }, h('summary', null, icon('chevron', 'sm'), `Copy into Hub 1 · ${mine.filter(([, v]) => v).length} of ${mine.length} merchant fields ready`),
+    ...groups.map(([group, rows]) => h('section', { class: 'h1-group' }, h('h3', null, group),
+      h('ul', { class: 'h1-list' }, rows.map(([label, value, src, hint, sensitive]) => h('li', { class: 'h1-row' },
+        h('div', { class: 'h1-main' }, h('span', { class: 'h1-k' }, label),
+          value ? h('span', { class: 'h1-v' }, sensitive ? icon('lock', 'sm') : null, value) : h('span', { class: 'h1-v is-empty' }, hint)),
+        h('span', { class: `src ${SOURCE[src][1]}` }, SOURCE[src][0]),
+        value && !sensitive && ['m', 'c'].includes(src)
+          ? h('button', { type: 'button', class: 'icon-btn h1-copy', 'aria-label': `Copy ${label}`, onclick: e => copyText(value, e.currentTarget) }, icon('copy', 'sm'))
+          : h('span', { class: 'h1-copy', 'aria-hidden': 'true' })))))));
+}
+function activityBlock() {
+  const a = state.activity;
+  return h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), `Activity (${a.length})`),
+    a.length ? h('ol', { class: 'activity' }, a.slice(0, 12).map(x => h('li', null, h('span', null, x.text), h('small', null, when(x.at))))) : h('p', { class: 'fine' }, 'Nothing yet.'));
+}
+function whereText() {
+  const id = state.step, n = isTask(id) && showGuide(id) ? GUIDES[id].length : 0;
+  return `${titleOf(id)}${n ? `, screen ${Math.min(momentOf(id) + 1, n)} of ${n}` : ''}`;
+}
+// What the merchant sees right now, read only. Ops sees a status land the moment it is saved.
+function mirrorView() {
+  const p = progress(), body = h('div', { class: 'mirror-body', inert: true });
+  if (state.receipt) body.append(h('p', { class: 'mirror-t' }, 'Submission status'), storeStatusRow('apple'), storeStatusRow('google'));
+  else body.append(h('p', { class: 'mirror-t' }, `Working on: ${whereText()}`),
+    h('ol', { class: 'mirror-steps' }, STEPS.map((s, i) => h('li', null, dot(stepStatus(s), String(i + 1), true), h('span', null, s.parts.length === 1 ? titleOf(s.parts[0]) : s.title)))),
+    h('p', { class: 'fine' }, `${p.done} of ${p.total} steps done`));
+  return h('div', { class: 'mirror' }, h('p', { class: 'mirror-k' }, icon('user', 'sm'), h('span', null, `What ${appName()} sees in App Builder`)), body,
+    h('p', { class: 'fine' }, state.receipt ? 'Changes the moment you save a status.' : 'Read only. It updates while they work.'));
+}
+function paneOps() {
+  const r = state.receipt, p = progress();
+  return [
+    paneHead(appName(), r ? `Request ${r.id} · sent ${when(r.at)}` : 'Not sent yet. You see their progress live.', `LocID ${LOC_ID} · Launch contact ${state.fields.contact} · ${p.done} of ${p.total} steps done`),
+    intakeCard(),
+    opsStoreCard('apple'), opsStoreCard('google'),
+    composer(),
+    h('section', { class: 'block' }, h('h2', { class: 'block-title' }, `Help requests (${state.tickets.filter(t => t.status !== 'solved').length} open)`),
+      state.tickets.length ? state.tickets.map(t => ticketCard(t, true)) : h('p', { class: 'fine' }, 'None yet. They show here as soon as the merchant asks.')),
+    hub1Block(),
+    activityBlock(),
+    narrow.matches ? h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'What the merchant sees'), mirrorView()) : null,
+  ];
+}
+
+/* Canvas: the picture for this screen, the merchant's app, or (for Ops) what the merchant sees */
+function setPreviewStore(store) {
+  commit(n => { n.previewStore = store; }, { quiet: true });
+  document.querySelectorAll('.store-card').forEach(el => el.replaceWith(storeCard()));
+  document.querySelector(`.store-card [data-store-btn="${store}"]`)?.focus();
+}
+function storeCard() {
+  const f = state.fields, store = state.previewStore;
+  return h('article', { class: 'store-card', 'data-store': store, 'aria-label': `${store === 'apple' ? 'App Store' : 'Google Play'} preview` },
+    h('div', { class: 'sc-top' }, h('span', null, 'Your store page'),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Preview store' }, [['apple', 'App Store'], ['google', 'Google Play']].map(([s, label]) =>
+        h('button', { type: 'button', 'data-store-btn': s, 'aria-pressed': String(store === s), onclick: () => setPreviewStore(s) }, label)))),
+    h('div', { class: 'sc-app' }, pvIcon(), h('div', null,
+      h('p', { class: 'sc-name', 'data-pv': 'name' }, f.name.trim() || 'Your app name'),
+      h('p', { class: 'sc-sub', 'data-pv': 'short' }, f.short.trim() || 'Add a one-line description'),
+      h('span', { class: 'get', 'aria-hidden': 'true' }, store === 'apple' ? 'Get' : 'Install'))),
+    h('div', { class: 'sc-meta', 'aria-hidden': 'true' }, h('div', null, h('b', null, 'New'), h('small', null, 'Ratings')), h('div', null, h('b', null, 'Food'), h('small', null, 'Category')), h('div', null, h('b', null, '4+'), h('small', null, 'Age'))),
+    h('div', { class: 'sc-shots', 'aria-hidden': 'true' }, h('img', { src: './media/demo-home.jpg', alt: '', width: 273, height: 577 }), h('img', { src: './media/demo-rewards.jpg', alt: '', width: 273, height: 577 })),
+    h('p', { class: 'sc-desc', 'data-pv': 'desc' }, f.description.trim() || 'Add a description.'));
+}
+function appView() {
+  const f = state.fields;
+  return h('div', { class: 'app-view' }, storeCard(),
+    h('div', { class: 'device-col' }, h('img', { class: 'device', src: './media/demo-home.jpg', alt: 'Your app’s home screen, as members see it', width: 273, height: 577 }),
+      h('div', { class: 'home-row', 'aria-hidden': 'true' }, h('span', { class: 'ghost' }), h('div', { class: 'tile' }, pvIcon(), h('span', { 'data-pv': 'home' }, f.iconName.trim() || f.name.trim() || 'App')), h('span', { class: 'ghost' }))));
+}
+function drawCanvas() {
+  stopPlayer('canvas');
+  const body = byId('cv-body');
+  if (narrow.matches) { body.replaceChildren(); return; }
+  if (state.mode === 'ops') { body.className = 'cv-mirror'; body.replaceChildren(mirrorView()); return; }
+  const id = state.step, n = isTask(id) ? GUIDES[id].length : 0;
+  const guide = showGuide(id) && !(isDone(id) && momentOf(id) >= n);
+  body.className = guide ? 'cv-guide' : 'cv-app';
+  body.replaceChildren(guide ? mediaFigure(id, Math.min(momentOf(id), n - 1), 'canvas') : appView());
+}
+
+/* Panel, footer and navigation */
+function showAlert(text) {
+  const el = byId('alert');
+  el.textContent = text;
+  el.hidden = false;
+  byId('p-foot').hidden = false;
+}
+function clearAlert() {
+  const el = byId('alert');
+  el.hidden = true;
+  el.textContent = '';
+  byId('p-foot').hidden = state.mode === 'ops';
+}
+function whereLabel(id) {
+  const step = stepOf(id), parts = partsOf(step);
+  return `Step ${STEPS.indexOf(step) + 1} of ${STEPS.length}${parts.length > 1 ? ` · Part ${parts.indexOf(id) + 1} of ${parts.length}` : ''}`;
+}
+function buildPane(id) {
+  if (state.mode === 'ops') return paneOps();
+  if (isTask(id)) return paneTask(id);
+  return { listing: paneListing, send: paneSend, status: paneStatus }[id]();
+}
+function drawPanel({ enter = false, focus = false, keepScroll = false } = {}) {
+  stopPlayer('panel');
+  const ops = state.mode === 'ops', body = byId('p-body'), top = body.scrollTop, pane = byId('p-pane');
+  byId('p-where').textContent = ops ? 'SmallTool · App Submission' : whereLabel(state.step);
+  pane.replaceChildren(...buildPane(state.step).filter(Boolean));
+  body.scrollTop = keepScroll ? top : 0;
+  if (enter && !reduceMotion.matches) { pane.classList.remove('enter'); void pane.offsetWidth; pane.classList.add('enter'); }
+  drawFoot();
+  if (focus) byId('p-title')?.focus({ preventScroll: true });
+}
+function drawFoot() {
+  const ops = state.mode === 'ops', id = state.step, idx = order().indexOf(id);
+  byId('p-foot').hidden = ops && byId('alert').hidden;
+  byId('help-btn').hidden = ops;
+  byId('back-btn').hidden = ops || idx <= 0;
+  const btn = byId('next-btn'), ic = byId('next-icon');
+  let text = 'Save & continue', icn = 'arrow', primary = true;
+  if (isTask(id) && !state.outcomes[id]) { text = 'Skip for now'; primary = false; }
+  else if (id === 'send') { text = 'Send to Como'; icn = 'send'; primary = canSend(); }
+  btn.hidden = ops || id === 'status';
+  byId('next-label').textContent = text;
+  ic.toggleAttribute('hidden', !icn);
+  if (icn) ic.firstElementChild.setAttribute('href', `#ic-${icn}`);
+  btn.classList.toggle('primary', primary);
+}
+function render({ enter = false, focus = false, keepScroll = false, canvas = true } = {}) {
+  drawTop();
+  drawRail();
+  drawPanel({ enter, focus, keepScroll });
+  if (canvas) drawCanvas();
+}
+function go(id) {
+  if (state.mode === 'ops') return;
+  if (id === 'send' && state.receipt) id = 'status';
+  if (!order().includes(id)) return;
+  closeRail(false);
+  clearAlert();
+  if (id !== state.step) { openRows.clear(); dropDraft(); }
+  commit(n => { n.step = id; }, { quiet: true });
+  render({ enter: true, focus: true });
+}
+function primaryAction() {
+  if (state.mode === 'ops') return;
+  const id = state.step;
+  if (id === 'listing') {
+    const errors = listingErrors();
+    if (errors.length) { showListingErrors(errors); return; }
+    commit(n => { n.listingDone = true; });
+  }
+  if (id === 'send') { send(); return; }
+  const ord = order(), i = ord.indexOf(id);
+  const can = x => actionable(x === 'status' ? 'send' : x);
+  const target = ord.slice(i + 1).find(can) ?? ord.find(x => x !== id && can(x)) ?? ord[i + 1];
+  if (target) go(target);
+  else render({ keepScroll: true });
+}
+function backAction() {
+  const ord = order(), i = ord.indexOf(state.step);
+  if (i > 0) go(ord[i - 1]);
+}
+function setMode(mode) {
+  if (state.mode === mode) return;
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  stopPlayer();
+  dropDraft();
+  opsEdit = null;
+  closeRail(false);
+  commit(n => { n.mode = mode; }, { quiet: true });
+  clearAlert();
+  render({ enter: true, focus: true });
+  announce(mode === 'ops' ? 'Showing SmallTool, what Como Operations sees.' : 'Showing the Merchant view.');
+}
+
+/* Dialogs */
+const dlgReturn = new Map();
+let helpMade = false;
+function openDialog(d, from) {
+  stopPlayer();
+  dlgReturn.set(d, from || document.activeElement);
+  if (!d.open) d.showModal();
+}
+function openIntro(from) {
+  const d = byId('dlg-intro'), name = state.fields.name.trim() || 'your app';
+  const journey = [
+    ['Store accounts', false, 'About 30 min each. Then Apple and Google take a few days to check your business.'],
+    ['Store page', false, 'About 5 min. It is filled in from your app.'],
+    ['Give Como access', false, 'About 30 min. You invite Como by email. You never share a password.'],
+    ['Build and launch', true, 'About 2 weeks. We build, test and send your app, and email you at each step.'],
+  ];
+  const ready = [['building', 'Legal business name', 'Exactly as on your papers'], ['id', 'D-U-N-S number', 'Free. We show you how to get one'], ['card', 'Payment card', 'Apple $99 a year, Google $25 once'], ['mail', 'Business email and phone', 'The stores send codes to them']];
+  d.replaceChildren(
+    h('header', { class: 'dlg-head' }, h('div', null, h('h2', { id: 'intro-title', tabindex: '-1' }, `Put ${name} in the App Store and Google Play`), h('p', null, 'About an hour of your time, spread over a few weeks. We show you every screen.')),
+      h('button', { type: 'button', class: 'icon-btn', 'data-close': true, 'aria-label': 'Close' }, icon('x'))),
+    h('div', { class: 'dlg-body' },
+      h('ol', { class: 'journey' }, journey.map(([t, como, p], i) => h('li', { class: como ? 'is-como' : null },
+        h('span', { class: 'node', 'aria-hidden': 'true' }, String(i + 1)),
+        h('div', null, h('h3', null, t, h('span', { class: `chip${como ? '' : ' tone-muted'}` }, como ? 'Como does this' : 'You')), h('p', null, p))))),
+      h('section', { class: 'ready', 'aria-labelledby': 'ready-title' }, h('h3', { class: 'ready-title', id: 'ready-title' }, 'Have these ready'),
+        h('ul', null, ready.map(([ic, t, s]) => h('li', null, h('span', { class: 'ic-box' }, icon(ic)), h('div', null, h('strong', null, t), h('small', null, s))))))),
+    h('footer', { class: 'dlg-foot' }, h('p', { class: 'fine' }, 'Your progress is saved. Stop any time.'),
+      h('button', { type: 'button', class: 'btn primary', 'data-close': true }, 'Let’s start', icon('arrow', 'sm'))));
+  openDialog(d, from);
+  byId('intro-title').focus();
+}
+function openShare(id, from) {
+  const d = byId('dlg-share'), text = shareText(id);
+  d.replaceChildren(
+    h('header', { class: 'dlg-head' }, h('div', null, h('h2', { id: 'share-title', tabindex: '-1' }, 'Send this part to the right person'), h('p', null, 'Paste the steps into an email or a chat, and add the video. When they finish, come back and mark it done.')),
+      h('button', { type: 'button', class: 'icon-btn', 'data-close': true, 'aria-label': 'Close' }, icon('x'))),
+    h('div', { class: 'dlg-body' }, h('strong', null, titleOf(id)), h('pre', { class: 'share-pre', tabindex: '0', 'aria-label': 'Steps to send' }, text)),
+    h('footer', { class: 'dlg-foot' }, h('a', { class: 'btn', href: MEDIA + VIDEOS[id].src, download: `como-${id}-guide.mp4` }, icon('download', 'sm'), 'Download the video'),
+      h('button', { type: 'button', class: 'btn primary', onclick: e => copyText(text, e.currentTarget) }, icon('copy', 'sm'), 'Copy the steps')));
+  openDialog(d, from);
+  byId('share-title').focus();
+}
+function docDialog(view, title, sub, body, foot, from) {
+  const d = byId('dlg-doc');
+  d.dataset.view = view;
+  d.replaceChildren(
+    h('header', { class: 'dlg-head' }, h('div', null, h('h2', { id: 'doc-title', tabindex: '-1' }, title), sub ? h('p', null, sub) : null),
+      h('button', { type: 'button', class: 'icon-btn', 'data-close': true, 'aria-label': 'Close' }, icon('x'))),
+    h('div', { class: 'dlg-body' }, body),
+    h('footer', { class: 'dlg-foot' }, ...foot));
+  openDialog(d, from);
+  byId('doc-title').focus();
+}
+function openSummary(from, ops) {
+  docDialog('summary', 'Launch summary', ops ? 'One page. It is attached to the handoff email.' : 'A copy of what you sent to Como.', summarySheet(), [
+    h('button', { type: 'button', class: 'btn', onclick: () => window.print() }, 'Print'),
+    h('button', { type: 'button', class: 'btn primary', onclick: e => downloadPdf(e.currentTarget) }, icon('download', 'sm'), 'Download PDF'),
+  ], from);
+}
+function openHandoff(from) {
+  const r = state.receipt, m = r.email;
+  docDialog('email', 'Handoff email', `Sent by App Builder to the submission team, ${when(r.at)}.`,
+    h('article', { class: 'mail-view' },
+      h('dl', null, h('dt', null, 'To'), h('dd', null, m.to), h('dt', null, 'Subject'), h('dd', null, m.subject),
+        h('dt', null, 'Attached'), h('dd', { class: 'mail-att' }, h('span', { class: 'att' }, icon('list', 'sm'), `${slug()}-launch-summary.pdf`), h('span', { class: 'att' }, icon('image', 'sm'), `${slug()}-launch.zip`))),
+      h('pre', { class: 'mail-pre' }, m.body)),
+    [h('button', { type: 'button', class: 'btn', onclick: e => copyText(`${m.subject}\n\n${m.body}`, e.currentTarget) }, icon('copy', 'sm'), 'Copy')], from);
+}
+const fileSize = n => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
+async function openBundle(from) {
+  const list = h('ul', { class: 'zip-list', 'aria-busy': 'true' }, h('li', { class: 'fine' }, 'Making the files'));
+  docDialog('bundle', 'Pictures and text (ZIP)', 'Everything for Hub 1 and the store pages. No passwords, and the Apple key file stays in SmallTool.', list,
+    [h('button', { type: 'button', class: 'btn primary', onclick: e => downloadZip(e.currentTarget) }, icon('download', 'sm'), 'Download ZIP')], from);
+  let files;
+  try { files = await bundleFiles(); }
+  catch { list.replaceChildren(h('li', { class: 'fine' }, 'The files could not be made. Close this and try again.')); return; }
+  if (!list.isConnected) return;
+  list.removeAttribute('aria-busy');
+  list.replaceChildren(...files.map(f => h('li', { class: `zip-row${f.sensitive ? ' is-sensitive' : ''}` },
+    f.thumb ? h('img', { class: 'zip-thumb', src: f.thumb, alt: '' }) : h('span', { class: 'zip-thumb is-icon', 'aria-hidden': 'true' }, icon(f.sensitive ? 'lock' : f.name.endsWith('.pdf') ? 'list' : 'info')),
+    h('div', { class: 'zip-main' }, h('strong', null, f.name.split('/').slice(1).join('/')), h('small', null, f.label)),
+    h('span', { class: 'zip-size' }, f.sensitive ? 'Sensitive' : fileSize(f.bytes.length)))),
+    h('li', { class: 'zip-total' }, `${files.length} files · ${fileSize(files.reduce((n, f) => n + f.bytes.length, 0))}`));
+}
+function download(blob, name) {
+  const url = URL.createObjectURL(blob), a = h('a', { href: url, download: name, hidden: true });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+async function busy(btn, work, done) {
+  btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  try { await work(); announce(done); }
+  catch { showAlert('That file could not be made. Try again.'); }
+  finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+}
+const downloadPdf = btn => busy(btn, async () => download(await summaryPdf(), `${slug()}-launch-summary.pdf`), 'PDF downloaded.');
+const downloadZip = btn => busy(btn, async () => download(makeZip(await bundleFiles()), `${slug()}-launch.zip`), 'ZIP downloaded.');
+const screenNo = step => (isTask(step) ? Math.min(momentOf(step), GUIDES[step].length - 1) + 1 : 0);
+function openHelp(step = state.step, issue = null, from = document.activeElement) {
+  if (state.mode === 'ops') return;
+  helpMade = false;
+  byId('help-title').textContent = 'Get help from Como';
+  byId('help-sub').textContent = `About: ${titleOf(step)}${screenNo(step) ? `, screen ${screenNo(step)}` : ''}. A real person reads this.`;
+  const fixes = TASKS[step]?.fixes || PAGES[step]?.fixes || [];
+  const issues = ISSUES.filter(([k]) => k !== 'account' || step.endsWith('-account'));
+  const msg = h('textarea', { id: 'help-msg', rows: 3, 'aria-describedby': 'help-msg-hint', oninput: () => clearError('help-msg') });
+  const file = h('input', { id: 'help-file', type: 'file', accept: 'image/*', 'aria-describedby': 'help-file-hint' });
+  const contact = h('input', { id: 'help-contact', type: 'email', autocomplete: 'email', spellcheck: 'false', value: state.fields.contact, 'aria-describedby': 'help-contact-hint', oninput: () => clearError('help-contact') });
+  byId('help-body').replaceChildren(...[
+    fixes.length ? h('details', { class: 'more quick' }, h('summary', null, icon('chevron', 'sm'), 'Quick fixes to try first'), h('ul', null, fixes.map(f => h('li', null, f)))) : null,
+    h('fieldset', { class: 'issues', id: 'help-issues' }, h('legend', null, 'What’s happening?'),
+      issues.map(([k, label]) => h('label', { class: 'issue' }, h('input', { type: 'radio', name: 'help-issue', value: k, checked: issue === k, onchange: () => byId('help-issues-err')?.remove() }), label))),
+    h('div', { class: 'field' }, h('span', null, h('label', { for: 'help-msg' }, 'Tell us more'), h('small', null, 'Optional')), msg, h('small', { id: 'help-msg-hint' }, 'We already know which step and screen you are on.')),
+    h('div', { class: 'field' }, h('span', null, h('label', { for: 'help-file' }, 'Add a screenshot'), h('small', null, 'Optional')), file, h('small', { id: 'help-file-hint' }, 'Hide passwords first. In this demo only the file name is kept.')),
+    h('div', { class: 'field' }, h('span', null, h('label', { for: 'help-contact' }, 'Where should we reply?')), contact, h('small', { id: 'help-contact-hint' }, 'You also see our answer on this step.')),
+    h('p', { class: 'fine lock' }, icon('lock', 'sm'), 'Never send passwords or codes. Como will never ask for them.'),
+  ].filter(Boolean));
+  byId('help-foot').replaceChildren(h('button', { type: 'button', class: 'btn', 'data-close': true }, 'Cancel'), h('button', { type: 'button', class: 'btn primary', onclick: () => submitHelp(step) }, icon('send', 'sm'), 'Send to Como'));
+  openDialog(byId('dlg-help'), from);
+  byId('help-title').focus();
+}
+function submitHelp(step) {
+  const body = byId('help-body');
+  body.querySelectorAll('.field-err').forEach(e => e.remove());
+  const issue = body.querySelector('input[name="help-issue"]:checked')?.value;
+  const msg = byId('help-msg'), contact = byId('help-contact');
+  let first = null;
+  if (!issue) {
+    byId('help-issues').append(h('small', { class: 'field-err', id: 'help-issues-err' }, 'Choose what’s happening. “Something else” is fine.'));
+    first = body.querySelector('input[name="help-issue"]');
+  }
+  if (issue === 'other' && !msg.value.trim()) { markError(msg, 'Tell us a little about it.'); first ||= msg; }
+  if (!emailOk(contact.value)) { markError(contact, 'Add an email we can reply to.'); first ||= contact; }
+  if (first) { first.focus(); return; }
+  const id = randomId('HELP'), to = contact.value.trim();
+  commit(n => {
+    n.tickets.unshift({ id, step, issue, message: msg.value.trim(), file: byId('help-file').files[0]?.name || '', contact: to, screen: screenNo(step), at: new Date().toISOString(), status: 'open', reply: null });
+    log(n, `Merchant asked for help: ${id}, ${titleOf(step)}`);
+  });
+  helpMade = true;
+  drawRail();
+  byId('help-title').textContent = 'Help request sent';
+  body.replaceChildren(h('div', { class: 'help-done' }, h('span', { class: 'done-ic', 'aria-hidden': 'true' }, icon('check')),
+    h('p', { class: 'big' }, 'Sent. A real person will reply.'), h('p', null, `Request ${id}. We reply to ${to}, and you see it on this step.`),
+    h('p', null, 'You can keep going with other steps while you wait.')));
+  byId('help-foot').replaceChildren(h('button', { type: 'button', class: 'btn primary', 'data-close': true }, 'Back to the step'));
+  byId('help-title').focus();
+  announce(`Help request ${id} sent.`);
+}
+document.querySelectorAll('dialog.dlg').forEach(d => {
+  d.addEventListener('click', e => {
+    if (e.target.closest('[data-close]') || e.target === d) d.close();
+  });
+  d.addEventListener('close', () => {
+    if (d.id === 'dlg-intro' && !state.introSeen) commit(n => { n.introSeen = true; }, { quiet: true });
+    if (d.id === 'dlg-help' && helpMade) { helpMade = false; render({ keepScroll: true, canvas: false }); }
+    const back = dlgReturn.get(d);
+    dlgReturn.delete(d);
+    (back?.isConnected ? back : byId('p-title'))?.focus({ preventScroll: true });
+  });
+});
+
+/* Rail drawer on small screens */
+function openRail() {
+  document.body.classList.add('rail-open');
+  byId('rail-scrim').hidden = false;
+  byId('steps-btn').setAttribute('aria-expanded', 'true');
+  byId('panel').inert = true;
+  (byId('r-nav').querySelector('[aria-current="step"]') || byId('r-nav').querySelector('button'))?.focus();
+}
+function closeRail(restore) {
+  if (!document.body.classList.contains('rail-open')) return;
+  document.body.classList.remove('rail-open');
+  byId('rail-scrim').hidden = true;
+  byId('steps-btn').setAttribute('aria-expanded', 'false');
+  byId('panel').inert = false;
+  if (restore) byId('steps-btn').focus();
+}
+async function resetDemo() {
+  try { localStorage.removeItem(KEY); }
+  catch (error) { if (!(error instanceof DOMException)) throw error; }
+  try { await fileStore.clear(); } catch { /* nothing stored */ }
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  stopPlayer();
+  dropDraft();
+  state = freshFor(state.app);
+  railDone = null;
+  iconFull = null;
+  opsEdit = null;
+  mailDraft = null;
+  bundleCache = null;
+  madeCache.clear();
+  revealed.clear();
+  openRows.clear();
+  clearAlert();
+  render({ enter: true });
+  openIntro(byId('p-title'));
+}
+
+byId('next-btn').addEventListener('click', primaryAction);
+byId('back-btn').addEventListener('click', backAction);
+byId('help-btn').addEventListener('click', e => openHelp(state.step, null, e.currentTarget));
+byId('howto-open').addEventListener('click', e => openIntro(e.currentTarget));
+byId('reset-demo').addEventListener('click', resetDemo);
+byId('steps-btn').addEventListener('click', () => (document.body.classList.contains('rail-open') ? closeRail(true) : openRail()));
+byId('rail-scrim').addEventListener('click', () => closeRail(true));
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('rail-open')) closeRail(true); });
+narrow.addEventListener('change', () => { closeRail(false); render({ keepScroll: true }); });
+
+const loaded = load();
+if (loaded === 'invalid') {
+  try { localStorage.removeItem(KEY); }
+  catch (error) { if (!(error instanceof DOMException)) throw error; }
+}
+const arrived = new URLSearchParams(location.search);
+const arrivedApp = (arrived.get('app') || '').trim();
+if (arrivedApp && arrivedApp !== state.app) {
+  state = freshFor(arrivedApp);
+  commit(() => {}, { quiet: true });
+}
+// From App Builder's Review step, Back returns to it as it was. Otherwise it opens the sample app at Review.
+byId('top-back').addEventListener('click', e => {
+  if (arrived.get('from') !== 'review' || history.length < 2) return;
+  e.preventDefault();
+  history.back();
+});
+render();
+if (loaded === 'invalid') showAlert('The saved demo could not be opened, so it started again.');
+if (loaded === 'nostorage') showAlert('This browser blocks storage. The demo works, but progress is not saved.');
+if (state.icon) fileStore.get('icon').then(b => { iconFull = b; }).catch(() => { iconFull = null; });
+if (!state.introSeen && new URLSearchParams(location.search).get('intro') !== '0') openIntro(byId('p-title'));
+  </script>
+</body>
+</html>
