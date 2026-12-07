@@ -16,7 +16,7 @@ export function initComments(options = {}) {
   const existing = document.getElementById('hc-comments-react-mount');
   existing?.__hcDispose?.();
 
-  const mountNode = document.createElement('div');
+  const mountNode = options.mountNode ?? document.createElement('div');
   mountNode.id = 'hc-comments-react-mount';
   mountNode.setAttribute('data-comment-overlay', '');
   document.body.appendChild(mountNode);

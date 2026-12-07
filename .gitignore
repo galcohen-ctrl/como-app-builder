@@ -1,5 +1,6 @@
 node_modules/
 dist/
+public/submit/review-tools/
 review-comments/
 .vite/
 .DS_Store

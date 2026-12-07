@@ -21,7 +21,7 @@ Whether you arrive from **Review & submit** or the [direct submission link](http
 3. Type your comment. To add a screenshot, copy it and press **⌘V** in the comment box (up to 3). On a Mac, ⌘⇧⌃4 copies part of the screen.
 4. Click **Submit**. The comment is pinned to that spot and saved as an issue in this repo.
 
-**Hide comments** shows the screen without pins. **Refresh** loads new comments from other people. The store launch page doesn't have the comment button yet.
+**Hide comments** shows the screen without pins. **Refresh** loads new comments from other people. Comments also work in the first-submission checklist, its dialogs, and the Operations demo. Pins stay on the launch step or dialog where they were placed.
 
 ## Run it on your Mac
 
@@ -40,6 +40,7 @@ Every push to `main` builds the app with Vite and publishes it to the live link 
 ## How comments work
 
 - Each comment is a GitHub issue titled `[APP-BUILDER] …`. The overlay in [src/comments/](src/comments/) reads open issues through GitHub's public API, so reviewers don't need a GitHub account to see comments. Close an issue to remove its pin.
+- The standalone launch page uses the same overlay. `npm run dev` and `npm run build` first build its `public/submit/review-tools/` assets; run `npm run comments:build` to refresh them after editing the overlay during a dev session.
 - New comments go through a small Google Apps Script relay ([comment-relay/Code.gs](comment-relay/Code.gs)). The relay holds the GitHub token, so reviewers only type their name. Screenshots are saved to the `data` branch, which doesn't trigger a new deploy.
 - `npm run comments:pull` downloads open comments and their screenshots into `review-comments/` (ignored by git), so you can work through feedback.
 

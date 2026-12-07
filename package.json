@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "comments:build": "vite build --config vite.submission-comments.config.js",
+    "predev": "npm run comments:build",
     "dev": "vite",
+    "prebuild": "npm run comments:build",
     "build": "vite build",
     "preview": "vite preview",
     "comments:pull": "node scripts/pull-github-comments.mjs"

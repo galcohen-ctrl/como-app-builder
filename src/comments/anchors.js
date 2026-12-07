@@ -75,13 +75,21 @@ function screenName(screen) {
 }
 
 export function currentScreen() {
+  if (document.body.dataset.commentScreen) {
+    return activeOverlay()?.dataset.commentScreen || document.body.dataset.commentScreen;
+  }
   return screenName(
     document.querySelector('.app-page.active') ||
       document.querySelector('.screen:not(.hidden)'),
   );
 }
 
+export function isCommentForPage(comment) {
+  return Boolean(document.body.dataset.commentScreen) === Boolean(comment.screen?.startsWith('submit:'));
+}
+
 export function screenForElement(element) {
+  if (document.body.dataset.commentScreen) return currentScreen();
   const screen =
     element?.closest?.('.app-page') || element?.closest?.('.screen');
   return screen ? screenName(screen) : currentScreen();
@@ -214,7 +222,9 @@ export function targetForPoint(element, clientX, clientY) {
   return {
     selector: selectorForElement(element),
     ...(commentAnchor ? { commentAnchor } : {}),
-    context: String(
+    // Launch screens may contain merchant-provided IDs, contacts and filenames.
+    // The structural selector and screen identify the pin without exporting field data.
+    context: document.body.dataset.commentScreen ? '' : String(
       element.textContent || element.value || element.getAttribute('title') || '',
     )
       .trim()
@@ -261,6 +271,7 @@ export function findCommentTarget(comment) {
 // Returns the topmost full-screen overlay if one is active, so pins behind it
 // are hidden instead of floating under the overlay.
 function activeOverlay() {
+  if (document.body.dataset.commentScreen) return document.querySelector('dialog.dlg[open]');
   const wizard = document.getElementById('setup-wizard');
   if (wizard && window.getComputedStyle(wizard).display !== 'none') return wizard;
   const settings = document.getElementById('settings-modal');
@@ -284,6 +295,9 @@ function contextMatches(element, storedContext) {
 }
 
 export function pinPositionForComment(comment) {
+  if (document.body.dataset.commentScreen && comment.screen !== currentScreen()) {
+    return { x: -100, y: -100, visible: false };
+  }
   const target = findCommentTarget(comment);
   if (!target || !isVisible(target)) return { x: -100, y: -100, visible: false };
 

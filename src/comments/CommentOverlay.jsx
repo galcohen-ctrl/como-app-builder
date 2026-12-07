@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   chooseCommentAnchor,
+  isCommentForPage,
   isCommentOverlayElement,
   isCommentOverlayMutation,
   pinPositionForComment,
@@ -286,7 +287,7 @@ export default function CommentOverlay({ config: configOverrides, onCommentsChan
   const loadComments = useCallback(async () => {
     setLoading(true);
     try {
-      const loaded = await adapter.load();
+      const loaded = (await adapter.load()).filter(isCommentForPage);
       setComments(loaded);
       if (pinsHiddenRef.current) return;
       showToast(
@@ -357,7 +358,7 @@ export default function CommentOverlay({ config: configOverrides, onCommentsChan
       attributes: true,
       childList: true,
       subtree: true,
-      attributeFilter: ['class', 'style'],
+      attributeFilter: ['class', 'style', 'open', 'data-comment-screen'],
     });
     return () => {
       document.removeEventListener('scroll', scheduleLayout, true);
@@ -437,17 +438,24 @@ export default function CommentOverlay({ config: configOverrides, onCommentsChan
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.key !== 'Escape') return;
-      if (imagePreview) {
+      if (saving && draft) {
+        event.preventDefault();
+        return;
+      }
+      if (tokenModalOpen) {
+        setTokenModalOpen(false);
+      } else if (imagePreview) {
         setImagePreview(null);
       } else if (draft || bubble) {
         closePanels();
       } else if (commentMode) {
         setCommentMode(false);
-      }
+      } else return;
+      event.preventDefault();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [bubble, closePanels, commentMode, draft, imagePreview]);
+  }, [bubble, closePanels, commentMode, draft, imagePreview, saving, tokenModalOpen]);
 
   const beginCommentMode = useCallback(() => {
     if (commentMode) {

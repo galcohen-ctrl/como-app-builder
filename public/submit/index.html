@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://raw.githubusercontent.com; media-src 'self' blob:; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
   <title>Launch your app | Como App Builder</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23262aff'/%3E%3Cpath d='M22 10a8 8 0 1 0 0 12' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./launch.css?rev=launch-plan">
+  <link rel="stylesheet" href="./review-tools/comments.css">
+  <script defer src="./review-tools/comments.js"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -2461,6 +2463,9 @@ function buildPane(id) {
 function drawPanel({ enter = false, focus = false, keepScroll = false } = {}) {
   stopPlayer('panel');
   const ops = state.mode === 'ops', body = byId('p-body'), top = body.scrollTop, pane = byId('p-pane');
+  const guide = !ops && showGuide(state.step) && !blockedBy(state.step) && !isDone(state.step);
+  document.body.dataset.commentScreen = ops ? `submit:ops:${opsPage}`
+    : `submit:merchant:${state.step}${guide ? `:${momentOf(state.step) + 1}` : ''}`;
   byId('p-where').textContent = ops ? 'Small Tool v3 / Submission     ·     US demo' : whereLabel(state.step);
   pane.replaceChildren(...buildPane(state.step).filter(Boolean));
   body.scrollTop = keepScroll ? top : 0;
@@ -2540,6 +2545,9 @@ const dlgReturn = new Map();
 let helpMade = false;
 function openDialog(d, from) {
   stopPlayer();
+  d.dataset.commentScreen = d.id === 'dlg-intro'
+    ? `submit:merchant:${state.receipt ? 'overview' : 'readiness'}`
+    : [document.body.dataset.commentScreen, d.id, d.dataset.view].filter(Boolean).join(':');
   dlgReturn.set(d, from || document.activeElement);
   if (!d.open) d.showModal();
 }
