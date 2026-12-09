@@ -158,7 +158,7 @@ export function initCoreNavigation(ctx) {
     loyalty: {
       label: 'Lead with loyalty', sub: 'Points, tiers, and rewards',
       widgets: ['profile', 'promo-cards', 'social'], menuDP: false,
-      order: ['profile', 'promo-webview', 'promo-cards', 'social', 'order-again', 'top-items', 'menu-categories'],
+      order: ['profile', 'promo-webview', 'promo-cards', 'social', 'order-again', 'menu-categories'],
       name: 'Lead with loyalty',
       desc: 'Put member status, progress, and rewards first to encourage repeat visits.',
       tags: ['Member status', 'Points and tiers', 'Rewards'],
@@ -169,11 +169,11 @@ export function initCoreNavigation(ctx) {
       // Ordering preset seeds Profile and Promo Cards plus the ordering widgets.
       // Menu Reels is an opt-in extra the merchant enables from the Home step,
       // so it is not part of the default ordering layout.
-      widgets: ['profile', 'promo-cards', 'order-again', 'top-items', 'menu-categories'], menuDP: true,
+      widgets: ['profile', 'promo-cards', 'order-again', 'menu-categories'], menuDP: true,
       // "Lead with ordering" has to mean it: the ordering widgets go above the
       // loyalty card, not below the fold. Order drives both the config rows and
       // (via reorderPhoneWidgets) the phone itself.
-      order: ['order-again', 'top-items', 'menu-categories', 'profile', 'promo-cards', 'social'],
+      order: ['order-again', 'menu-categories', 'profile', 'promo-cards', 'social'],
       name: 'Lead with ordering',
       desc: 'Put the menu and repeat orders first while keeping loyalty visible at checkout.',
       tags: ['Menu first', 'Order again', 'Loyalty at checkout'],
@@ -182,7 +182,7 @@ export function initCoreNavigation(ctx) {
     blank: {
       label: 'Choose focus', sub: 'A proven first app, ready to shape',
       widgets: ['profile', 'promo-cards'], menuDP: false,
-      order: ['profile', 'promo-cards', 'social', 'order-again', 'top-items', 'menu-categories', 'promo-webview']
+      order: ['profile', 'promo-cards', 'social', 'order-again', 'menu-categories', 'promo-webview']
     }
   };
   // Applies a goal preset to the real editor (widgets + menu D/P switcher + brand sub + top-bar label).

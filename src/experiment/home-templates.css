@@ -67,12 +67,19 @@ body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webvie
 
 .app-page[data-page="home"] > .jf-hub-widget { margin-inline:0; width:auto; }
 /* Home Punch Card: one full-width card, one row of round stamps. */
-.jf-hub-items.punch { display:block; }
+/* Punch Card layouts (Dec 9): Cards stacks the full cards, List turns each into a slim progress row, Swipe row puts them side by side. */
+.jf-hub-items.punch.cards, .jf-hub-items.punch.list { display:grid; grid-template-columns:1fr; gap:8px; }
+.jf-hub-items.punch.carousel { display:flex; }
+.jf-hub-items.punch.carousel .jf-punch-card { flex:0 0 84%; scroll-snap-align:start; }
+.jf-hub-items.punch.list .jf-punch-card { padding:10px 12px; }
+.jf-hub-items.punch.list .jf-punch-stamps { display:flex; gap:0; height:6px; margin:8px 0 0; border-radius:99px; overflow:hidden; background:color-mix(in srgb,var(--p-accent) 14%,transparent); }
+.jf-hub-items.punch.list .jf-punch-stamps i { flex:1; aspect-ratio:auto; border:0; border-radius:0; }
+.jf-hub-items.punch.list .jf-punch-card small { display:none; }
 .jf-punch-card { padding:14px; border-radius:11px; background:color-mix(in srgb,var(--p-accent) 7%,var(--p-panel)); }
 .jf-punch-top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
 .jf-punch-top b { font-size:13px; }
 .jf-punch-top span { color:var(--p-text-muted); font-size:11px; font-weight:650; white-space:nowrap; }
-.jf-punch-stamps { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:5px; margin:12px 0 10px; }
+.jf-punch-stamps { display:grid; grid-template-columns:repeat(var(--stamps,10),minmax(0,20px)); gap:5px; margin:12px 0 10px; }
 .jf-punch-stamps i { aspect-ratio:1; border:1.5px dashed color-mix(in srgb,var(--p-accent) 45%,transparent); border-radius:50%; }
 .jf-punch-stamps i.on { border:0; background:var(--p-accent); }
 .jf-punch-card small { display:block; color:var(--p-text-muted); font-size:11px; }

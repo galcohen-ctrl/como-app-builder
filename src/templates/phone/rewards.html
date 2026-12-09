@@ -11,7 +11,10 @@
               <button class="icon-btn px-profile-icon" onclick="openAccountPage()" aria-label="Open profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0114 0"/></svg></button>
             </div>
 
-            <div class="p-section-hd"><span class="spark">✦</span> Rewards</div>
+            <!-- The Member's points, the same card as Home (Dec 9). Hidden for guests. -->
+          <div class="rw-points-slot" id="rw-points-slot" aria-label="Your points"></div>
+
+          <div class="p-section-hd"><span class="spark">✦</span> Rewards</div>
 
             <!-- One stage for reward cards and merchant-added widgets alike.
                  layoutRewardsStage() wraps runs of reward cards in .rewards-progs. -->
@@ -22,6 +25,9 @@
                 <div class="prog-title">Active Rewards ready to be redeemed</div>
                 <div class="prog-sub">3 rewards available · Tap to view</div>
                 <button class="rw-btn" style="display:none;"></button>
+                  <div class="rw-car-head"><b class="rw-car-title"></b><button type="button" class="rw-car-all">View all ›</button></div>
+                  <div class="rw-car-sub"></div>
+                  <div class="rw-car" data-rw-car="gifts"></div>
               </div>
 
               <!-- Points Shop -->
@@ -31,6 +37,9 @@
                 <div class="prog-title">1 pt per AED spent</div>
                 <div class="prog-sub">Trade points for gifts, discounts, and exclusive perks</div>
                 <button class="rw-btn" style="display:none;"></button>
+                  <div class="rw-car-head"><b class="rw-car-title"></b><button type="button" class="rw-car-all">View all ›</button></div>
+                  <div class="rw-car-sub"></div>
+                  <div class="rw-car" data-rw-car="points"></div>
               </div>
 
               <!-- Punch Cards — a member can hold several, shown as a swipeable carousel -->

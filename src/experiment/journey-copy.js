@@ -9,7 +9,7 @@ const rows = {
   everythingElse: ['Everything else','כל השאר','كل ما تبقى','Всё остальное','Tout le reste','Todo lo demás','Alles Weitere','Todo o resto','Tutto il resto'],
   myGifts: ['My Gifts','המתנות שלי','هداياي','Мои подарки','Mes cadeaux','Mis regalos','Meine Geschenke','Meus presentes','I miei regali'],
   balance: ['Rewards balance','יתרת נקודות','رصيد النقاط','Баланс баллов','Solde de points','Saldo de puntos','Punktestand','Saldo de pontos','Saldo punti'],
-  nextReward: ['50 points to your next reward','עוד 50 נקודות להטבה הבאה','50 نقطة حتى مكافأتك التالية','50 баллов до следующей награды','50 points avant votre prochaine récompense','50 puntos para tu próxima recompensa','50 Punkte bis zur nächsten Prämie','50 pontos para sua próxima recompensa','50 punti al prossimo premio'],
+  nextReward: ['260 points to your next reward','עוד 260 נקודות להטבה הבאה','260 نقطة حتى مكافأتك التالية','260 баллов до следующей награды','260 points avant votre prochaine récompense','260 puntos para tu próxima recompensa','260 Punkte bis zur nächsten Prämie','260 pontos para sua próxima recompensa','260 punti al prossimo premio'],
   qrButton: ['Show QR code','הצגת קוד QR','عرض رمز QR','Показать QR-код','Afficher le code QR','Mostrar código QR','QR-Code anzeigen','Mostrar código QR','Mostra codice QR'],
   yourRewards: ['Your rewards','ההטבות שלך','مكافآتك','Ваши награды','Vos récompenses','Tus recompensas','Ihre Prämien','Suas recompensas','I tuoi premi'],
   searchBranches: ['Search branches','חיפוש סניפים','ابحث عن فرع','Найти филиал','Rechercher une adresse','Buscar sucursales','Standorte suchen','Buscar lojas','Cerca sedi'],

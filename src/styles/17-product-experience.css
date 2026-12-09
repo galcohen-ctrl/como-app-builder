@@ -419,7 +419,6 @@ body.oo-connected .px-ordering-sample-label { display: none; }
 .px-profile-icon svg { width: 18px; height: 18px; }
 .nav-item[hidden] { display: none !important; }
 .px-account-scroll,
-.px-login-scroll { padding-top: 12px; }
 .px-membership-card { position: relative; overflow: hidden; padding: 15px; border-radius: 17px; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--p-accent) 92%, #111827), color-mix(in srgb, var(--p-accent) 56%, #111827)); box-shadow: 0 12px 25px color-mix(in srgb, var(--p-accent) 22%, transparent); }
 .px-membership-card::after { content: ''; position: absolute; width: 120px; height: 120px; right: -52px; top: -58px; border: 1px solid rgba(255,255,255,.18); border-radius: 50%; box-shadow: 0 0 0 20px rgba(255,255,255,.04), 0 0 0 42px rgba(255,255,255,.03); }
 .px-membership-top { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; }
@@ -448,31 +447,7 @@ body.oo-connected .px-ordering-sample-label { display: none; }
 .px-profile-list i { color: var(--p-text-muted); font-size: 15px; font-style: normal; }
 .px-sign-out { width: 100%; min-height: 36px; margin-top: 10px; border: 0; border-radius: 11px; color: #a62a45; background: color-mix(in srgb, #d44765 9%, var(--p-panel)); font: inherit; font-size: 9px; font-weight: 760; }
 
-.px-login-page { background: color-mix(in srgb, var(--p-accent) 4%, var(--p-bg)); }
-.px-login-welcome { display: grid; justify-items: center; gap: 5px; padding: 8px 16px 14px; text-align: center; }
-.px-login-mark { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 4px; border-radius: 15px; color: var(--p-accent-ink, #fff); background: var(--p-accent); box-shadow: 0 9px 18px color-mix(in srgb, var(--p-accent) 26%, transparent); font-size: 16px; font-weight: 850; }
-.px-login-welcome > span { color: var(--p-accent); font-size: 8px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-.px-login-welcome h2 { margin: 0; color: var(--p-text); font-size: 18px; letter-spacing: -.04em; }
-.px-login-welcome p { max-width: 29ch; color: var(--p-text-muted); font-size: 8.5px; line-height: 1.45; }
-.px-login-card { padding: 14px; border: 1px solid color-mix(in srgb, var(--p-text) 7%, transparent); border-radius: 16px; background: var(--p-panel); box-shadow: 0 9px 24px rgba(20,20,40,.07); }
-.px-login-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-bottom: 13px; padding: 3px; border-radius: 10px; background: var(--p-panel-2); }
-.px-login-tabs button { min-height: 29px; border: 0; border-radius: 8px; color: var(--p-text-muted); background: transparent; font: inherit; font-size: 8.5px; font-weight: 740; }
-.px-login-tabs button.active { color: var(--p-text); background: var(--p-panel); box-shadow: 0 1px 4px rgba(20,20,40,.08); }
-.px-login-card > label { display: block; margin-bottom: 5px; color: var(--p-text); font-size: 8px; font-weight: 740; }
-.px-phone-field { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; min-height: 39px; border: 1px solid color-mix(in srgb, var(--p-text) 14%, transparent); border-radius: 10px; background: var(--p-panel); }
-.px-phone-field span { padding: 0 9px; border-right: 1px solid color-mix(in srgb, var(--p-text) 10%, transparent); color: var(--p-text); font-size: 9px; font-weight: 720; }
-.px-phone-field input { min-width: 0; border: 0; outline: 0; padding: 0 9px; color: var(--p-text); background: transparent; font: inherit; font-size: 9px; }
-.px-login-primary,
-.px-login-secondary { width: 100%; min-height: 38px; margin-top: 10px; border-radius: 10px; font: inherit; font-size: 9px; font-weight: 800; }
-.px-login-primary { border: 0; color: var(--p-accent-ink, #fff); background: var(--p-accent); }
-.px-login-secondary { border: 1px solid color-mix(in srgb, var(--p-accent) 35%, transparent); color: var(--p-accent); background: transparent; }
-.px-login-help,
-.px-login-legal { color: var(--p-text-muted); font-size: 7px; line-height: 1.45; text-align: center; }
-.px-login-help { margin-top: 7px; }
-.px-login-divider { display: flex; align-items: center; gap: 7px; margin-top: 12px; color: var(--p-text-muted); font-size: 7.5px; }
-.px-login-divider::before,
-.px-login-divider::after { content: ''; height: 1px; flex: 1; background: color-mix(in srgb, var(--p-text) 9%, transparent); }
-.px-login-legal { padding: 0 18px; }
+
 
 /* Interaction and motion corrections ------------------------------ */
 .toggle::after { left: 2px; transition: transform var(--motion-fast) var(--ease-out); }
@@ -548,3 +523,109 @@ body.oo-connected .px-ordering-sample-label { display: none; }
   .px-shop-card,
   .px-order-history article { border: 1px solid currentColor; box-shadow: none; }
 }
+
+/* ---------- Rewards and Home: Gifts and Point Shop as a swipe row (Dec 9) ----------
+   Hub supplies the items; the merchant picks "Swipe row" or "List" and edits the heading and line under it. */
+.prog-card.is-carousel { padding: 14px 0 14px 14px; cursor: default; }
+.prog-card.is-carousel > :is(.kicker, .prog-title, .prog-sub, .rw-img, .rw-btn) { display: none !important; }
+.prog-card:not(.is-carousel) > :is(.rw-car-head, .rw-car-sub, .rw-car) { display: none; }
+.rw-car-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-right: 14px; }
+.rw-car-title { font-size: 13px; font-weight: 700; }
+.rw-car-all { flex: none; padding: 0; border: 0; background: none; color: var(--p-accent); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.rw-car-sub { margin: 2px 0 10px; padding-right: 14px; color: var(--p-text-muted); font-size: 10px; line-height: 1.4; }
+.rw-car-sub:empty { margin-bottom: 8px; }
+.rw-car, .jf-hub-items.carousel { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 14px 2px 0; }
+.jf-hub-items.carousel { margin-right: -15px; }
+.rw-car::-webkit-scrollbar, .jf-hub-items.carousel::-webkit-scrollbar { display: none; }
+/* One item card, three looks (Dec 9). Swipe row (the default here): a big photo with the copy on it, a frosted tag on
+   top (the Gift's kind or the item's price) and a frosted panel at the bottom, over a soft shade so the words always read. */
+.jf-car-card { position: relative; isolation: isolate; overflow: hidden; flex: 0 0 66%; scroll-snap-align: start; height: 150px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 8px; border-radius: 14px; background: #1d1d28; color: #fff; box-shadow: 0 6px 16px rgba(20,20,40,.16); cursor: pointer; }
+.jf-car-card:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+.jf-car-card > .px-shop-art { position: absolute; inset: 0; z-index: -2; height: auto; border-radius: 0; background-size: cover; background-position: center; }
+.jf-car-card::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,.2) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 48%, rgba(0,0,0,.55) 100%); pointer-events: none; }
+.jf-car-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid rgba(255,255,255,.38); border-radius: 999px; background: rgba(255,255,255,.2); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); font-size: 8.5px; font-weight: 750; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.jf-car-copy { align-self: stretch; display: grid; gap: 2px; padding: 7px 9px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: rgba(18,18,28,.3); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
+.jf-car-copy b { font-size: 11.5px; line-height: 1.25; }
+.jf-car-copy span { font-size: 8.5px; opacity: .88; }
+/* Not enough points yet: the photo goes grey, the price gets a lock, and the copy says how many points are missing. */
+.jf-car-card.is-locked > .px-shop-art { filter: grayscale(.9) brightness(.85); }
+.jf-car-card.is-locked .jf-car-tag::before { content: ''; width: 8px; height: 8px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2' fill='black'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2' fill='black'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* Cards (Home): the same photo tiles in two columns, no swiping. Two Gifts, or the four Point Shop items. */
+.jf-hub-items.cards .jf-car-card { height: 122px; }
+.jf-hub-items.cards [data-jf-gift]:nth-child(n+3) { display: none; }
+/* List (Rewards and Home): up to 3 items, one under another, a small photo on the left and the tag on the right. */
+.prog-card.is-list .rw-car { flex-direction: column; overflow: visible; scroll-snap-type: none; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) .jf-car-card { flex: none; height: auto; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 6px 10px 6px 6px; border: 1px solid var(--p-border); border-radius: 12px; background: var(--p-panel); color: var(--p-text); box-shadow: none; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) .jf-car-card::after { display: none; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) .jf-car-card > .px-shop-art { position: static; grid-area: 1 / 1; width: 44px; height: 44px; border-radius: 9px; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) .jf-car-copy { grid-area: 1 / 2; align-self: center; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) .jf-car-copy span { color: var(--p-text-muted); opacity: 1; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) .jf-car-tag { grid-area: 1 / 3; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--p-text-muted); text-shadow: none; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) [data-jf-shop]:not(.is-locked) .jf-car-tag { color: var(--p-accent); font-weight: 800; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) .jf-car-card:nth-child(n+4) { display: none; }
+/* A Gift's kind goes above its name, so a long kind ("Birthday gift") doesn't squeeze the name. */
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) [data-jf-gift] > .px-shop-art { grid-row: 1 / span 2; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) [data-jf-gift] .jf-car-tag { grid-area: 1 / 2; align-self: end; color: var(--p-accent); font-size: 7.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+:is(.prog-card.is-list .rw-car, .jf-hub-items.list) [data-jf-gift] .jf-car-copy { grid-area: 2 / 2 / 3 / 4; align-self: start; }
+/* No Gifts, no section: a Member with no Gifts and a guest don't see Gifts on Rewards or Home, in any layout. */
+body[data-member-empty] .prog-card.is-carousel[data-rw-tile="gifts"],
+body[data-member-preview="guest"] .prog-card.is-carousel[data-rw-tile="gifts"],
+body[data-member-preview="guest"] [data-widget="jf-gifts"],
+[data-widget="jf-gifts"]:has(.jf-hub-items:empty) { display: none !important; }
+
+/* The Member's points on Rewards: a copy of Home's points card. Guests have no points, so it hides. */
+.rw-points-slot { margin: 0 0 12px; }
+.rw-points-slot:empty { display: none; }
+.rw-member-bar { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; box-sizing: border-box; border-radius: 16px; background: var(--p-accent); color: var(--p-accent-ink, #fff); }
+.rw-mb-gifts { flex: none; display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px 0 9px; border: 1px solid rgba(255, 255, 255, .34); border-radius: 999px; background: rgba(255, 255, 255, .16); color: inherit; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.rw-mb-gifts svg { width: 17px; height: 17px; }
+body[data-member-preview="guest"] .rw-member-bar .jf-fold-guest { display: flex; }
+body[data-member-preview="guest"] .rw-member-bar :is(.jf-fold-member, .jf-fold-track, .rw-mb-gifts) { display: none; }
+.rw-points-slot > * { margin: 0 !important; }
+
+/* ---------- Gift and Point Shop drawers (Dec 9) ----------
+   Content comes from Hub. A Gift drawer is read-only details. A Point Shop item is bought with points: detail,
+   a short confirm, then "It's in your Gifts". */
+.jf-drawer .modal-sheet .jf-dv-terms, .jf-drawer .modal-sheet .jf-dv-terms p { text-align: left; }
+.jf-dv[hidden] { display: none !important; }
+.jf-dv-art.px-shop-art { height: 118px; margin: 18px 0 12px; border-radius: 14px; background-size: cover; background-position: center; }
+.jf-dv-kind { display: block; color: var(--p-accent); font-size: 8.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; text-align: center; }
+.jf-dv-title { margin: 3px 0 10px; color: var(--p-text); font-size: 13.5px; font-weight: 750; text-align: center; }
+.jf-dv-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--p-border); color: var(--p-text-muted); font-size: 10px; }
+.jf-dv-row b { color: var(--p-text); }
+.jf-dv-terms { padding: 8px 0 4px; border-top: 1px solid var(--p-border); font-size: 10px; line-height: 1.45; color: var(--p-text); }
+.jf-dv-terms span { display: block; margin-bottom: 3px; color: var(--p-text-muted); }
+.jf-dv-btn { display: block; width: 100%; min-height: 36px; margin-top: 12px; border: 0; border-radius: 999px; background: var(--p-accent); color: var(--p-accent-ink, #fff); font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.jf-dv-btn:disabled { background: var(--p-panel-2); color: var(--p-text-muted); cursor: default; }
+.jf-dv-btn.ghost { margin-top: 6px; background: transparent; color: var(--p-text); }
+.jf-dv-note { margin: 6px 0 0; color: var(--p-text-muted); font-size: 9.5px; text-align: center; }
+.jf-dv-center { padding-top: 18px; text-align: center; }
+.jf-dv-check { display: grid; place-items: center; width: 44px; height: 44px; margin: 4px auto 8px; border-radius: 50%; background: color-mix(in srgb, var(--p-accent) 14%, var(--p-panel)); color: var(--p-accent); font-size: 20px; font-weight: 800; }
+
+/* ---------- Guest Sign in (Dec 9): cover in the brand colour, logo, one field, then code, then "Nice to meet you" ---------- */
+.px-login-page { background: var(--p-bg); }
+.px-login-cover { position: relative; height: 132px; flex: none; background: linear-gradient(150deg, var(--p-accent), color-mix(in srgb, var(--p-accent) 55%, #000)); }
+.px-login-back { position: absolute; top: 34px; left: 10px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255,255,255,.88); color: #111; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+.px-login-mark { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); display: grid; place-items: center; width: 52px; height: 52px; border: 3px solid var(--p-bg); border-radius: 16px; background: var(--p-accent); color: var(--p-accent-ink, #fff); font-size: 20px; font-weight: 800; }
+.px-login-scroll { padding: 34px 16px 18px; }
+.px-login-view { display: grid; gap: 6px; text-align: left; }
+.px-login-view[hidden] { display: none; }
+.px-login-brand { color: var(--p-text-muted); font-size: 9px; font-weight: 700; text-align: center; }
+.px-login-view h2 { margin: 2px 0 0; color: var(--p-text); font-size: 17px; letter-spacing: -.03em; text-align: center; }
+.px-login-view > p { margin: 0 0 8px; color: var(--p-text-muted); font-size: 9.5px; line-height: 1.45; text-align: center; }
+.px-login-view > label { margin-top: 4px; color: var(--p-text); font-size: 8.5px; font-weight: 700; }
+.px-login-view > label span { color: var(--p-text-muted); font-weight: 500; }
+.px-login-field { width: 100%; min-height: 34px; padding: 0 10px; border: 1px solid var(--p-border); border-radius: 10px; background: var(--p-panel); color: var(--p-text); font: inherit; font-size: 10px; }
+.px-login-primary, .px-login-social { width: 100%; min-height: 36px; margin-top: 6px; border-radius: 999px; font: inherit; font-size: 10px; font-weight: 750; cursor: pointer; }
+.px-login-primary { border: 0; background: var(--p-accent); color: var(--p-accent-ink, #fff); }
+.px-login-social { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 0; border: 1px solid var(--p-border); background: var(--p-panel); color: var(--p-text); }
+.px-login-social svg { width: 13px; height: 13px; }
+.px-login-divider { display: flex; align-items: center; gap: 7px; margin: 6px 0 2px; color: var(--p-text-muted); font-size: 8px; }
+.px-login-divider::before, .px-login-divider::after { content: ''; height: 1px; flex: 1; background: var(--p-border); }
+.px-login-legal { margin: 6px 0 0; color: var(--p-text-muted); font-size: 7.5px; line-height: 1.45; text-align: center; }
+.px-login-code { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 4px 0; }
+.px-login-code span { display: grid; place-items: center; height: 36px; border: 1px solid var(--p-border); border-radius: 9px; background: var(--p-panel); color: var(--p-text); font-size: 14px; font-weight: 750; }
+.px-login-code span:empty { border-color: var(--p-accent); }
+.px-login-code span:empty ~ span:empty { border-color: var(--p-border); }
+.px-login-link { border: 0; background: none; color: var(--p-accent); font: inherit; font-size: 9px; font-weight: 700; cursor: pointer; }
+.px-login-terms { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--p-text); font-size: 8.5px; }

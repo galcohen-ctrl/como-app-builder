@@ -2,6 +2,7 @@ import { bindMemberField, memberCopy, memberRenderer } from '../prototype/multiL
 import { LANGUAGE_CATALOG } from '../prototype/languageState.js';
 import { copy, esc, fixtureTranslations, LOCALES } from './journey-copy.js';
 import { navIcon } from './nav-icons.js';
+import { SAMPLE_BALANCE, SAMPLE_GIFTS, SAMPLE_SHOP, formatPoints, giftCardHtml, photoUrl, shopCardHtml } from '../prototype/hubSamples.js';
 import { homeTemplate, homeLayoutOf, templateKeys, nativeFallback, ORDER_CARD, NEEDS_NATIVE } from './home-templates.js';
 
 const MORE_ICONS = {
@@ -10,7 +11,7 @@ const MORE_ICONS = {
 };
 export const PAGES = {
   home: 'Home', rewards: 'Rewards', order: 'Online ordering', locations: 'Locations',
-  menu: 'Menu', more: 'More', about: 'About Us', contact: 'Contact Us', qr: 'My QR Code', account: 'Profile',
+  menu: 'Menu', more: 'More', about: 'About Us', contact: 'Contact Us', qr: 'My QR Code', account: 'Account',
   story: 'Our Story', referral: 'Refer a Friend', orders: 'My Orders',
   gifts: 'My Gifts', 'point-shop': 'Point Shop', 'share-credit': 'Share Credit',
 };
@@ -23,7 +24,7 @@ const HUB_MORE = {
 // More starts with the same pages for everyone (Gal, 2026-11-11), so a merchant never lands on an empty More. Refer a
 // Friend isn't one of them (Gal, Nov 29): its offer must come from a Gift in Hub, so it's added only when the merchant picks one.
 export const MORE_STARTER = ['about', 'contact', 'qr'];
-export const STOCK = { order: ORDER_CARD, points: 'profile', reorder: 'order-again', featured: 'top-items' };
+export const STOCK = { order: ORDER_CARD, points: 'profile', reorder: 'order-again' };
 export const HOME_CHOICES = {
   order: ['Order online card', 'A photo and an Order button.'],
   points: ['Points & loyalty progress', 'Points balance and progress to the next reward.'],
@@ -31,7 +32,6 @@ export const HOME_CHOICES = {
   shop: ['Point Shop', 'Items Members can buy with points.'],
   punch: ['Punch Card', 'Stamps toward a free item.'],
   reorder: ['Order again', 'Repeat a past order in one tap.'],
-  featured: ['Featured items', 'Highlights from your connected menu.'],
 };
 export const safeURL = value => {
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) && !!url.hostname.includes('.'); }
@@ -146,7 +146,7 @@ export function createJourney(ctx, changed) {
   function homeChoices() {
     const benefits = ['points', 'gifts', 'shop', 'punch'];
     if (!hasOrdering()) return benefits;
-    return ['order', ...benefits, ...(state.order.kind === 'native' ? ['reorder', 'featured'] : [])];
+    return ['order', ...benefits, ...(state.order.kind === 'native' ? ['reorder'] : [])];
   }
   function hasOrdering() { return state.order.offered ?? (state.focus === 'ordering' || !!state.order.kind); }
   function navigation() {
@@ -376,7 +376,7 @@ export function createJourney(ctx, changed) {
     panel.innerHTML = `<div class="cp-detail-header"><button class="cp-back" type="button">‹</button><h2 class="cp-detail-title">${HOME_CHOICES[key][0]}</h2></div>
       <p class="cp-page-sub">Hub owns the content and eligibility. These controls change its presentation on Home.</p>
       <div class="cp-field"><label>Section heading</label><input class="cp-input-text jf-block-title" value="${esc(state.blocks[key].title)}"></div>
-      <div class="cp-field"><label>Layout</label><select class="cp-select jf-block-layout"><option value="cards">Cards</option><option value="list">List</option></select></div>
+      <div class="cp-field jf-asks-layout"><label>Layout</label><div class="cp-radio-group jf-block-layout" role="group" aria-label="Layout">${[['cards', key === 'punch' ? 'Full cards' : 'Cards'], ['list', 'List'], ['carousel', 'Swipe row']].map(([v, l]) => `<button type="button" class="cp-radio" data-jf-layout="${v}">${l}</button>`).join('')}</div></div>
       <p class="cp-info">Illustrative Hub content. A Member with no eligible Gifts is a valid Member state, not an unfinished app.</p>`;
     document.getElementById('cp-home').appendChild(panel);
     panel.querySelector('.cp-back').addEventListener('click', () => ctx.closeL3Panel());
@@ -384,20 +384,26 @@ export function createJourney(ctx, changed) {
     input.addEventListener('input', () => { state.blocks[key].title = input.value; ctx.markDirty(); renderBlocks(); });
     bindMemberField(ctx, input, `journey:${key}:title`, state.blocks[key].title);
     fieldPages.set(input, 'home');
-    panel.querySelector('select').addEventListener('change', event => { state.blocks[key].layout = event.target.value; renderBlocks(); ctx.markDirty(); });
+    // Buttons, not a <select>: the native dropdown didn't apply its choice in every browser (Gal, Dec 9).
+    panel.querySelector('.jf-block-layout').addEventListener('click', event => {
+      const option = event.target.closest('[data-jf-layout]');
+      if (!option || state.blocks[key].layout === option.dataset.jfLayout) return;
+      state.blocks[key].layout = option.dataset.jfLayout; renderBlocks(); ctx.markDirty();
+    });
     widgetPanels.set(key, { element, row, panel });
   }
+  // Home punch cards (Dec 9): two sample cards, so the Layout choice shows a real difference. Hub owns the real ones.
+  const SAMPLE_PUNCH = [{ name: 'Coffee Punch Card', on: 7, of: 10, prize: 'Free coffee after 10 stamps' }, { name: 'Lunch Punch Card', on: 2, of: 6, prize: 'Free lunch after 6 stamps' }];
   function hubCards(key) {
-    if (key === 'gifts') {
-      // Tapping a Gift or Deal opens the gift sheet (set up below); the onclick is what Review's phone snapshot follows.
-      // Written exactly as the browser serialises it, so renderBlocks' innerHTML comparison doesn't rebuild (and unfocus) it.
-      const card = (kind, name) => `<div class="jf-hub-card" data-jf-gift="" role="button" tabindex="0" onclick="openModal('gift')"><small>${kind}</small><b>${name}</b></div>`;
-      return state.memberEmpty ? `<p>${t('noGifts')}</p>` : `${card('Gift', t('dessert'))}${card('Deal', t('brunch'))}`;
-    }
-    if (key === 'shop') return `<div class="jf-hub-card"><b>Espresso</b><span>300 ${t('points')}</span></div><div class="jf-hub-card"><b>Tiramisu</b><span>650 ${t('points')}</span></div>`;
-    // Home Punch Card (Gal, 2026-11-26): one full-width card and one row of round stamps, not the Rewards carousel squeezed in.
-    const stamps = Array.from({ length: 10 }, (_, i) => `<i class="${i < 7 ? 'on' : ''}"></i>`).join('');
-    return `<div class="jf-punch-card"><div class="jf-punch-top"><b>Coffee Punch Card</b><span>7 of 10</span></div><div class="jf-punch-stamps" role="img" aria-label="7 of 10 stamps">${stamps}</div><small>Free coffee after 10 stamps</small></div>`;
+    // Every layout shows the same Hub items Rewards shows, so Home and Rewards never disagree about a Member's Gifts.
+    // No Gifts, no section: CSS hides an empty Gifts section (and the guest's) instead of showing a placeholder.
+    if (key === 'gifts') return state.memberEmpty ? '' : SAMPLE_GIFTS.map(giftCardHtml).join('');
+    if (key === 'shop') return SAMPLE_SHOP.map(shopCardHtml).join('');
+    // Punch Card (Gal, 2026-11-26): full-width cards with one row of round stamps. List makes each a slim progress row.
+    return SAMPLE_PUNCH.map(card => {
+      const stamps = Array.from({ length: card.of }, (_, i) => `<i class="${i < card.on ? 'on' : ''}"></i>`).join('');
+      return `<div class="jf-punch-card"><div class="jf-punch-top"><b>${card.name}</b><span>${card.on} of ${card.of}</span></div><div class="jf-punch-stamps" role="img" aria-label="${card.on} of ${card.of} stamps" style="--stamps: ${card.of}">${stamps}</div><small>${card.prize}</small></div>`;
+    }).join('');
   }
   function renderBlocks() {
     widgetPanels.forEach(({ element, row, panel }, key) => {
@@ -408,10 +414,13 @@ export function createJourney(ctx, changed) {
       const toggle = row.querySelector('.toggle');
       toggle.classList.toggle('on', config.enabled);
       toggle.setAttribute('aria-checked', String(config.enabled));
-      panel.querySelector('select').value = config.layout;
+      panel.querySelectorAll('[data-jf-layout]').forEach(b => { const on = b.dataset.jfLayout === config.layout; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
       const title = memberCopy(ctx, `journey:${key}:title`, config.title);
       const destination = key === 'shop' ? 'point-shop' : 'gifts';
-      const html = `<h3>${esc(title)}</h3><div class="jf-hub-items ${key === 'punch' ? 'punch' : config.layout}">${hubCards(key)}</div><button type="button" data-jf-page="${destination}" data-review-page="${destination}">${t('seeRewards')} ›</button>`;
+      // "See rewards" sits at the top right, next to the heading, like "View all" on Rewards (Gal, Dec 9).
+      // Punch Card has no "See rewards": the card on Home is the whole thing (Gal, Dec 9).
+      const link = key === 'punch' ? '' : `<button type="button" data-jf-page="${destination}" data-review-page="${destination}">${t('seeRewards')} ›</button>`;
+      const html = `<div class="jf-hub-head"><h3>${esc(title)}</h3>${link}</div><div class="jf-hub-items ${key === 'punch' ? 'punch ' : ''}${config.layout}">${hubCards(key)}</div>`;
       if (element.innerHTML !== html) element.innerHTML = html;
     });
     ctx.updateHomeEmptyState();
@@ -474,8 +483,8 @@ export function createJourney(ctx, changed) {
     }
     if (fold) {
       const mark = header?.querySelector('.brand-mark'), logo = mark?.classList.contains('has-logo') ? mark.style.backgroundImage : '';
-      const points = home.querySelector('.loyalty-card .lc-points b')?.textContent.trim() || '200';
-      const width = home.querySelector('.loyalty-card .lc-bar span')?.style.width || '80%';
+      const points = home.querySelector('.loyalty-card .lc-points b')?.textContent.trim() || '1,240';
+      const width = home.querySelector('.loyalty-card .lc-bar span')?.style.width || '83%';
       const profile = header?.querySelector('.icon-btn')?.outerHTML.replace(/\sid="[^"]*"/g, '') || '';
       const html = `<div class="jf-fold-bar"><span class="jf-fold-logo ${logo ? 'has-logo' : ''}" ${logo ? `style="background-image:${logo.replace(/"/g, '&quot;')}"` : ''}>${logo ? '' : esc(mark?.textContent.trim() || '')}</span>
         <span class="jf-fold-mid"><span class="jf-fold-member"><b>${SAMPLE_MEMBER}</b><span>★ ${esc(points)} pts</span></span><span class="jf-fold-track"><span style="width:${esc(width)}"></span></span>
@@ -538,6 +547,17 @@ export function createJourney(ctx, changed) {
     const html = `<div class="app-top-header"><strong>${t('order')}</strong></div><section class="jf-website">
       <h3>${t('orderOnline')}</h3>${safeURL(state.order.url) ? `<p dir="ltr">${esc(state.order.url)}</p><a href="${esc(state.order.url)}" target="_blank" rel="noopener noreferrer">${t('orderOnline')} ↗</a><small>External website preview. No native order history or auto-authentication is assumed.</small>` : '<p>Your ordering destination has not been configured yet.</p>'}</section>`;
     if (orderPage.innerHTML !== html) orderPage.innerHTML = html;
+    // Image banner (Dec 9): "Go to: Order" is offered only to merchants with ordering. Without it, a banner that pointed
+    // at Order points at Rewards, and its button text stays the merchant's.
+    document.querySelectorAll('select.hb-action').forEach(select => {
+      const option = select.querySelector('option[value="order"]');
+      if (!option) return;
+      option.hidden = option.disabled = !hasOrdering();
+      if (!hasOrdering() && select.value === 'order') {
+        select.value = 'rewards';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
   }
 
   function renderNavigation() {
@@ -618,7 +638,9 @@ export function createJourney(ctx, changed) {
     if (page === 'about' || page === 'story') return !!text(`builtin:${page}:description`, main()).trim();
     if (page.startsWith('cpage-')) {
       const record = ctx.exportPages().find(item => `cpage-${item.id}` === page);
+      // An empty Photo banner (a new page's Top banner) doesn't count until it has a photo (Gal, Dec 2).
       return !!record?.widgets.some(widget => {
+        if (widget.type === 'image') return !!widget.image && widget.image !== 'none';
         if (widget.type !== 'text') return true;
         const content = ctx.multiLanguage.get(`text:${widget.mlId}:body`, main()).trim();
         return !!content && content !== 'Write what Members should read here.';
@@ -633,6 +655,7 @@ export function createJourney(ctx, changed) {
     if (page === 'menu') return 'Choose where your menu comes from, and add it.';
     if (page === 'more') return 'Choose destinations and finish their missing content.';
     if (page === 'about' || page === 'story') return 'Write a few lines about you in the Top banner.';
+    if (page.startsWith('cpage-')) return 'Add a photo or write a few lines in the Top banner.';
     return 'Finish the linked page content.';
   }
   function tasks() {
@@ -693,61 +716,148 @@ export function createJourney(ctx, changed) {
   function missingMain() { return state.main ? fields().filter(field => !text(field.key, main()).trim()) : []; }
   function missingTranslations(lang) { return fields().filter(field => !text(field.key, lang).trim()); }
 
-  // Gifts (Gal, 2026-11-29): no gift buttons and no Gift buttons setting (replaces the Nov 18 "Order with it" / "Show code").
-  // Tapping a Gift on the phone opens a gift sheet, built from Vision's own QR sheet, with "Redeem in Store" for every merchant.
-  const giftSheet = document.createElement('div');
-  giftSheet.className = 'phone-modal jf-gift-modal';
-  giftSheet.dataset.modal = 'gift';
-  giftSheet.innerHTML = `<div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="jf-gift-sheet-title">
-      <button class="modal-close" type="button" onclick="closeModal()" aria-label="Close">✕</button>
-      <span class="jf-gift-sheet-kind" data-jf-gift-kind>Gift</span>
-      <div class="qr-title" id="jf-gift-sheet-title" data-jf-gift-name></div>
-      <span class="jf-redeem-chip">Redeem in Store</span>
-      <div class="qr-box"><div class="qr-pattern"></div></div>
-      <p class="jf-gift-sheet-hint">Show this code at the counter.</p>
-      <button class="qr-ok-btn" type="button" onclick="closeModal()">OK</button>
-    </div>`;
-  (document.querySelector('#device-frame .phone-modal[data-modal="qr"]')?.parentElement || document.querySelector('#device-frame .device-screen'))?.append(giftSheet);
-  giftSheet.addEventListener('click', event => { if (event.target === giftSheet) window.closeModal?.(); });
-  // My Gifts page: every Gift is used the same way, so each pass gets the same button, and it opens the sheet.
+  // Gifts (Gal, 2026-11-29; drawer Dec 9): tapping a Gift anywhere on the phone opens one drawer with its Hub details
+  // (photo, kind, name, valid until, terms). It's read-only in the MVP: no Use, Redeem or ordering actions.
+  const drawer = (name, html) => {
+    const node = document.createElement('div');
+    node.className = 'phone-modal jf-gift-modal jf-drawer';
+    node.dataset.modal = name;
+    node.innerHTML = `<div class="modal-sheet" role="dialog" aria-modal="true"><button class="modal-close" type="button" onclick="closeModal()" aria-label="Close">✕</button>${html}</div>`;
+    (document.querySelector('#device-frame .phone-modal[data-modal="qr"]')?.parentElement || document.querySelector('#device-frame .device-screen'))?.append(node);
+    node.addEventListener('click', event => { if (event.target === node) window.closeModal?.(); });
+    return node;
+  };
+  const view = (sheet, name) => sheet.querySelectorAll('.jf-dv').forEach(v => { v.hidden = v.dataset.view !== name; });
+  const giftSheet = drawer('gift', `
+    <div class="jf-dv" data-view="detail">
+      <div class="px-shop-art jf-dv-art" data-jf-gift-art></div>
+      <span class="jf-dv-kind" data-jf-gift-kind>Gift</span>
+      <div class="jf-dv-title" data-jf-gift-name></div>
+      <div class="jf-dv-row"><span>Valid until</span><b data-jf-gift-until></b></div>
+      <div class="jf-dv-terms"><span>Terms</span><p data-jf-gift-terms></p></div>
+    </div>`);
+  // My Gifts: every Gift is used the same way, so the passes have one plain button that opens the drawer.
   phone('gifts')?.querySelectorAll('.px-gift-pass > button').forEach(button => {
     button.removeAttribute('data-phone-action');
-    button.textContent = 'Use gift';
+    button.textContent = 'View';
     button.setAttribute('onclick', "openModal('gift')");
   });
   const giftHero = phone('gifts')?.querySelector('.px-gift-hero p');
   if (giftHero) giftHero.textContent = 'Show a gift at the counter to use it in store.';
   function fillGift(source) {
-    giftSheet.querySelector('[data-jf-gift-kind]').textContent = source.querySelector('.px-gift-kind, small')?.textContent.trim() || 'Gift';
-    giftSheet.querySelector('[data-jf-gift-name]').textContent = source.querySelector('.px-gift-copy strong, b')?.textContent.trim() || '';
+    const name = source.querySelector('.px-gift-copy strong, b')?.textContent.trim() || '';
+    const gift = SAMPLE_GIFTS.find(g => g.name === name) || SAMPLE_GIFTS[Number(source.dataset.giftI) || 0];
+    giftSheet.querySelectorAll('[data-jf-gift-kind]').forEach(n => { n.textContent = source.querySelector('.px-gift-kind, small')?.textContent.trim() || gift.kind; });
+    giftSheet.querySelectorAll('[data-jf-gift-name]').forEach(n => { n.textContent = name || gift.name; });
+    giftSheet.querySelector('[data-jf-gift-until]').textContent = gift.until;
+    giftSheet.querySelector('[data-jf-gift-terms]').textContent = gift.terms;
+    giftSheet.querySelector('[data-jf-gift-art]').className = `px-shop-art jf-dv-art ${gift.art}`;
+    giftSheet.querySelector('[data-jf-gift-art]').style.backgroundImage = photoUrl(gift);
+    view(giftSheet, 'detail');
   }
-  function openGift(source) {
-    fillGift(source);
-    window.openModal?.('gift');
+
+  // Point Shop item (Dec 9): detail → "Use 450 points?" → "It's in your Gifts". The balance is sample Hub data.
+  const shopSheet = drawer('shop-item', `
+    <div class="jf-dv" data-view="detail">
+      <div class="px-shop-art jf-dv-art" data-shop-art></div>
+      <span class="jf-dv-kind">Point Shop</span>
+      <div class="jf-dv-title" data-shop-name></div>
+      <div class="jf-dv-row"><span>Price</span><b data-shop-price></b></div>
+      <div class="jf-dv-row"><span>You have</span><b>${formatPoints(SAMPLE_BALANCE)} points</b></div>
+      <button class="jf-dv-btn" type="button" data-shop-get></button>
+    </div>
+    <div class="jf-dv jf-dv-center" data-view="confirm" hidden>
+      <div class="jf-dv-title" data-shop-confirm></div>
+      <p class="jf-dv-note" data-shop-left></p>
+      <button class="jf-dv-btn" type="button" data-shop-yes>Yes, get it</button>
+      <button class="jf-dv-btn ghost" type="button" data-shop-no>Not now</button>
+    </div>
+    <div class="jf-dv jf-dv-center" data-view="done" hidden>
+      <div class="jf-dv-check" aria-hidden="true">✓</div>
+      <div class="jf-dv-title">It’s in your Gifts</div>
+      <p class="jf-dv-note">Show it at the counter to use it.</p>
+      <button class="jf-dv-btn" type="button" data-shop-gifts>View my Gifts</button>
+      <button class="jf-dv-btn ghost" type="button" onclick="closeModal()">Done</button>
+    </div>`);
+  function fillShop(source) {
+    const name = source.querySelector('strong, b')?.textContent.trim() || '';
+    const item = SAMPLE_SHOP.find(i => i.name === name) || SAMPLE_SHOP[Number(source.dataset.jfShop) || 0];
+    const short = item.points - SAMPLE_BALANCE;
+    shopSheet.querySelector('[data-shop-art]').className = `px-shop-art jf-dv-art ${item.art}`;
+    shopSheet.querySelector('[data-shop-art]').style.backgroundImage = photoUrl(item);
+    shopSheet.querySelector('[data-shop-name]').textContent = item.name;
+    shopSheet.querySelector('[data-shop-price]').textContent = `${formatPoints(item.points)} points`;
+    const get = shopSheet.querySelector('[data-shop-get]');
+    get.disabled = short > 0;
+    get.textContent = short > 0 ? `${formatPoints(short)} points to go` : `Get it for ${formatPoints(item.points)} points`;
+    shopSheet.querySelector('[data-shop-confirm]').textContent = `Use ${formatPoints(item.points)} points for ${item.name}?`;
+    shopSheet.querySelector('[data-shop-left]').textContent = `You’ll have ${formatPoints(SAMPLE_BALANCE - item.points)} points left.`;
+    view(shopSheet, 'detail');
   }
-  // Review's phone snapshots open the sheet as last filled, so it starts with the first Gift.
+  shopSheet.querySelector('[data-shop-get]').addEventListener('click', () => view(shopSheet, 'confirm'));
+  shopSheet.querySelector('[data-shop-yes]').addEventListener('click', () => view(shopSheet, 'done'));
+  shopSheet.querySelector('[data-shop-no]').addEventListener('click', () => view(shopSheet, 'detail'));
+  shopSheet.querySelector('[data-shop-gifts]').addEventListener('click', () => { window.closeModal?.(); window.showPhonePage?.('gifts'); });
+  // Point Shop page: the item card opens the drawer, its button reads "View" (or how many points are missing).
+  phone('point-shop')?.querySelectorAll('.px-shop-card > button').forEach(button => {
+    button.removeAttribute('data-phone-action');
+    if (!button.disabled) button.textContent = 'View';
+  });
+
+  // Review's phone snapshots open each drawer as last filled, so they start with the first item.
   const firstGift = phone('gifts')?.querySelector('.px-gift-pass');
   if (firstGift) fillGift(firstGift);
+  const firstShop = phone('point-shop')?.querySelector('.px-shop-card');
+  if (firstShop) fillShop(firstShop);
+  const tapped = target => {
+    const gift = target.closest?.('#device-frame .px-gift-pass, #device-frame [data-jf-gift]');
+    if (gift) return () => { fillGift(gift); window.openModal?.('gift'); };
+    const item = target.closest?.('#device-frame .px-shop-card:not(.locked), #device-frame [data-jf-shop]');
+    if (item && !document.body.matches('[data-member-preview="guest"]')) return () => { fillShop(item); window.openModal?.('shop-item'); };
+    if (item) return () => window.showPhonePage?.('login');
+    return null;
+  };
   document.addEventListener('click', event => {
-    const gift = event.target.closest('#device-frame .px-gift-pass, #device-frame [data-jf-gift]');
-    if (!gift) return;
+    const open = tapped(event.target);
+    if (!open) return;
     event.preventDefault();
     event.stopPropagation();
-    openGift(gift);
+    open();
   }, true);
   document.addEventListener('keydown', event => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    const gift = event.target.closest?.('#device-frame [data-jf-gift]');
-    if (!gift) return;
+    const open = tapped(event.target);
+    if (!open) return;
     event.preventDefault();
-    openGift(gift);
+    open();
   }, true);
+
+  // Rewards' top bar (Gal, Dec 9): always the slim bar Home folds into, and not editable. The Member's name, points and
+  // progress, and a present with how many Gifts they can use (none, no present). A guest gets "Join and earn".
+  const GIFT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3.5-5-1.2C7 8 9.5 8 12 8zm0 0c1.5-3 5-3.5 5-1.2C17 8 14.5 8 12 8z"/></svg>';
+  function syncRewardsPoints() {
+    const slot = document.getElementById('rw-points-slot');
+    if (!slot) return;
+    const card = phone('home')?.querySelector('.loyalty-card');
+    const points = card?.querySelector('.lc-points b')?.textContent.trim() || '1,240';
+    const width = card?.querySelector('.lc-bar span')?.style.width || '83%';
+    const gifts = state.memberEmpty ? 0 : SAMPLE_GIFTS.length;
+    const present = gifts ? `<button type="button" class="rw-mb-gifts" data-jf-page="gifts" aria-label="${gifts} Gifts to use">${GIFT_ICON}<b>${gifts}</b></button>` : '';
+    const html = `<div class="rw-member-bar"><span class="jf-fold-mid"><span class="jf-fold-member"><b>${SAMPLE_MEMBER}</b><span>★ ${esc(points)} pts</span></span><span class="jf-fold-track"><span style="width:${esc(width)}"></span></span>
+      <span class="jf-fold-guest"><b>Welcome!</b><span class="jf-fold-join">Join and earn</span></span></span>${present}</div>`;
+    if (slot._html !== html) { slot.innerHTML = html; slot._html = html; }
+  }
+  const rewardsPage = phone('rewards');
+  if (rewardsPage) new MutationObserver(() => { if (rewardsPage.classList.contains('active')) syncRewardsPoints(); })
+    .observe(rewardsPage, { attributes: true, attributeFilter: ['class'] });
 
   function render() {
     if (document.querySelector('.brand-mark.has-logo')) state.logo = true;
+    document.body.toggleAttribute('data-member-empty', !!state.memberEmpty);
     renderBlocks();
     renderOrder();
     syncHomeLayout();
+    syncRewardsPoints();
     ctx.updateHomeEmptyState();
     renderNavigation();
     syncMoreList();
@@ -896,7 +1006,7 @@ export function createJourney(ctx, changed) {
   render();
   const api = {
     state, ctx, main, locale, t, text, putText, mutate, render, show, label, screens,
-    navigation, morePages, tasks, valid, reason, fields, missingTranslations, missingMain, selectedHome, homeChoices,
+    navigation, morePages, moreCandidates, tasks, valid, reason, fields, missingTranslations, missingMain, selectedHome, homeChoices,
     toggleHome, setLanguages, menuOriginal, currentSections, orderSections, setSections, sectionAvailable, ROW_OF, hasOrdering,
     syncHomeLayout, includedHomeSections,
     chooseHome(key) {

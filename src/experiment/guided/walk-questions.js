@@ -37,7 +37,7 @@ export function rowThumb(screen, key, kind) {
   if (/^image-banner-\d+$/.test(key)) return asset('new-new_image.png');
   const live = {
     profile: () => `sec-profile-${active('[data-bind-radio="loyalty-layout"]', 'value') || 'ring'}.png`,
-    'jf-gifts': () => `sec-jf-gifts-${document.querySelector('.cp-detail[data-detail="jf-gifts"] select.jf-block-layout')?.value || 'cards'}.png`,
+    'jf-gifts': () => `sec-jf-gifts-${document.querySelector('.cp-detail[data-detail="jf-gifts"] .jf-block-layout .active')?.dataset.jfLayout || 'cards'}.png`,
     'jf-punch': () => 'sec-jf-punch-cards.png', 'jf-shop': () => 'new-jf-shop.png', social: () => 'new-social.png', 'menu-reels': () => 'new-menu-reels.png',
     'order-again': () => `sec-order-again-${active('[data-oa-layout]', 'oaLayout') || 'hero'}.png`,
     'top-items': () => `sec-top-items-${active('[data-ti-layout]', 'tiLayout') || 'carousel'}.png`,
@@ -50,16 +50,16 @@ export function rowThumb(screen, key, kind) {
 const keepOrChange = (name, why, extra = {}) => ({ kind: 'change', title: `Want to change the ${name}?`, why, ...extra });
 
 export function homeQuestion(key, { adapter }) {
-  const blockSelect = id => document.querySelector(`.cp-detail[data-detail="jf-${id}"] select.jf-block-layout`);
+  const blockLayout = id => document.querySelector(`.cp-detail[data-detail="jf-${id}"] .jf-block-layout`);
   const layoutQ = (id, name, thumbs) => ({
     title: `How should ${name} look?`,
     why: `Hub decides what each Member sees. You choose how ${name} shows it.`,
     kind: thumbs ? 'thumbs' : 'choice',
-    options: thumbs ? [['cards', 'Side by side', asset(`sec-jf-${id}-cards.png`)], ['list', 'One under another', asset(`sec-jf-${id}-list.png`)]]
-      : [['cards', 'Side by side', 'Two cards in a row'], ['list', 'One under another', 'A card per row']],
-    get: () => blockSelect(id)?.value || 'cards',
-    set: value => { const select = blockSelect(id); if (select && select.value !== value) { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); } },
-    more: true, removable: true,
+    options: thumbs ? [['cards', 'Side by side', asset(`sec-jf-${id}-cards.png`)], ['list', 'One under another', asset(`sec-jf-${id}-list.png`)], ['carousel', 'Swipe row', asset(`sec-jf-${id}-carousel.png`)]]
+      : [['cards', 'Side by side', 'Two cards in a row'], ['list', 'One under another', 'A card per row'], ['carousel', 'Swipe row', 'Cards Members swipe through']],
+    get: () => blockLayout(id)?.querySelector('.active')?.dataset.jfLayout || 'cards',
+    set: value => blockLayout(id)?.querySelector(`[data-jf-layout="${value}"]`)?.click(),
+    more: true, removable: true, asks: 'layout',
   });
   if (key === 'profile' && adapter.isBrandHead?.()) return {
     // Brand header (Dec 1): the points live in the header, so moving or removing them is a Home layout choice in Branding.
@@ -98,7 +98,17 @@ export function homeQuestion(key, { adapter }) {
   };
   if (key === 'jf-shop') return layoutQ('shop', 'the Point Shop', false);
   // Keeping or dropping the Punch Card is the row's trash can now (Gal, Dec 1), so its question is about how it looks.
-  if (key === 'jf-punch') return keepOrChange('Punch Card', 'Hub runs the stamps toward a free item. Change it to edit the heading Members see above it.', { removable: true });
+  // Image banner (Dec 9): one question, its layout. Photo, headline, tap action and button text are behind "Change it".
+  const banner = key.match(/^image-banner-(\d+)$/);
+  if (banner) return {
+    title: 'How should the banner look?', why: 'Your photo with a headline and a button. Members tap it to go where you choose.', kind: 'choice',
+    options: [['wide', 'Wide', 'Photo, words under it'], ['tall', 'Tall', 'A taller photo'], ['cover', 'Cover', 'Words on the photo']],
+    get: () => document.querySelector(`#device-frame [data-widget="${key}"]`)?.dataset.hbLayout || 'wide',
+    set: value => document.querySelector(`.cp-detail[data-detail="imgbanner-${banner[1]}"] [data-hb-layout="${value}"]`)?.click(),
+    more: true, moreWhat: 'photo, headline, tap action, button text', removable: true,
+  };
+  if (key === 'jf-punch') return { ...layoutQ('punch', 'the Punch Card', false),
+    options: [['cards', 'Full cards', 'Each card with its stamps'], ['list', 'List', 'A slim progress bar per card'], ['carousel', 'Swipe row', 'Cards Members swipe through']] };
   return keepOrChange(adapter.rows().find(r => r.key === key)?.name || 'section', 'Members see it as it is on your phone. Change it to pick its photo, words or layout.', { removable: true });
 }
 
@@ -108,12 +118,20 @@ export function rewardsQuestion(key, { adapter, ctx }) {
     title: 'What should Members call this screen?', why: 'It’s on the menu bar and at the top of the screen. Keep “Rewards”, or use the word you use at the counter.', kind: 'name',
     get: () => adapter.screenName(), set: value => adapter.rename(value),
   };
-  if (key === 'gifts') return keepOrChange('My Gifts card', 'Hub decides which Gifts each Member has. The card that opens them is yours: its photo, words and button.');
+  // Gifts and Point Shop (Dec 9): the Member's Hub items as a swipe row or a list, both with "View all".
+  const rwLayoutQ = (name, why, extra = {}) => ({
+    title: `How should ${name} look?`, why, kind: 'choice',
+    options: [['carousel', 'Swipe row', 'Items side by side, with “View all”'], ['list', 'List', 'Up to 3 items, one under another, with “View all”']],
+    get: () => ctx?.rwTiles?.[key]?.layout || 'carousel',
+    set: value => ctx?.rwSetLayout?.(key, value),
+    more: true, asks: 'layout', ...extra,
+  });
+  if (key === 'gifts') return rwLayoutQ('My Gifts', 'Hub decides which Gifts each Member has. You choose how Rewards shows them.');
   if (key === 'points') {
     samplePoints ??= ctx?.rwTiles?.points?.headline || '';
     const headline = ctx?.rwTiles?.points?.headline || '';
-    return keepOrChange('Point Shop card', 'Members tap it to see what their points can buy; the items come from Hub. The card is yours: its photo, words and button.',
-      { warn: headline && headline === samplePoints ? `It says “${headline}”, which is sample text. Change it to how your Members earn points.` : '' });
+    return rwLayoutQ('the Point Shop', 'The items and prices come from Hub. You choose how Rewards shows them.',
+      { warn: headline && headline === samplePoints && ctx?.rwTiles?.points?.layout === 'card' ? `It says “${headline}”, which is sample text. Change it to how your Members earn points.` : '' });
   }
   if (key === 'punch') return keepOrChange('Punch Card', 'Hub runs the stamps toward a free item. The card is yours: its headline and description.');
   return keepOrChange(adapter.rows().find(r => r.key === key)?.name || 'section', 'Members see it as it is on your phone. Change it to edit its words, photo or button.', { removable: true });

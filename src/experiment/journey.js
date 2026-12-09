@@ -9,6 +9,7 @@ import { createRewardsAdapter } from './guided/rewards-list.js';
 import { createMoreAdapter } from './guided/more-list.js';
 import { createPageAdapter } from './guided/about-list.js';
 import { createMenuAdapter } from './guided/menu-list.js';
+import { createHubAdapter, createAccountAdapter, createCustomPageAdapter } from './guided/hub-list.js';
 import { createTranslationList } from './guided/translation-list.js';
 import { captureSamples, sampleWhat } from './guided/sample-details.js';
 import { homeQuestion, rewardsQuestion, tileImg, rowThumb, TILE_IMG } from './guided/walk-questions.js';
@@ -212,6 +213,8 @@ export function initFullJourney(ctx) {
   // The menu bar holds 5 pages in all (Gal, Nov 29): Home, Rewards (and Order) are fixed, so the rest is what's left.
   const navRoom = () => 5 - (model.hasOrdering() ? 3 : 2);
   const navigationIcon = key => navIcon(key);
+  const NAV_EXTRA_INFO = { contact: 'Ways to reach you', story: 'How it all started', referral: 'Invite friends to join', orders: 'Past orders, one tap to repeat',
+    gifts: 'Gifts ready to redeem', 'point-shop': 'Rewards to buy with points', 'share-credit': 'Send credit to a friend', account: 'Points, details and settings' };
   function navigationUI() {
     const selected = navigationSelection();
     const atMaximum = selected.length >= navRoom();
@@ -224,9 +227,44 @@ export function initFullJourney(ctx) {
       // My QR Code (Gal, 2026-11-26): in the real app this tab opens the QR sheet Members show to earn and redeem.
       ['qr','My QR Code','Members show it to earn and redeem'],
     ];
-    selected.filter(key => !choices.some(([value]) => value === key)).forEach(key => choices.push([key,model.label(key),'Your page']));
+    // The tiles stay the common picks; every other page More can hold is one dropdown away (Gal, Dec 8). A picked page
+    // becomes a checked tile and takes a menu bar slot like any other; unchecking it puts it back in the dropdown.
+    const tileKeys = choices.map(([value]) => value);
+    selected.filter(key => !tileKeys.includes(key)).forEach(key => choices.push([key,model.label(key),NAV_EXTRA_INFO[key] || 'A page you made']));
+    // Every extra page stays in the menu; the ones already in the bar show checked so they can be unticked there too.
+    const others = [...new Set([...model.moreCandidates(), ...selected])].filter(key => !tileKeys.includes(key) && !['home','rewards','order','menu'].includes(key));
+    const hub = ['gifts','point-shop','share-credit','referral'];
+    const content = key => ['contact','story'].includes(key) || key.startsWith('cpage-');
     const tabs = model.navigation().tabs;
     const phoneTarget = (value, on) => !on ? '#bottom-nav' : tabs.includes(value) ? `#bottom-nav [data-nav="${value}"]` : '#bottom-nav [data-nav="more"]';
+    // The other pages stay optional and out of the way (Gal, Dec 8–9): one quiet link opens an overlay menu that stays open
+    // while the merchant ticks several pages; Done, Escape or a click outside closes it. The last row makes a page of their own.
+    const open = !!ui.navOthersOpen;
+    const otherTile = key => {
+      const on = selected.includes(key);
+      return `<button type="button" class="jf-nav-other" id="jf-nav-other-${esc(key)}" data-j-action="page-other" data-value="${esc(key)}" role="menuitemcheckbox" aria-checked="${on}" ${!on && atMaximum ? 'disabled' : ''}>
+        <span class="jf-navigation-icon">${navigationIcon(key)}</span><span class="jf-nav-other-text"><b>${esc(model.label(key))}</b><span>${esc(NAV_EXTRA_INFO[key] || 'A page you made')}</span></span><span class="jf-nav-other-check" aria-hidden="true"></span></button>`;
+    };
+    const group = (title, keys) => keys.length ? `<div class="jf-nav-others-group" role="group" aria-label="${esc(title)}"><p class="jf-nav-others-h">${esc(title)}</p><div class="jf-nav-others-grid">${keys.map(otherTile).join('')}</div></div>` : '';
+    const picked = others.filter(key => selected.includes(key)).length;
+    const custom = ui.navCustom != null
+      ? `<div class="jf-nav-custom-form"><label class="jf-field-label" for="jf-nav-custom-name">Name your page</label>
+          <div class="jf-nav-custom-row"><input id="jf-nav-custom-name" class="jf-nav-custom-input" data-j-field="nav-custom-name" maxlength="24" placeholder="Catering, Events, Gift cards…" value="${esc(ui.navCustom)}" autocomplete="off">
+          <button type="button" class="jf-nav-custom-add" data-j-action="nav-custom-add" ${ui.navCustom.trim() ? '' : 'disabled'}>Add tab</button>
+          <button type="button" class="jf-nav-custom-cancel" data-j-action="nav-custom-cancel">Cancel</button></div>
+          <p class="br-note">You'll add its content in a later step.</p></div>`
+      : `<button type="button" class="jf-nav-other jf-nav-other-custom" id="jf-nav-other-custom" data-j-action="nav-custom" ${atMaximum ? 'disabled' : ''}>
+          <span class="jf-navigation-icon" aria-hidden="true">+</span><span class="jf-nav-other-text"><b>A page of your own</b><span>Catering, events, gift cards… you name it</span></span></button>`;
+    const dropdown = `<div class="jf-navigation-more${open ? ' is-open' : ''}">
+        <button type="button" class="jf-nav-others-toggle" id="jf-nav-others-toggle" data-j-action="nav-others" aria-expanded="${open}" aria-controls="jf-nav-others">
+          Or choose a different page${picked ? ` <span class="jf-nav-others-count">${picked} added</span>` : ''} <span class="jf-nav-others-chev" aria-hidden="true">›</span></button>
+        ${open ? `<div class="jf-nav-others" id="jf-nav-others" role="menu" aria-label="Other pages">
+          ${atMaximum ? '<p class="br-note jf-nav-others-full">Your menu bar holds 5 pages. Uncheck one to add another.</p>' : ''}
+          ${group('Ready to use', others.filter(key => !hub.includes(key) && !content(key)))}${group('From Hub', others.filter(key => hub.includes(key)))}${group('Your content', others.filter(content))}
+          <div class="jf-nav-others-group"><p class="jf-nav-others-h">Something else</p>${custom}</div>
+          <div class="jf-nav-others-foot"><span>${atMaximum ? 'Menu bar full' : `${navRoom() - selected.length} of ${navRoom()} free tab${navRoom() === 1 ? '' : 's'} left`}</span><button type="button" class="jf-nav-others-done" data-j-action="nav-others-done">Done</button></div>
+        </div>` : ''}
+      </div>`;
     return `<p class="visually-hidden" role="status" aria-live="polite">${atMaximum ? 'Your menu bar is full.' : ''}</p>
       <div class="jf-navigation-tiles" role="group" aria-label="Pages to include">${choices.map(([value,title,description]) => {
         const on = selected.includes(value);
@@ -235,7 +273,15 @@ export function initFullJourney(ctx) {
           <span class="jf-navigation-tile-top"><span class="jf-navigation-icon">${navigationIcon(value)}</span><span class="jf-navigation-check" aria-hidden="true">${on ? '✓' : ''}</span></span>
           <b id="jf-navigation-title-${value}">${esc(title)}</b><span class="jf-navigation-description" id="jf-navigation-description-${value}">${esc(description)}</span>
         </button>`;
-      }).join('')}</div>`;
+      }).join('')}</div>${dropdown}`;
+  }
+  function toggleNavigationPage(value) {
+    s.extras=navigationSelection();
+    if(s.extras.includes(value)) s.extras=s.extras.filter(key=>key!==value);
+    else if(s.extras.length<navRoom() && !(value==='menu' && model.hasOrdering())) s.extras.push(value);
+    model.render();
+    const activePage=document.querySelector('.app-page.active')?.dataset.page;
+    if(activePage==='more' && !model.navigation().tabs.includes('more') || activePage===value && !model.screens().some(screen=>screen.key===value)) model.show('home');
   }
   // Toggle tiles linked to the phone: hovering/focusing a tile highlights what it controls (data-j-target).
   function tiles(choices, selected, action, label) {
@@ -464,7 +510,7 @@ export function initFullJourney(ctx) {
       ${pageTextTask(ui.child)}<div class="br-actions">${button('child-back','Back to More')}${button('child-done','Use this page',model.valid(ui.child) ? '' : 'disabled',true)}</div>`;
     const selected = model.morePages();
     const tileTarget = key => `.app-page[data-page="more"] .more-tile[data-tile-key="${key}"]`;
-    const choices = [['about','About Us','Your story and mission.'],['contact','Contact Us','Ways to reach you.'],['story','Our Story','How it all started.'],['referral','Refer a Friend','Invite friends to join.'],['account','Profile','The Member account.'],['qr','My QR Code','The Member identifier to scan.'],['menu','Menu','The same menu, linked again.']];
+    const choices = [['about','About Us','Your story and mission.'],['contact','Contact Us','Ways to reach you.'],['story','Our Story','How it all started.'],['referral','Refer a Friend','Invite friends to join.'],['account','Account','The Member account.'],['qr','My QR Code','The Member identifier to scan.'],['menu','Menu','The same menu, linked again.']];
     const cardsHTML = selected.map((key, i) => {
       const name = esc(model.label(key));
       const move = `<span class="jf-section-move">${button('more-move','↑',`id="jf-move-more-${key}--1" data-value="${key}" data-dir="-1" aria-label="Move ${name} up" ${i === 0 ? 'disabled' : ''}`)}${button('more-move','↓',`id="jf-move-more-${key}-1" data-value="${key}" data-dir="1" aria-label="Move ${name} down" ${i === selected.length - 1 ? 'disabled' : ''}`)}</span>`;
@@ -625,7 +671,15 @@ export function initFullJourney(ctx) {
     menu: 'Show Members your menu.', more: 'Extra pages, all in one place.', order: 'How Members order online.',
     qr: 'The code Members show at the counter.', about: 'Tell Members your story.', story: 'Tell Members how it all started.', contact: 'How Members reach you.',
     translation: 'Your screens, one at a time. An empty box keeps your main language.', languages: 'Choose your app languages.',
+    gifts: 'Each Member’s Gifts, from Hub, and which tabs they see.', 'point-shop': 'Rewards Members buy with points, from Hub.',
+    'share-credit': 'Members send credit to a friend.', referral: 'Members invite friends. Both get a Gift from Hub.',
+    account: 'The Member’s details and settings.',
+    orders: 'Past orders, from your ordering connection. Check the page on the phone.',
   };
+  // Pages whose content comes from Hub or the ordering connection (Gal, Dec 8: any More page can be a tab). As a tab
+  // they're a guided step with nothing to fill in: the phone opens the page, the card says where it comes from, then Done.
+  // My Gifts, Point Shop, Share Credit and Refer a Friend have their own list step now (guided/hub-list.js, Gal, Dec 2).
+  const HUB_STEPS = ['orders'];
   function currentScreen() {
     if (ui.stage === 'review') return 'review';
     if (ui.stage === 'task') return ui.task;
@@ -967,6 +1021,11 @@ export function initFullJourney(ctx) {
     // Menu (Gal, Dec 1): where the menu comes from, then its web page, PDF, or categories.
     menu: createMenuAdapter({ ctx, model }),
     branding: createBrandAdapter() };
+  // Every other page the menu bar can hold gets the same kind of step (Gal, Dec 2): the Hub pages, Account, and a page of
+  // your own (made when it's first opened, below). Refer a Friend asks More's question: which Gift from Hub both get.
+  const referral = { get gifts() { return LIST_SCREENS.more.referralGifts; }, apply: id => LIST_SCREENS.more.applyReferral(id) };
+  for (const page of ['gifts', 'point-shop', 'share-credit', 'referral']) LIST_SCREENS[page] = createHubAdapter({ ctx, model, page, referral });
+  LIST_SCREENS.account = createAccountAdapter({ ctx, model });
   // Menu opened from a More page goes back to More when it's done.
   LIST_SCREENS.menu.backTo = () => ui.parentTask ? model.label(ui.parentTask) : null;
   listsReady = true;
@@ -978,8 +1037,12 @@ export function initFullJourney(ctx) {
     const a = LIST_SCREENS[key];
     a.walk = rowKey => { const row = a.rows().find(r => r.key === rowKey); return row ? { kind: 'panel', title: row.question || `Your ${row.name}`, why: '' } : null; };
   }
+  // The newer pages walk only through what the merchant answers: not fixed rows, and not parts that come from Hub.
+  const pageWalk = a => { a.walk = rowKey => { const row = a.rows().find(r => r.key === rowKey); return row?.editable && !row.hub ? { kind: 'panel', title: row.question || `Your ${row.name}`, why: '' } : null; }; return a; };
+  ['gifts', 'point-shop', 'share-credit', 'referral', 'account'].forEach(key => pageWalk(LIST_SCREENS[key]));
   const hasAdd = a => a.addable().some(o => !o.locked);
-  const listAdapter = key => LIST_SCREENS[key] || null;
+  const listAdapter = key => LIST_SCREENS[key] || (key?.startsWith('cpage-') && window.getCustomPages?.().some(p => p.key === key)
+    ? (LIST_SCREENS[key] = pageWalk(createCustomPageAdapter({ ctx, model, page: key }))) : null);
   const cardScreen = key => !!listAdapter(key) || QUESTION_SCREENS.includes(key);
   const activeList = () => ui.stage === 'editor' && ui.deep && !ui.setupView && listAdapter(ui.returnTask) ? ui.returnTask : null;
   ui.list = {};
@@ -1032,7 +1095,7 @@ export function initFullJourney(ctx) {
       const checked = st.checked.has(r.key) && !open, flagged = st.flag?.key === r.key, added = st.added.has(r.key);
       const sub = flagged ? esc(st.flag.message) : open ? (walking ? esc(r.question) : 'Its settings are open on the right') : r.locked ? 'Sample until ordering is connected' : esc(r.what);
       const inner = `<span class="jf-legend-num jf-lc-num ${checked ? 'is-ok' : ''} ${nums[i] ? '' : 'is-name'}" aria-hidden="true">${checked ? LC_ICON.check : nums[i] || r.chip || 'Aa'}</span>
-        <span class="jf-lc-text"><b>${name}${added ? '<span class="jf-lc-new">New</span>' : ''}${r.sample ? '<span class="jf-lc-sample">Sample details</span>' : ''}</b><small>${sub}</small>${checked ? '<span class="visually-hidden">, checked</span>' : ''}</span>`;
+        <span class="jf-lc-text"><b>${name}${added ? '<span class="jf-lc-new">New</span>' : ''}${r.sample ? '<span class="jf-lc-sample">Sample details</span>' : ''}${r.hub ? '<span class="jf-lc-hub">From Hub</span>' : ''}</b><small>${sub}</small>${checked ? '<span class="visually-hidden">, checked</span>' : ''}</span>`;
       const main = r.editable && !r.locked
         ? `<button type="button" class="jf-lc-main" id="jf-lc-row-${id}" data-j-action="lc-row" data-value="${esc(r.key)}" ${open ? 'aria-current="true"' : ''}>${inner}</button>`
         : `<span class="jf-lc-main is-static">${inner}</span>`;
@@ -1080,7 +1143,7 @@ export function initFullJourney(ctx) {
   // its settings) → the list again (drag to reorder; a row opens its settings beside the card; "+ Add another section" is
   // a pop-over above the button). Skipping is a quiet link; one blue button at a time.
   // The questions follow the list: they refresh whenever the merchant isn't mid-walk, so a section taken off drops its question and one put back asks again.
-  const walkKeys2 = a => { const st = listState(a.screen); if (!st.keys || (st.step !== 'q' && st.step !== 'add')) st.keys = a.rows().filter(r => r.editable || a.walk(r.key)).map(r => r.key); return st.keys; };
+  const walkKeys2 = a => { const st = listState(a.screen); if (!st.keys || (st.step !== 'q' && st.step !== 'add')) st.keys = a.rows().filter(r => !r.hub && (r.editable || a.walk(r.key))).map(r => r.key); return st.keys; };
   const restoreWalkKey = (a, key, at) => {
     const st = listState(a.screen);
     if (at == null || at < 0 || (st.step !== 'q' && st.step !== 'add') || st.keys.includes(key)) return;
@@ -1187,7 +1250,7 @@ export function initFullJourney(ctx) {
       // A page just added on More (Gal, Dec 1) invites its setup right in the row, until the merchant has looked at it.
       const todo = !open && !on && st.added.has(r.key) && !st.checked.has(r.key) && !!a.needsSetup?.(r.key);
       const sub = open ? 'Its settings are open on the right' : flagged ? `⚠ ${esc(st.flag.short || st.flag.message)}` : todo ? 'New page · set it up' : r.locked ? 'Sample dishes until ordering is connected' : esc(r.what);
-      const inner = `${walkMini(a, r, checked)}<span class="jf-lc-text"><b>${esc(r.name)}${st.added.has(r.key) ? '<span class="jf-lc-new">New</span>' : ''}${r.sample ? '<span class="jf-lc-sample">Sample details</span>' : ''}</b><small ${flagged ? 'class="jf-lc-flag"' : ''}>${sub}</small></span>`;
+      const inner = `${walkMini(a, r, checked)}<span class="jf-lc-text"><b>${esc(r.name)}${st.added.has(r.key) ? '<span class="jf-lc-new">New</span>' : ''}${r.sample ? '<span class="jf-lc-sample">Sample details</span>' : ''}${r.hub ? '<span class="jf-lc-hub">From Hub</span>' : ''}</b><small ${flagged ? 'class="jf-lc-flag"' : ''}>${sub}</small></span>`;
       const tail = todo ? '<span class="jf-wk-setup" aria-hidden="true">Set up</span>' : '<span class="jf-wk-chev" aria-hidden="true">›</span>';
       const main = !r.editable ? `<span class="jf-lc-main is-static">${inner}</span>` : `<button type="button" class="jf-lc-main ${todo ? 'has-todo' : ''}" id="jf-lc-row-${id}" data-j-action="lc-row" data-value="${esc(r.key)}" ${open ? 'aria-current="true"' : ''}>${inner}${tail}</button>`;
       // The trash can (Gal, Dec 1): taking a section off also drops its question; it comes back from "Add a section".
@@ -1989,6 +2052,7 @@ export function initFullJourney(ctx) {
         target: () => visible('#ms-build-scratch') || visible('#ms-new-category') || visible('#ms-add-category') });
       return items;
     }
+    if (HUB_STEPS.includes(key)) return [];
     if (PAGE_STEPS.includes(key)) {
       // About Us / Our Story / Contact Us as their own tab: the docked page editor is the whole screen.
       const field = () => visible('#jf-page-host textarea') || visible('#jf-page-host input:not([type="file"])');
@@ -2511,6 +2575,7 @@ export function initFullJourney(ctx) {
   // editor is docked in the config column, in place of Vision's custom-pages list (Gal, 2026-11-18: the About Us step
   // showed the custom page panel). Undocking returns it to the third-panel body where Vision keeps it.
   const PAGE_STEPS = ['about', 'contact', 'story'];
+  const GUIDED_PAGES = key => ['gifts', 'point-shop', 'share-credit', 'referral', 'account'].includes(key) || key.startsWith('cpage-');
   function dockPage(key) {
     const detail = document.querySelector(`.bp-detail[data-bp-page="${key}"]`);
     const panel = document.getElementById('config-panel');
@@ -2525,7 +2590,7 @@ export function initFullJourney(ctx) {
   }
   function undockPage() {
     const host = document.getElementById('jf-page-host');
-    document.body.classList.remove('jf-page-step');
+    document.body.classList.remove('jf-page-step', 'jf-hub-step');
     if (!host?.firstElementChild) return;
     const detail = host.firstElementChild;
     detail.classList.remove('show');
@@ -2543,7 +2608,9 @@ export function initFullJourney(ctx) {
     document.body.dataset.bridgeStage = 'editor';
     // About Us / Our Story / Contact Us as their own tab are list cards now (Gal, Nov 29): the page's parts, each opening
     // Vision's page editor beside the card. The Full editor still opens the whole editor.
-    if (ui.deep && PAGE_STEPS.includes(key) && key === ui.task && listAdapter(key)) model.show(key);
+    if (ui.deep && key === ui.task && GUIDED_PAGES(key) && listAdapter(key)) model.show(key);
+    else if (ui.deep && HUB_STEPS.includes(key) && key === ui.task) { document.body.classList.add('jf-hub-step'); model.show(key); }
+    else if (ui.deep && PAGE_STEPS.includes(key) && key === ui.task && listAdapter(key)) model.show(key);
     else if (['about','contact','account','story'].includes(key)) { ctx.goToStep('pages'); ctx.openBuiltInPageEditor(key); if (ui.deep && PAGE_STEPS.includes(key) && key === ui.task) dockPage(key); }
     else if (key.startsWith('cpage-')) { ctx.goToStep('pages'); ctx.openDrill('cp-pages',key); model.show(key); }
     // Guided Online ordering stays off Vision's own Online ordering step: entering it re-applies an ordering preset to Home
@@ -2610,6 +2677,11 @@ export function initFullJourney(ctx) {
       // The screens list keeps its names while a third column is open (Celia, Dec 1: no hovering to find your way back).
       // It folds to the rail only while an item is open in the 4th panel (the body observer by the rail tooltip owns that).
       document.body.classList.toggle('jf-sp-folded', walkingNow && wst.step === 'q' && !!wst.fold);
+      // A setting the walk question already asks is hidden in the settings below it (Gal, Dec 9: no asking twice).
+      const lst = listing?.walk && activeList() ? listState(ui.returnTask) : null;
+      const askedKey = walkingNow && wst.step === 'q' ? walkKeys2(listing)[wst.qi] : lst?.open;
+      const asked = askedKey ? listing.walk(askedKey)?.asks : '';
+      if (asked) document.body.dataset.wkAsks = asked; else delete document.body.dataset.wkAsks;
       if (card._last !== html) { card.innerHTML = html; card._last = html; }
       placeAddPop();
       requestAnimationFrame(placeAddPop);
@@ -2665,6 +2737,8 @@ export function initFullJourney(ctx) {
     // The demo footer is gone (Gal, 2026-11-29): existing-app entry stays at ?existing=1, and Start over is in the sidebar.
     document.getElementById('bridge-footer').hidden = true;
     if (ui.flash) { const target = ui.flash; ui.flash = null; requestAnimationFrame(() => ui.flashTarget?.(target)); }
+    // Opening the page menu scrolls just enough to show all of it, Done included.
+    if (ui.navOthersReveal) { ui.navOthersReveal = false; requestAnimationFrame(() => document.getElementById('jf-nav-others')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); }
     const restoreID = ui.languageFocus || focusID;
     ui.languageFocus = null;
     if (restoreID) {
@@ -2748,6 +2822,7 @@ export function initFullJourney(ctx) {
   });
   document.addEventListener('input', event => {
     const node = event.target;
+    if (node.dataset.jField === 'nav-custom-name') { ui.navCustom = node.value; const add = document.querySelector('[data-j-action="nav-custom-add"]'); if (add) add.disabled = !node.value.trim(); return; }
     if (node.dataset.jText) { model.putText(node.dataset.jText,node.value,model.main()); return; }
     if (node.dataset.jTranslation) {
       model.show(node.dataset.jPage === 'custom' ? 'more' : node.dataset.jPage); model.putText(node.dataset.jTranslation,node.value,ui.translationLocale);
@@ -2873,14 +2948,19 @@ export function initFullJourney(ctx) {
     else if(action==='more-move'){const dir=Number(node.dataset.dir);model.moveMore(value,dir);const pages=model.morePages();const at=pages.indexOf(value);ui.languageFocus=`jf-move-more-${value}-${(dir<0&&at===0)||(dir>0&&at===pages.length-1)?-dir:dir}`;ui.flash=`.app-page[data-page="more"] .more-tile[data-tile-key="${value}"]`;}
     else if(action==='rw-remove'){document.querySelector(`#rw-widget-list [data-rw-block="${value}"] .w-del-icon`)?.click();ui.languageFocus='jf-rw-add-text';}
     else if(action==='empty-member'){s.memberEmpty=!s.memberEmpty;model.render();ui.flash=`.app-page[data-page="home"] ${HOME_TARGET.gifts}`;}
-    else if(action==='page'){
-      s.extras=navigationSelection();
-      if(s.extras.includes(value)) s.extras=s.extras.filter(key=>key!==value);
-      else if(s.extras.length<navRoom() && !(value==='menu' && model.hasOrdering())) s.extras.push(value);
-      model.render();
-      const activePage=document.querySelector('.app-page.active')?.dataset.page;
-      if(activePage==='more' && !model.navigation().tabs.includes('more') || activePage===value && !model.screens().some(screen=>screen.key===value)) model.show('home');
-    } else if(action==='next'){
+    else if(action==='page') toggleNavigationPage(value);
+    else if(action==='nav-others'){ui.navOthersOpen=!ui.navOthersOpen;ui.navCustom=null;ui.languageFocus='jf-nav-others-toggle';ui.navOthersReveal=ui.navOthersOpen;}
+    else if(action==='page-other'){toggleNavigationPage(value);ui.languageFocus=`jf-nav-other-${value}`;}
+    else if(action==='nav-others-done'){ui.navOthersOpen=false;ui.navCustom=null;ui.languageFocus='jf-nav-others-toggle';}
+    else if(action==='nav-custom'){ui.navCustom='';ui.languageFocus='jf-nav-custom-name';}
+    else if(action==='nav-custom-cancel'){ui.navCustom=null;ui.languageFocus='jf-nav-other-custom';}
+    else if(action==='nav-custom-add'){
+      const name=(ui.navCustom||'').trim();
+      const key=name&&navigationSelection().length<navRoom()?window.createCustomPage?.(name):null;
+      if(!key) return;
+      ui.navCustom=null;toggleNavigationPage(key);ui.languageFocus=`jf-nav-other-${key}`;
+    }
+    else if(action==='next'){
       if(!currentComplete()) return;
       ui.languageOpen=false;ui.languageQuery='';
       if(ui.question==='business' && !s.main) model.setLanguages('en');
@@ -3146,10 +3226,25 @@ export function initFullJourney(ctx) {
       ui.languageOpen=false;
       render();
     }
+    // A click inside the menu re-renders it, so a detached target doesn't count as outside.
+    if (ui.navOthersOpen && event.target.isConnected && !event.target.closest('.jf-navigation-more')) {
+      ui.navOthersOpen=false;ui.navCustom=null;
+      render();
+    }
   });
   document.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const group = event.target.closest('.jf-focus-options, .jf-method-tiles, .jf-business-types');
+    if (event.target.id === 'jf-nav-custom-name' && ['Enter','Escape'].includes(event.key)) {
+      event.preventDefault();event.stopImmediatePropagation();
+      document.querySelector(`[data-j-action="${event.key === 'Enter' ? 'nav-custom-add' : 'nav-custom-cancel'}"]:not([disabled])`)?.click();
+      return;
+    }
+    if (ui.navOthersOpen && event.key === 'Escape' && event.target.closest('.jf-navigation-more')) {
+      event.preventDefault();event.stopImmediatePropagation();
+      document.querySelector('[data-j-action="nav-others-done"]')?.click();
+      return;
+    }
     if (group && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)) {
       event.preventDefault();event.stopImmediatePropagation();
       const radios=[...group.querySelectorAll('[role="radio"]')];

@@ -190,7 +190,14 @@
         <div class="cp-section open">
           <div class="cp-head-row" style="display:none;">Content</div>
           <div class="cp-body">
-            <div class="cp-field">
+            <div class="cp-field jf-asks-layout">
+              <label>Layout</label>
+              <div class="cp-radio-group" id="rw-edit-layout">
+                <div class="cp-radio" data-rw-layout="carousel">Swipe row</div>
+                <div class="cp-radio" data-rw-layout="list">List</div>
+              </div>
+            </div>
+            <div class="cp-field rw-card-only">
               <label>Image</label>
               <div class="pc-edit-image-zone" id="rw-edit-image-zone">
                 <img class="pc-edit-image-preview" id="rw-edit-image-preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="" style="display:none;" />
@@ -213,7 +220,7 @@
               <label>Description</label>
               <textarea class="cp-input-text cp-textarea" id="rw-edit-desc" rows="2" placeholder="Short supporting line"></textarea>
             </div>
-            <div class="cp-field">
+            <div class="cp-field rw-card-only">
               <label>Button text</label>
               <input class="cp-input-text" id="rw-edit-btn-text" placeholder="Leave empty to hide the button" />
             </div>

@@ -1,24 +1,41 @@
-<div class="app-page px-member-experience px-login-page" data-page="login">
-  <header class="px-phone-page-head">
-    <button class="px-phone-back" type="button" onclick="showPhonePage('home')" aria-label="Back to Home">‹</button>
-    <div><strong data-phone-brand>Your Business</strong><span>Member access</span></div>
-  </header>
+<!-- Guest Sign in (Dec 9, canvas oa-welcome → oa-code → oa-join). The cover, logo and sign-in methods come from Hub and
+     the Customer Portal, so the builder has no Sign in step; this screen only follows the merchant's brand. -->
+<div class="app-page px-member-experience px-login-page" data-page="login" data-login-view="welcome">
+  <div class="px-login-cover">
+    <button class="px-login-back" type="button" data-login-back aria-label="Back">‹</button>
+    <div class="px-login-mark" id="px-login-mark">Y</div>
+  </div>
   <div class="px-member-scroll px-login-scroll">
-    <section class="px-login-welcome">
-      <div class="px-login-mark" id="px-login-mark">Y</div>
-      <span>Welcome back</span>
-      <h2>Your rewards are waiting.</h2>
-      <p>Sign in to use gifts, collect points, and see your recent orders.</p>
+    <section class="px-login-view" data-view="welcome">
+      <strong class="px-login-brand" data-phone-brand>Your Business</strong>
+      <h2>Log in or sign up</h2>
+      <p>Collect points and use your Gifts.</p>
+      <label for="login-input">Email or mobile number</label>
+      <input class="px-login-field" id="login-input" type="text" autocomplete="username" placeholder="you@example.com" />
+      <button class="px-login-primary" type="button" data-login-go="code">Continue</button>
+      <div class="px-login-divider"><span>or</span></div>
+      <button class="px-login-social" type="button" data-phone-action="Continue with Apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9s-1.9-.9-3.2-.8c-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>Continue with Apple</button>
+      <button class="px-login-social" type="button" data-phone-action="Continue with Google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.6a4.8 4.8 0 01-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.6z"/><path fill="#34A853" d="M12 22.5c2.8 0 5.2-.9 6.9-2.5l-3.4-2.6c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.7v2.7a10.5 10.5 0 009.3 5.7z"/><path fill="#FBBC05" d="M6.2 14.1a6.3 6.3 0 010-4V7.4H2.7a10.5 10.5 0 000 9.4z"/><path fill="#EA4335" d="M12 5.6c1.5 0 2.9.5 4 1.6l3-3A10.5 10.5 0 002.7 7.4l3.5 2.7C7 7.5 9.3 5.6 12 5.6z"/></svg>Continue with Google</button>
+      <p class="px-login-legal">By continuing, you agree to the membership terms and privacy policy.</p>
     </section>
-    <section class="px-login-card">
-      <div class="px-login-tabs" role="tablist" aria-label="Sign-in method"><button class="active" type="button" role="tab" aria-selected="true">Phone</button><button type="button" role="tab" aria-selected="false">Email</button></div>
-      <label for="login-input">Phone number</label>
-      <div class="px-phone-field"><span>+1</span><input id="login-input" inputmode="tel" autocomplete="tel" placeholder="(555) 000-0000" /></div>
-      <button class="px-login-primary" type="button" data-phone-action="Secure sign-in code sent">Continue securely</button>
-      <p class="px-login-help">We’ll text you a one-time code. Standard message rates may apply.</p>
-      <div class="px-login-divider"><span>New here?</span></div>
-      <button class="px-login-secondary" type="button" data-phone-action="Membership sign-up opened">Create a free membership</button>
+    <section class="px-login-view" data-view="code" hidden>
+      <h2>Enter your code</h2>
+      <p>We sent a 6-digit code to <b data-login-sent>you@example.com</b>.</p>
+      <div class="px-login-code" role="group" aria-label="6-digit code"><span>4</span><span>8</span><span>2</span><span>1</span><span></span><span></span></div>
+      <button class="px-login-primary" type="button" data-login-go="join">Verify</button>
+      <button class="px-login-link" type="button" data-phone-action="A new code is on its way">Send a new code</button>
     </section>
-    <p class="px-login-legal">By continuing, you agree to the membership terms and privacy policy.</p>
+    <section class="px-login-view" data-view="join" hidden>
+      <h2>Nice to meet you</h2>
+      <p>A few details to set up your membership.</p>
+      <label for="login-name">Name</label>
+      <input class="px-login-field" id="login-name" type="text" autocomplete="name" placeholder="Your name" />
+      <label for="login-mobile">Mobile number</label>
+      <input class="px-login-field" id="login-mobile" type="tel" autocomplete="tel" placeholder="(555) 000-0000" />
+      <label for="login-birthday">Birthday <span>(for your birthday Gift)</span></label>
+      <input class="px-login-field" id="login-birthday" type="text" placeholder="MM / DD" />
+      <label class="px-login-terms"><input type="checkbox" /> I agree to the membership terms</label>
+      <button class="px-login-primary" type="button" data-login-done>Create account</button>
+    </section>
   </div>
 </div>

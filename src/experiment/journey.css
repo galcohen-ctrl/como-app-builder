@@ -66,14 +66,15 @@
 [data-bridge-stage="wizard"][data-j-step="color"] #bottom-nav,
 [data-bridge-stage="wizard"][data-j-step="language"] #bottom-nav { visibility: hidden; }
 .jf-hub-widget { padding: 15px; margin: 12px 16px; background: var(--p-panel); color: var(--p-text); border: 1px solid var(--p-border); border-radius: 16px; }
-.jf-hub-widget h3 { font-family: var(--p-font-title,inherit); font-size: 15px; margin: 0 0 12px; }
+.jf-hub-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.jf-hub-widget h3 { min-width: 0; font-family: var(--p-font-title,inherit); font-size: 15px; margin: 0; }
 .jf-hub-items.cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
 .jf-hub-items.list { display: grid; gap: 8px; }
 .jf-hub-card { border-radius: 11px; padding: 14px 10px; min-height: 88px; background: color-mix(in srgb,var(--p-accent) 7%,var(--p-panel)); display: flex; flex-direction: column; gap: 6px; }
 .jf-hub-card small { font-size: 9px; color: var(--p-text-muted); }
 .jf-hub-card b { font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .jf-hub-card span { font-size: 10px; color: var(--p-text-muted); }
-.jf-hub-widget > button { border: 0; background: transparent; color: var(--p-accent); padding: 10px 0 0; font-size: 11px; font-weight: 650; cursor: pointer; }
+.jf-hub-head > button { flex: none; border: 0; background: transparent; color: var(--p-accent); padding: 0; font-size: 11px; font-weight: 650; white-space: nowrap; cursor: pointer; }
 .jf-hub-widget > p { font-size: 12px; line-height: 1.5; }
 .jf-punch { grid-column: 1/-1; font-size: 12px; }
 .jf-punch > div { display: flex; gap: 6px; margin-top: 12px; }
@@ -500,7 +501,8 @@ body.jf-guided .px-screen-switch { display: none !important; }
 
 /* A built-in page chosen as its own tab (About Us, Our Story, Contact Us): its editor is docked in the config column
    in place of Vision's custom-pages list. */
-body.jf-page-step #config-panel > .cp-page { display: none !important; }
+body.jf-page-step #config-panel > .cp-page, body.jf-hub-step #config-panel > .cp-page { display: none !important; }
+body.jf-hub-step #cp-breadcrumb { visibility: hidden; }
 #jf-page-host { display: none; }
 body.jf-page-step #jf-page-host { display: block; }
 body.jf-page-step #jf-page-host > .cp-detail { display: block; }
@@ -779,6 +781,48 @@ body.jf-deep-edit.l4-open #jf-cl { display: none; }
 .bridge-experiment[data-bridge-stage="wizard"][data-j-step="navigation"] .jf-navigation-description { grid-area: desc; font-size: 12.5px; }
 .bridge-experiment[data-bridge-stage="wizard"][data-j-step="navigation"] .jf-navigation-tile[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--como); }
 .bridge-experiment[data-bridge-stage="wizard"][data-j-step="navigation"] .jf-navigation-tile[aria-checked="true"] .jf-navigation-icon { color: var(--como); background: var(--como-soft); }
+/* "Add another page" (Gal, Dec 8): the rest of More's pages, under the common tiles. */
+.jf-navigation-more { position: relative; max-width: 680px; margin-top: 14px; }
+.jf-nav-others-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 8px 2px; border: 0; background: none; color: var(--como); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.jf-nav-others-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.jf-nav-others-toggle:focus-visible { outline: 2px solid var(--como); outline-offset: 2px; border-radius: 6px; }
+.jf-nav-others-chev { display: inline-block; font-size: 17px; line-height: 1; transition: transform .18s ease; }
+.jf-navigation-more.is-open .jf-nav-others-chev { transform: rotate(90deg); }
+.jf-nav-others-count { padding: 1px 7px; border-radius: 999px; background: var(--como-soft); font-size: 12px; }
+/* An overlay menu, not a section: it floats over the step and keeps the layout still. */
+.jf-nav-others { position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; display: grid; gap: 10px; width: min(640px, calc(100vw - 48px)); max-height: min(600px, 78vh); overflow-y: auto; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 18px 48px rgba(20, 16, 60, .16), 0 2px 6px rgba(20, 16, 60, .06); transform-origin: top left; animation: jf-nav-others-in .16s ease-out; }
+@keyframes jf-nav-others-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .jf-nav-others { animation: none; } .jf-nav-others-chev { transition: none; } }
+.jf-nav-others-h { margin: 0 0 4px 6px; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.jf-nav-others-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+@media (max-width: 560px) { .jf-nav-others-grid { grid-template-columns: minmax(0, 1fr); } }
+.jf-nav-other { display: grid; grid-template-columns: 32px minmax(0, 1fr) 20px; align-items: center; gap: 10px; min-width: 0; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px; background: white; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.jf-nav-other:hover:not(:disabled) { background: #f6f5fb; }
+.jf-nav-other-check { width: 18px; height: 18px; border: 1.5px solid #c9c8d3; border-radius: 5px; }
+.jf-nav-other[aria-checked="true"] .jf-nav-other-check { border-color: var(--como); background: var(--como) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat; }
+.jf-nav-other[aria-checked="true"] .jf-navigation-icon { color: var(--como) !important; background: var(--como-soft) !important; }
+.jf-nav-other:focus-visible { outline: 2px solid var(--como); outline-offset: 2px; }
+.jf-nav-other:disabled { opacity: .55; cursor: not-allowed; }
+.bridge-experiment .jf-navigation-more .jf-nav-other .jf-navigation-icon { grid-area: auto; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); background: #f4f5f7; }
+.bridge-experiment .jf-navigation-more .jf-nav-other .jf-navigation-icon svg { width: 17px; height: 17px; }
+.jf-nav-other-text { display: grid; gap: 2px; min-width: 0; }
+.jf-nav-other-text b { font-size: 14px; line-height: 1.3; }
+.jf-nav-other-text span { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.jf-nav-other-custom { grid-template-columns: 32px minmax(0, 1fr); }
+.bridge-experiment .jf-navigation-more .jf-nav-other-custom .jf-navigation-icon { color: var(--como); background: var(--como-soft); font-size: 19px; font-weight: 500; }
+.jf-nav-others-full { margin: 0; }
+.jf-nav-custom-form { display: grid; gap: 6px; padding: 4px 6px; }
+.jf-nav-others-foot { position: sticky; bottom: -14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -14px -14px; padding: 10px 14px; border-top: 1px solid var(--line); background: white; color: var(--muted); font-size: 12.5px; }
+.jf-nav-others-done { min-height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--como); color: white; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.jf-nav-others-done:focus-visible { outline: 2px solid var(--como); outline-offset: 2px; }
+.jf-nav-custom-row { display: flex; gap: 8px; }
+.jf-nav-custom-input { flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--ink); font: inherit; font-size: 14px; }
+.jf-nav-custom-input:focus-visible { outline: 2px solid var(--como); outline-offset: 1px; }
+.jf-nav-custom-add, .jf-nav-custom-cancel { min-height: 40px; padding: 0 14px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.jf-nav-custom-add { border: 0; background: var(--como); color: white; }
+.jf-nav-custom-add:disabled { opacity: .45; cursor: not-allowed; }
+.jf-nav-custom-cancel { border: 1px solid var(--line); background: white; color: var(--ink); }
+.jf-nav-custom-form .br-note { margin: 0; }
 
 /* "See it on your phone" beside the preview: large on the reveal, compact in guided setup. */
 #jf-scan { position: absolute; right: 20px; bottom: 20px; z-index: 5; display: flex; align-items: center; gap: 10px; max-width: 220px; padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: 12px; background: white; color: var(--ink); text-align: left; font: inherit; box-shadow: 0 4px 14px rgba(20, 16, 60, .08); cursor: pointer; }
@@ -1519,3 +1563,7 @@ html body.jf-walk-rail.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].br
 
 /* Dec 1 (Gal): under the Logo question, Position and Size show with initials too (Vision shows them only after an upload). */
 #l3-body:has(.jf-wk-pq) #gf-logo-controls[hidden] { display: block !important; }
+
+
+/* The walk question already asks for the layout, so the settings below it don't ask again (Gal, Dec 9). */
+body[data-wk-asks="layout"] .jf-asks-layout { display: none; }

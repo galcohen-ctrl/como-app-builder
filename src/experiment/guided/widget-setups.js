@@ -76,13 +76,6 @@ export const WIDGET_SETUPS = [
       { label: 'Show item image', type: 'toggle', find: () => $('#oa-toggle-image') },
       { label: 'Show order date + location', type: 'toggle', find: () => $('#oa-toggle-meta') },
     ] },
-  { key: 'top-items', name: 'Top Items', group: 'Ordering · needs in-app ordering', needsNative: true,
-    blurb: 'Your most popular dishes, pulled from your ordering menu.',
-    fields: [
-      { label: 'Section title', type: 'text', find: () => $('#ti-title-input') },
-      { label: 'Show price', type: 'toggle', find: () => $('#ti-toggle-price') },
-      { label: 'Show "See all" link', type: 'toggle', find: () => $('#ti-toggle-see-all') },
-    ] },
   { key: 'menu-categories', name: 'Menu categories', group: 'Ordering · needs in-app ordering', needsNative: true,
     blurb: 'Your menu categories as photo tiles, so Members jump straight to what they want.',
     fields: [
@@ -92,13 +85,13 @@ export const WIDGET_SETUPS = [
     ] },
   { key: 'jf-shop', name: 'Point Shop', group: 'Rewards', needsNative: false,
     blurb: 'What Members can get with their points, right on Home.',
-    fields: [blockHeading('jf-shop'), { label: 'Layout', type: 'segment', find: () => detail('jf-shop')?.querySelector('.jf-block-layout'), options: [['cards', 'Cards'], ['list', 'List']] }] },
+    fields: [blockHeading('jf-shop'), { label: 'Layout', type: 'segment', attr: 'data-jf-layout', find: () => detail('jf-shop')?.querySelector('.jf-block-layout'), options: [['cards', 'Cards'], ['list', 'List'], ['carousel', 'Swipe row']] }] },
   { key: 'jf-gifts', name: 'Gifts & Deals', group: 'Rewards', needsNative: false,
     blurb: 'The Gifts and Deals a Member can use right now.',
-    fields: [blockHeading('jf-gifts'), { label: 'Layout', type: 'segment', find: () => detail('jf-gifts')?.querySelector('.jf-block-layout'), options: [['cards', 'Cards'], ['list', 'List']] }] },
+    fields: [blockHeading('jf-gifts'), { label: 'Layout', type: 'segment', attr: 'data-jf-layout', find: () => detail('jf-gifts')?.querySelector('.jf-block-layout'), options: [['cards', 'Cards'], ['list', 'List'], ['carousel', 'Swipe row']] }] },
   { key: 'jf-punch', name: 'Punch Card', group: 'Rewards', needsNative: false,
     blurb: 'A Member’s stamps toward a free item.',
-    fields: [blockHeading('jf-punch')] },
+    fields: [blockHeading('jf-punch'), { label: 'Layout', type: 'segment', attr: 'data-jf-layout', find: () => detail('jf-punch')?.querySelector('.jf-block-layout'), options: [['cards', 'Cards'], ['list', 'List'], ['carousel', 'Swipe row']] }] },
   { key: 'promo', create: 'promo', name: 'Promo cards', group: 'Your own content', needsNative: false,
     blurb: 'A new set of cards for an offer or news, with a photo and a tap action.',
     prepare: promoPrepare,
@@ -150,7 +143,7 @@ export function renderSetupFields(key, setup = setupFor(key)) {
       return `<div class="ws-field ws-text"><label for="${id}">${esc(f.label)}</label>${control}</div>`;
     }
     if (f.type === 'toggle') return `<div class="ws-field ws-toggle"><span id="${id}-l">${esc(f.label)}</span><button type="button" class="ws-switch" role="switch" aria-checked="false" aria-labelledby="${id}-l" data-ws-i="${i}"></button></div>`;
-    if (f.type === 'segment') return `<div class="ws-field ws-segment"><span id="${id}-l">${esc(f.label)}</span><div class="ws-seg" role="group" aria-labelledby="${id}-l">${optionsOf(f).map(o => `<button type="button" aria-pressed="false" data-ws-i="${i}" data-value="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div></div>`;
+    if (f.type === 'segment') return `<div class="ws-field ws-segment${f.attr === 'data-jf-layout' ? ' jf-asks-layout' : ''}"><span id="${id}-l">${esc(f.label)}</span><div class="ws-seg" role="group" aria-labelledby="${id}-l">${optionsOf(f).map(o => `<button type="button" aria-pressed="false" data-ws-i="${i}" data-value="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div></div>`;
     // media: a real file input gets a proxy upload; anything else (e.g. "Add reel") is clicked through.
     return `<div class="ws-field ws-media"><span>${esc(f.label)}</span><div class="ws-thumbs" data-ws-thumbs="${i}"></div><button type="button" class="ws-media-btn" data-ws-i="${i}">${esc(f.action || 'Upload a photo')}</button><input type="file" hidden data-ws-file="${i}"></div>`;
   };

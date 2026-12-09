@@ -1,0 +1,9 @@
+/* Hub pages, Account and a page of your own as guided steps (guided/hub-list.js). Plain on purpose (Gal, Dec 2). */
+.jf-hub-off { display: none !important; }
+.jf-lc-hub { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #eef0f4; color: #4b5263; font-size: 10.5px; font-weight: 700; vertical-align: 1px; }
+.jf-hub-edit { justify-self: start; min-height: 0 !important; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--como); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.jf-hub-amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.jf-hub-opts { display: grid; gap: 6px; }
+.jf-hub-opt { min-height: 0 !important; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.jf-hub-opt[aria-pressed="true"] { border-color: var(--como); background: var(--como-soft); color: var(--como); }
+.jf-hub-edit:focus-visible, .jf-hub-opt:focus-visible { outline: 2px solid var(--como); outline-offset: 2px; }

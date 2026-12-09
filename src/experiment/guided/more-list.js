@@ -535,6 +535,9 @@ export function createMoreAdapter({ ctx, model, rerender }) {
   return {
     screen: 'more',
     home: 'more',
+    // Refer a Friend as its own tab asks the same question (guided/hub-list.js).
+    applyReferral,
+    referralGifts: REFERRAL_GIFTS,
     get noun() { return screenName(); },
     get title() { return `These are your ${screenName()} pages`; },
     intro: 'Members find these pages when they tap More. Drag to change the order; click one to set it up on the right.',

@@ -15,23 +15,30 @@ export function initMemberActions({ showToast, showPage = (key) => window.showPh
       copy.textContent = 'Copied';
       showToast?.('Invite code copied', { variant: 'success' });
     }
-    const tab = event.target.closest('.px-login-tabs [role="tab"]');
-    if (!tab) return;
-    const email = tab.textContent.trim() === 'Email';
-    document.querySelectorAll('.px-login-tabs [role="tab"]').forEach((candidate) => {
-      const active = candidate === tab;
-      candidate.classList.toggle('active', active);
-      candidate.setAttribute('aria-selected', String(active));
-    });
-    const label = document.querySelector('.px-login-card > label');
-    const prefix = document.querySelector('.px-phone-field span');
-    const input = document.getElementById('login-input');
-    if (label) label.textContent = email ? 'Email address' : 'Phone number';
-    if (prefix) prefix.hidden = email;
-    if (input) {
-      input.type = email ? 'email' : 'tel';
-      input.inputMode = email ? 'email' : 'tel';
-      input.placeholder = email ? 'you@example.com' : '(555) 000-0000';
+    // Guest Sign in: welcome → code → "Nice to meet you" (new Members only). Back steps through them, then leaves.
+    const page = event.target.closest('.px-login-page');
+    if (!page) return;
+    const show = (view) => {
+      page.dataset.loginView = view;
+      page.querySelectorAll('.px-login-view').forEach((section) => { section.hidden = section.dataset.view !== view; });
+    };
+    const go = event.target.closest('[data-login-go]');
+    if (go) {
+      const sent = page.querySelector('[data-login-sent]');
+      if (sent) sent.textContent = document.getElementById('login-input')?.value.trim() || 'you@example.com';
+      show(go.dataset.loginGo);
+      return;
+    }
+    if (event.target.closest('[data-login-back]')) {
+      const view = page.dataset.loginView;
+      if (view === 'join') show('code');
+      else if (view === 'code') show('welcome');
+      else showPage('home');
+      return;
+    }
+    if (event.target.closest('[data-login-done]')) {
+      show('welcome');
+      showToast?.('Account created. In the app, the Member lands on Home signed in.', { variant: 'success' });
     }
   });
   document.addEventListener('submit', (event) => {

@@ -187,7 +187,7 @@ function renderFields(id, specs, loaded) {
         : `<input id="${fid}" type="text" data-rwf-i="${i}" value="${value}" placeholder="${esc(f.placeholder || '')}">`}</div>`;
     }
     if (f.type === 'segment') {
-      return `<div class="ws-field ws-segment"><span id="${fid}-l">${esc(f.label)}</span><div class="ws-seg" role="group" aria-labelledby="${fid}-l">${f.options.map(([value, label]) => `<button type="button" aria-pressed="false" data-rwf-i="${i}" data-value="${esc(value)}">${esc(label)}</button>`).join('')}</div></div>`;
+      return `<div class="ws-field ws-segment${f.attr === 'data-rw-layout' ? ' jf-asks-layout' : ''}"><span id="${fid}-l">${esc(f.label)}</span><div class="ws-seg" role="group" aria-labelledby="${fid}-l">${f.options.map(([value, label]) => `<button type="button" aria-pressed="false" data-rwf-i="${i}" data-value="${esc(value)}">${esc(label)}</button>`).join('')}</div></div>`;
     }
     return `<div class="ws-field ws-media"><span>${esc(f.label)}</span><div class="ws-thumbs" data-rwf-thumbs="${i}"></div><button type="button" class="ws-media-btn" data-rwf-i="${i}">${esc(f.action || 'Upload a photo')}</button><input type="file" hidden data-rwf-file="${i}"></div>`;
   };
@@ -332,6 +332,7 @@ export function createRewardsAdapter({ ctx, model }) {
     return makePanel({
       id: key, loaded,
       specs: [
+        ...(key === 'punch' ? [] : [{ type: 'segment', label: 'Layout', attr: 'data-rw-layout', options: [['carousel', 'Swipe row'], ['list', 'List']], find: () => document.getElementById('rw-edit-layout') }]),
         { type: 'text', label: 'Headline', find: () => document.getElementById('rw-edit-headline'), fallback: phoneText('.prog-title') },
         { type: 'text', label: 'Description', multiline: true, find: () => document.getElementById('rw-edit-desc'), fallback: phoneText('.prog-sub') },
       ],

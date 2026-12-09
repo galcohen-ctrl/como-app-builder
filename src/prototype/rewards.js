@@ -1,4 +1,5 @@
 import { bindMemberField, memberCopy, memberRenderer } from './multiLanguage.js';
+import { SAMPLE_GIFTS, SAMPLE_SHOP, giftCardHtml, shopCardHtml } from './hubSamples.js';
 
 export function initRewards(ctx) {
   const { markDirty, openDrill, readImageFile } = ctx;
@@ -8,8 +9,10 @@ export function initRewards(ctx) {
   // (image + copy + button). Where each card links to is fixed by the platform.
   // ====================================================================
   const rwTiles = {
-    gifts: { name: 'My Gifts', headline: 'Active Rewards ready to be redeemed', desc: '3 rewards available · Tap to view', btnText: '', imgData: null },
-    points: { name: 'My Points Shop', headline: '1 pt per AED spent', desc: 'Trade points for gifts, discounts, and exclusive perks', btnText: '', imgData: null },
+    // Dec 9: Gifts and the Point Shop show the Member's own Hub items as a swipe row or a list. "card" (the old single card)
+    // is no longer offered but still renders for drafts saved with it.
+    gifts: { name: 'My Gifts', layout: 'carousel', headline: 'Your Gifts', desc: 'Show one at the counter to use it', btnText: '', imgData: null },
+    points: { name: 'My Points Shop', layout: 'carousel', headline: 'Point Shop', desc: 'Trade your points for treats', btnText: '', imgData: null },
     punch: { name: 'Punch Card', headline: 'Coffee Punch Card', desc: '7 of 10 · Free coffee after 10 stamps', btnText: '', imgData: null },
   };
   let rwEditKey = null;
@@ -32,6 +35,42 @@ export function initRewards(ctx) {
       btn.style.display = t.btnText.trim() ? '' : 'none';
       btn.textContent = memberCopy(ctx, `reward:${key}:btnText`, t.btnText);
     }
+    renderCarousel(key, t, el);
+  }
+
+  // A Member with no Gifts, and a guest, get no Gifts row at all (CSS on body[data-member-empty] and the guest preview).
+  function renderCarousel(key, t, el) {
+    const car = el.querySelector('.rw-car');
+    if (!car) return;
+    const on = t.layout === 'carousel' || t.layout === 'list';
+    el.classList.toggle('is-carousel', on);
+    el.classList.toggle('is-list', t.layout === 'list');
+    if (!on) return;
+    el.querySelector('.rw-car-title').textContent = memberCopy(ctx, `reward:${key}:headline`, t.headline);
+    el.querySelector('.rw-car-sub').textContent = memberCopy(ctx, `reward:${key}:desc`, t.desc);
+    const html = key === 'gifts'
+      ? SAMPLE_GIFTS.map(giftCardHtml).join('')
+      : SAMPLE_SHOP.map(shopCardHtml).join('');
+    if (car.innerHTML !== html) car.innerHTML = html;
+  }
+
+  function rwSetLayout(key, layout) {
+    const t = rwTiles[key];
+    if (!t || !('layout' in t)) return;
+    t.layout = ['list', 'card'].includes(layout) ? layout : 'carousel';
+    rwRenderPhone(key);
+    if (rwEditKey === key) rwPaintLayout(t);
+    // The guided panel asks the same question above this editor; keep its answer in step.
+    document.querySelectorAll(`[data-j-action="wk-set"][data-key="${key}"]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === t.layout)));
+    markDirty();
+  }
+  function rwPaintLayout(t) {
+    const group = document.getElementById('rw-edit-layout');
+    const field = group?.closest('.cp-field');
+    if (field) field.hidden = !('layout' in t);
+    group?.querySelectorAll('[data-rw-layout]').forEach(r => r.classList.toggle('active', r.dataset.rwLayout === (t.layout || 'carousel')));
+    // The photo and button belong to the old single card; a swipe row or list shows the Member's items instead.
+    document.querySelectorAll('[data-detail="rw-tile"] .rw-card-only').forEach(f => { f.hidden = t.layout !== 'card'; });
   }
 
   function rwPaintImageState(imgData) {
@@ -75,6 +114,7 @@ export function initRewards(ctx) {
     [['headline','rw-edit-headline'],['desc','rw-edit-desc'],['btnText','rw-edit-btn-text']].forEach(([field,id]) =>
       bindMemberField(ctx, document.getElementById(id), `reward:${key}:${field}`, t[field]));
     rwPaintImageState(t.imgData);
+    rwPaintLayout(t);
     // Editing one reward card is an item-level edit, so it opens in the third
     // panel and the reward list stays visible beside it.
     const node = document.querySelector('[data-detail="rw-tile"]');
@@ -90,6 +130,19 @@ export function initRewards(ctx) {
       rwOpenEditor(el.dataset.rwKey);
     });
   });
+
+  document.getElementById('rw-edit-layout')?.addEventListener('click', (e) => {
+    const radio = e.target.closest('[data-rw-layout]');
+    if (radio && rwEditKey) rwSetLayout(rwEditKey, radio.dataset.rwLayout);
+  });
+  // "View all" opens the full page; the cards themselves open their drawers (journey-model's capture listeners).
+  document.addEventListener('click', (e) => {
+    const all = e.target.closest('#rewards-stage .rw-car-all');
+    if (!all) return;
+    e.stopPropagation();
+    const tile = all.closest('[data-rw-tile]')?.dataset.rwTile;
+    window.showPhonePage?.(tile === 'points' ? 'point-shop' : 'gifts');
+  }, true);
 
   document.querySelector('[data-detail="rw-tile"] .cp-back')?.addEventListener('click', () => {
     window.closeL3Panel?.();
@@ -151,5 +204,5 @@ export function initRewards(ctx) {
 
   Object.keys(rwTiles).forEach(rwRenderPhone);
   memberRenderer(ctx, () => Object.keys(rwTiles).forEach(rwRenderPhone));
-  return { rwTiles, rwRenderPhone, rwPaintImageState, rwOpenEditor, rwApplyImage };
+  return { rwTiles, rwRenderPhone, rwPaintImageState, rwOpenEditor, rwApplyImage, rwSetLayout };
 }

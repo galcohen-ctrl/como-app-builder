@@ -1,14 +1,15 @@
+// Top Items ("Popular right now") is out of every Home: not feasible for dev (Gal, Dec 8).
 // Question 5 starting Homes (Gal, 2026-11-26): built only from existing Home widgets, plus the two Home widgets she
 // approved (Gifts & Deals, Punch Card). The online-ordering promo card is Vision's `promo-webview` widget.
 export const ORDER_CARD = 'promo-webview';
 // Need in-app (native) ordering. With a website link these aren't available and the Home falls back to the Order online card.
-export const NEEDS_NATIVE = ['order-again', 'top-items', 'menu-categories'];
-const NATIVE_NOTE = 'Order Again, Top Items and Menu need in-app ordering. With a website link, your Home starts with the Order online card instead.';
-const WEBSITE_NOTE = 'With a website link, Order Again, Top Items and Menu aren’t available, so this Home starts with the Order online card.';
+export const NEEDS_NATIVE = ['order-again', 'menu-categories'];
+const NATIVE_NOTE = 'Order Again and Menu need in-app ordering. With a website link, your Home starts with the Order online card instead.';
+const WEBSITE_NOTE = 'With a website link, Order Again and Menu aren’t available, so this Home starts with the Order online card.';
 const homes = {
-  shortcuts: { title: 'Order the usual', icon: 'reorder', tile: 'Their last order and your popular dishes first.', rows: ['order-again', 'top-items', 'profile'], native: true },
+  shortcuts: { title: 'Order the usual', icon: 'reorder', tile: 'Their last order first, then their points.', rows: ['order-again', 'profile'], native: true },
   // Brand header (Gal and Celia, Dec 1; Celia's "Split-Header Hero"): the Member's points sit at the top, in the brand color.
-  menu: { title: 'Browse the menu', icon: 'menu', tile: 'Their points in your brand header, then your menu and popular dishes.', rows: ['profile', 'menu-categories', 'top-items'], native: true, layout: 'brand' },
+  menu: { title: 'Browse the menu', icon: 'menu', tile: 'Their points in your brand header, then your menu.', rows: ['profile', 'menu-categories'], native: true, layout: 'brand' },
   photo: { title: 'Go straight to Order', icon: 'photo', tile: 'One full-screen photo with an Order button.', rows: [ORDER_CARD],
     note: 'As the only section, the card fills the screen. In the builder you can put the button at the top, center or bottom.' },
   rewards: { title: 'Check my rewards', icon: 'points', tile: 'Their points in your brand header, then Gifts and the Punch Card.', rows: ['profile', 'jf-gifts', 'jf-punch'], layout: 'brand' },

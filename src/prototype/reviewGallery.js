@@ -286,7 +286,7 @@ export function initReviewPhone(initialPage) {
     const inboxScroll = document.querySelector('[data-inbox-scroll]')?.scrollTop || 0;
     const inboxDetailScroll = document.querySelector('[data-inbox-detail]')?.scrollTop || 0;
     const previousInput = document.getElementById('login-input');
-    const loginState = previousInput ? { value: previousInput.value, email: previousInput.type === 'email' } : null;
+    const loginState = previousInput ? { value: previousInput.value } : null;
     document.body.className = [...payload.classes, 'review-phone'].join(' ');
     document.body.dataset.memberPreview = payload.member;
     document.body.dataset.iconStyle = payload.iconStyle;
@@ -308,8 +308,6 @@ export function initReviewPhone(initialPage) {
     showPage(currentPage);
     document.getElementById('app-shell').scrollTop = previousScroll;
     if (loginState) {
-      const tab = [...document.querySelectorAll('.px-login-tabs [role="tab"]')].find((element) => element.textContent.trim() === (loginState.email ? 'Email' : 'Phone'));
-      tab?.click();
       document.getElementById('login-input').value = loginState.value;
     }
     const modal = previousModal || pendingModal;

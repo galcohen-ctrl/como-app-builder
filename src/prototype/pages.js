@@ -480,6 +480,8 @@ export function initPages(ctx) {
     return page;
   }
   window.createPageFlow = createPageFlow;
+  // The wizard's menu bar step makes a named page without opening its editor; the page gets its own guided step later.
+  window.createCustomPage = (name) => keyOf(createPage({ name: String(name || '').trim().slice(0, 24) || 'New page' }));
 
   /* ------------------------------------------------------- Placement modal */
 
@@ -613,6 +615,30 @@ export function initPages(ctx) {
   /* ------------------------------------------------------------ Public API */
 
   window.getCustomPages = () => pages.map((page) => ({ id: page.id, key: keyOf(page), name: page.name }));
+  // The guided step for a page of your own (experiment/guided/hub-list.js) lists, adds and removes its sections.
+  const ordered = (page) => [...page.list.querySelectorAll('.cp-widget-row')].map((row) => page.widgets.find((widget) => widget.row === row)).filter(Boolean);
+  window.customPageSections = (key) => {
+    const page = byKey(key);
+    return page ? ordered(page).map((widget) => ({ key: widget.key, data: widget.capture(), element: widget.element, row: widget.row })) : [];
+  };
+  window.addCustomPageSection = (key, kind, saved = {}) => {
+    const page = byKey(key);
+    const instance = page && addSection(page, kind, saved);
+    if (instance) { markDirty(); changed(); }
+    return instance?.key || null;
+  };
+  window.removeCustomPageSection = (key, widgetKey) => {
+    const page = byKey(key);
+    const widget = page?.widgets.find((item) => item.key === widgetKey);
+    if (!widget) return null;
+    const saved = widget.capture();
+    widget.element?.remove();
+    widget.row?.remove();
+    syncStage(page);
+    markDirty();
+    changed();
+    return saved;
+  };
   window.getPagesReadiness = () => ({
     total: pages.length,
     unreachable: pages.filter((page) => reach(page).length === 0).map((page) => page.name),
