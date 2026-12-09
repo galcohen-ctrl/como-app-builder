@@ -629,3 +629,13 @@ body[data-member-preview="guest"] .rw-member-bar :is(.jf-fold-member, .jf-fold-t
 .px-login-code span:empty ~ span:empty { border-color: var(--p-border); }
 .px-login-link { border: 0; background: none; color: var(--p-accent); font: inherit; font-size: 9px; font-weight: 700; cursor: pointer; }
 .px-login-terms { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--p-text); font-size: 8.5px; }
+
+/* A guest has no stamps yet: one empty Punch Card that invites them to join. */
+.jf-punch-card .jf-punch-join, .punch-card .punch-join { display: none; }
+body[data-member-preview="guest"] :is(.jf-punch-card:not(:first-child), .punch-carousel .punch-card:not(:first-child), #punch-dots, .jf-punch-top span, .jf-punch-card small:not(.jf-punch-join), .punch-card .prog-sub) { display: none; }
+body[data-member-preview="guest"] .jf-punch-stamps i.on { background: none; border: 1.5px dashed color-mix(in srgb, var(--p-accent) 45%, transparent); }
+body[data-member-preview="guest"] .punch-card .punch.filled { background: var(--p-panel-2); border-color: var(--p-border); }
+body[data-member-preview="guest"] :is(.jf-punch-card .jf-punch-join, .punch-card .punch-join) { display: block; color: var(--p-accent); font-weight: 600; text-align: center; }
+body[data-member-preview="guest"] .punch-join { font-size: 9.5px; }
+body[data-member-preview="guest"] .jf-hub-items.punch.list .jf-punch-card .jf-punch-join { display: block; text-align: left; }
+body[data-member-preview="guest"] .jf-hub-items.punch.list .jf-punch-stamps i.on { border: 0; background: transparent; }

@@ -426,7 +426,7 @@
   }
   .punch-card .punches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px; }
   .punch-card .punch {
-    height: 22px; border-radius: 50%;
+    width: 100%; max-width: 24px; aspect-ratio: 1; justify-self: center; border-radius: 50%;
     background: var(--p-panel-2); border: 1px solid var(--p-border);
   }
   .punch-card .punch.filled {

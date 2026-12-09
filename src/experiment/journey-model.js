@@ -400,9 +400,9 @@ export function createJourney(ctx, changed) {
     if (key === 'gifts') return state.memberEmpty ? '' : SAMPLE_GIFTS.map(giftCardHtml).join('');
     if (key === 'shop') return SAMPLE_SHOP.map(shopCardHtml).join('');
     // Punch Card (Gal, 2026-11-26): full-width cards with one row of round stamps. List makes each a slim progress row.
-    return SAMPLE_PUNCH.map(card => {
+    return SAMPLE_PUNCH.map((card, i) => {
       const stamps = Array.from({ length: card.of }, (_, i) => `<i class="${i < card.on ? 'on' : ''}"></i>`).join('');
-      return `<div class="jf-punch-card"><div class="jf-punch-top"><b>${card.name}</b><span>${card.on} of ${card.of}</span></div><div class="jf-punch-stamps" role="img" aria-label="${card.on} of ${card.of} stamps" style="--stamps: ${card.of}">${stamps}</div><small>${card.prize}</small></div>`;
+      return `<div class="jf-punch-card"><div class="jf-punch-top"><b>${card.name}</b><span>${card.on} of ${card.of}</span></div><div class="jf-punch-stamps" role="img" aria-label="${card.on} of ${card.of} stamps" style="--stamps: ${card.of}">${stamps}</div><small>${card.prize}</small>${i ? '' : '<small class="jf-punch-join">Join to start collecting</small>'}</div>`;
     }).join('');
   }
   function renderBlocks() {
