@@ -38,7 +38,10 @@ export function initMemberActions({ showToast, showPage = (key) => window.showPh
     }
     if (event.target.closest('[data-login-done]')) {
       show('welcome');
-      showToast?.('Account created. In the app, the Member lands on Home signed in.', { variant: 'success' });
+      window.myAccount?.setMemberState?.('returning');
+      const m = window.journeyExperiment?.model;
+      if (m?.show) m.show('home'); else showPage('home');
+      showToast?.("You're in. Your points start with your next order.", { variant: 'success' });
     }
   });
   document.addEventListener('submit', (event) => {

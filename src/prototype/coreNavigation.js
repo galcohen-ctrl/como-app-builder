@@ -575,9 +575,9 @@ export function initCoreNavigation(ctx) {
     document.getElementById('bottom-nav')?.addEventListener('click', () => window.exitTapWebviewPreview?.(), true);
   })();
 
-  // My account has a guest view with "Log in or sign up" (Dec 10), so guests land there too.
+  // A guest has no My account page: it opens Sign in (Gal, Dec 11).
   function openAccountPage() {
-    showPhonePage('account');
+    showPhonePage(document.body.dataset.memberPreview === 'guest' ? 'login' : 'account');
   }
   window.openAccountPage = openAccountPage;
 

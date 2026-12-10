@@ -189,12 +189,12 @@ export function initMyAccount(ctx = {}) {
       <div class="ma-foot-links"><button type="button" data-ma="sheet:legal" data-ma-part="terms">Terms and privacy</button><button type="button" data-ma="sheet:signout" data-ma-part="signout">Sign out</button></div>
       </div>`;
   }
-  function guestView() {
-    return `<div class="ma-body ma-guest"><h1 class="ma-title">My account</h1>
-      <div class="ma-card ma-empty ma-guest-card"><div class="ma-avatar" aria-hidden="true">${I.user}</div>
-      <strong>You're browsing as a guest</strong><p>Log in to see your orders and messages, and collect points at ${B()}.</p>
-      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="go:login">Log in or sign up</button></div>
-      <div class="ma-list">${shown('language') ? row('globe', 'Language', esc(currentLang()), 'sheet:language', { part: 'language' }) : ''}${shown('help') ? row('help', 'Help', `Contact ${B()}`, 'sheet:help', { part: 'help' }) : ''}${shown('feedback') ? row('chat', 'Send feedback', `Tell ${B()} how they did`, 'sheet:feedback', { part: 'feedback' }) : ''}${row('doc', 'Terms and privacy', '', 'sheet:legal-guest', { part: 'terms' })}</div></div>`;
+  // A guest has no My account page: the tab opens Sign in (Gal, Dec 11). Language and Help sit at its foot.
+  function loginFoot() {
+    const foot = shell.querySelector('[data-ma-login-foot]');
+    if (!foot) return;
+    const html = `${shown('language') ? `<button type="button" data-ma="sheet:language" data-ma-part="language">${I.globe}<span>${esc(currentLang())}</span></button>` : ''}${shown('help') ? `<button type="button" data-ma="sheet:help" data-ma-part="help">${I.help}<span>Help</span></button>` : ''}`;
+    if (foot.dataset.html !== html) { foot.dataset.html = html; foot.innerHTML = html; }
   }
 
   /* ---------- pushed page: Personal details ---------- */
@@ -285,7 +285,7 @@ export function initMyAccount(ctx = {}) {
   function render() {
     const root = page()?.querySelector('[data-ma-root]');
     if (!root) return;
-    const html = guest() ? guestView() : member();
+    const html = guest() ? '' : member();
     if (html !== lastHtml) {
       lastHtml = html;
       root.innerHTML = html;
@@ -293,6 +293,7 @@ export function initMyAccount(ctx = {}) {
       window.syncInboxBadges?.();
     }
     renderActivity();
+    loginFoot();
     if (S.pushed && PAGES[S.pushed]) layer.querySelector('[data-ma-push-title]').textContent = PAGES[S.pushed].title;
     syncHero();
   }
@@ -304,7 +305,7 @@ export function initMyAccount(ctx = {}) {
     const back = S.activityFrom === 'more' ? esc(model()?.label?.('more') || 'More') : 'My account';
     let body;
     if (guest()) {
-      body = '<div class="ma-card ma-empty"><strong>Log in to see your activity</strong><p>Your visits, orders and rewards show up here once you log in.</p><button type="button" class="ma-btn ma-btn-primary ma-btn-sm" data-ma="go:login">Log in or sign up</button></div>';
+      body = '<div class="ma-card ma-empty"><strong>Log in to see your activity</strong><p>Your visits, orders and rewards show up here once you log in.</p><button type="button" class="ma-btn ma-btn-primary ma-btn-sm" data-ma="go:login">Join and earn</button></div>';
     } else {
       const strip = `<div class="ma-balstrip"><div><span class="ma-big">${formatPoints(empty() ? 0 : SAMPLE_BALANCE)}</span> points${usesCredit() && !empty() ? `<span class="ma-cr">${esc(MEMBER.credit)} Credit</span>` : ''}</div>${empty() ? '' : `<p>${EXPIRY.pts} points expire on ${esc(EXPIRY.on)}. <button type="button" class="ma-link" data-ma="go:rewards">Use them</button></p>`}</div>`;
       const chips = `<div class="ma-chips" role="tablist" aria-label="Filter activity">${FILTERS().map(([k, l]) => `<button type="button" role="tab" class="ma-chipf" aria-selected="${S.filter === k}" data-ma="filter:${k}">${l}</button>`).join('')}</div>`;
@@ -448,15 +449,15 @@ export function initMyAccount(ctx = {}) {
 
   // Leaving My account closes its drawer and pushed page; showing it re-renders with the latest app setup.
   const watch = (el, onShow, onHide) => el && new MutationObserver(() => (el.classList.contains('active') ? onShow() : onHide())).observe(el, { attributes: true, attributeFilter: ['class'] });
-  watch(page(), render, () => { closeSheet(); popPage(true); syncHero(); });
+  watch(page(), () => { if (guest()) { loginFoot(); window.showPhonePage?.('login'); return; } render(); }, () => { closeSheet(); popPage(true); syncHero(); });
   watch(activityPage(), renderActivity, () => { S.filter = 'all'; closeSheet(); renderActivity(); });
-  new MutationObserver(() => { closeSheet(); popPage(true); render(); }).observe(document.body, { attributes: true, attributeFilter: ['data-member-preview', 'data-member-empty'] });
+  new MutationObserver(() => { closeSheet(); popPage(true); if (guest() && page()?.classList.contains('active')) window.showPhonePage?.('login'); render(); }).observe(document.body, { attributes: true, attributeFilter: ['data-member-preview', 'data-member-empty'] });
 
   function renderMyAccount(switches) {
     if (switches) S.on = { ...ACCOUNT_SWITCHES, ...switches };
     render();
   }
-  window.myAccount = { render: renderMyAccount, state: S, openSheet, pushPage, popPage, closeSheet, openActivity };
+  window.myAccount = { render: renderMyAccount, setMemberState, state: S, openSheet, pushPage, popPage, closeSheet, openActivity };
   window.renderMyAccount = renderMyAccount;
   render();
   return { renderMyAccount };

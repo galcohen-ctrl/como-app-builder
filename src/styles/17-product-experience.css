@@ -625,6 +625,10 @@ body[data-member-preview="guest"] .rw-member-bar :is(.jf-fold-member, .jf-fold-t
 .px-login-divider { display: flex; align-items: center; gap: 7px; margin: 6px 0 2px; color: var(--p-text-muted); font-size: 8px; }
 .px-login-divider::before, .px-login-divider::after { content: ''; height: 1px; flex: 1; background: var(--p-border); }
 .px-login-legal { margin: 6px 0 0; color: var(--p-text-muted); font-size: 7.5px; line-height: 1.45; text-align: center; }
+.px-login-foot { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+.px-login-foot:empty { display: none; }
+.px-login-foot button { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--p-text) 6%, transparent); color: var(--p-text); font: inherit; font-size: 8.5px; font-weight: 600; cursor: pointer; }
+.px-login-foot svg { width: 11px; height: 11px; color: var(--p-text-muted); }
 .px-login-code { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 4px 0; }
 .px-login-code span { display: grid; place-items: center; height: 36px; border: 1px solid var(--p-border); border-radius: 9px; background: var(--p-panel); color: var(--p-text); font-size: 14px; font-weight: 750; }
 .px-login-code span:empty { border-color: var(--p-accent); }
