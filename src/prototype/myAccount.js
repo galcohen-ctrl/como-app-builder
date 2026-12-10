@@ -75,6 +75,7 @@ export function initMyAccount(ctx = {}) {
   const screen = document.querySelector('#device-frame .device-screen');
   const shell = document.getElementById('app-shell');
   const page = () => shell?.querySelector('.app-page[data-page="account"]');
+  const loginPage = () => shell?.querySelector('.app-page[data-page="login"]');
   const activityPage = () => shell?.querySelector('.app-page[data-page="activity"]');
   if (!screen || !shell || !page()) return {};
 
@@ -449,7 +450,15 @@ export function initMyAccount(ctx = {}) {
 
   // Leaving My account closes its drawer and pushed page; showing it re-renders with the latest app setup.
   const watch = (el, onShow, onHide) => el && new MutationObserver(() => (el.classList.contains('active') ? onShow() : onHide())).observe(el, { attributes: true, attributeFilter: ['class'] });
-  watch(page(), () => { if (guest()) { loginFoot(); window.showPhonePage?.('login'); return; } render(); }, () => { closeSheet(); popPage(true); syncHero(); });
+  watch(page(), () => { if (guest()) { loginFoot(); window.showPhonePage?.('login'); loginPage()?.setAttribute('data-from-tab', ''); return; } render(); }, () => { closeSheet(); popPage(true); syncHero(); });
+  // Opened from the My account tab, Sign in is the tab's own page, so it has no back arrow on its first screen.
+  // Leaving Sign in starts it over next time.
+  watch(loginPage(), () => {}, () => {
+    const l = loginPage();
+    l.removeAttribute('data-from-tab');
+    l.dataset.loginView = 'welcome';
+    l.querySelectorAll('.px-login-view').forEach((v) => { v.hidden = v.dataset.view !== 'welcome'; });
+  });
   watch(activityPage(), renderActivity, () => { S.filter = 'all'; closeSheet(); renderActivity(); });
   new MutationObserver(() => { closeSheet(); popPage(true); if (guest() && page()?.classList.contains('active')) window.showPhonePage?.('login'); render(); }).observe(document.body, { attributes: true, attributeFilter: ['data-member-preview', 'data-member-empty'] });
 

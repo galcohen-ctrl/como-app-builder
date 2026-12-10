@@ -608,6 +608,7 @@ body[data-member-preview="guest"] .rw-member-bar :is(.jf-fold-member, .jf-fold-t
 .px-login-page { background: var(--p-bg); }
 .px-login-cover { position: relative; height: 132px; flex: none; background: linear-gradient(150deg, var(--p-accent), color-mix(in srgb, var(--p-accent) 55%, #000)); }
 .px-login-back { position: absolute; top: 34px; left: 10px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255,255,255,.88); color: #111; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+.px-login-page[data-from-tab][data-login-view="welcome"] .px-login-back { display: none; }
 .px-login-mark { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); display: grid; place-items: center; width: 52px; height: 52px; border: 3px solid var(--p-bg); border-radius: 16px; background: var(--p-accent); color: var(--p-accent-ink, #fff); font-size: 20px; font-weight: 800; }
 .px-login-scroll { padding: 34px 16px 18px; }
 .px-login-view { display: grid; gap: 6px; text-align: left; }
