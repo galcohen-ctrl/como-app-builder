@@ -22,6 +22,7 @@ import { initInbox } from './inbox.js';
 import { initImageAdjust } from './imageAdjust.js';
 import { initLaunchScreen } from './launchScreen.js';
 import { initBuiltInPages } from './builtinPages.js';
+import { initMyAccount } from './myAccount.js';
 import { initPages } from './pages.js';
 import { initPhoneLock } from './phoneLock.js';
 import { initMoreTiles } from './moreTiles.js';
@@ -60,6 +61,7 @@ export function initPrototype({ bridgeExperiment = false, fullJourney = false } 
   Object.assign(runtime, initInbox(runtime));
   if (!bridgeExperiment) Object.assign(runtime, initPhoneLock(runtime));
   Object.assign(runtime, initReviewGallery(runtime));
+  Object.assign(runtime, initMyAccount(runtime));
   Object.assign(runtime, initBuiltInPages(runtime));
   Object.assign(runtime, initMoreTiles(runtime));
   Object.assign(runtime, initMultiLanguage(runtime));

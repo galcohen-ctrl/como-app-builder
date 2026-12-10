@@ -6,7 +6,7 @@
  */
 
 const NAME_TO_KEY = {
-  Home: 'home', 'My Account': 'account', 'My Orders': 'orders', 'Loyalty Rewards': 'rewards',
+  Home: 'home', 'My Account': 'account', 'Activity': 'activity', 'Loyalty Rewards': 'rewards',
   'Our Menu': 'menu', 'Find a Cafe': 'locations', 'Refer a Friend': 'referral', 'Our Story': 'story',
   'Contact Us': 'contact', 'About Us': 'about', 'Share Credit': 'share-credit', 'My Gifts': 'gifts', 'Point Shop': 'point-shop',
 };

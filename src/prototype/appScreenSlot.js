@@ -2,13 +2,13 @@ import { createWebsiteEditor } from './websiteScreen.js';
 import { bindMemberField, memberCopy, memberRenderer } from './multiLanguage.js';
 
 const CHOICES = [
-  ['menu', 'Menu'], ['account', 'My Account'], ['orders', 'My Orders'], ['referral', 'Refer a Friend'],
+  ['menu', 'Menu'], ['account', 'My Account'], ['referral', 'Refer a Friend'],
   ['gifts', 'My Gifts'], ['point-shop', 'Point Shop'], ['story', 'Our Story'], ['contact', 'Contact Us'],
   ['about', 'About Us'], ['share-credit', 'Share Credit'], ['locations', 'Locations'], ['more', 'More'],
   ['custom', 'My page'], ['website', 'Your Web Page'],
 ];
 const FALLBACK_BUILTINS = [
-  ['account', 'My Account', true], ['orders', 'My Orders', true], ['referral', 'Refer a Friend', true], ['story', 'Our Story', true],
+  ['account', 'My Account', true], ['activity', 'Activity', false], ['referral', 'Refer a Friend', true], ['story', 'Our Story', true],
   ['contact', 'Contact Us', true], ['about', 'About Us', true], ['gifts', 'My Gifts', false], ['point-shop', 'Point Shop', false], ['share-credit', 'Share Credit', false],
 ].map(([key, label, editable]) => ({ key, label, editable }));
 const PATHS = [
@@ -24,7 +24,7 @@ const SLOT_CHOICES = CHOICES.filter(([key]) => !ALREADY_A_TAB.has(key));
 const NAV_ICONS = {
   menu: '<path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v16"/>',
   account: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0116 0v1"/>',
-  orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  activity: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   referral: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"/>',
   gifts: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M4 12h16v9a1 1 0 01-1 1H5a1 1 0 01-1-1v-9zM12 8v14"/><path d="M12 8c-1.4-3.6-6-3.4-6-.9 0 2 3 1.4 6 .9zM12 8c1.4-3.6 6-3.4 6-.9 0 2-3 1.4-6 .9z"/>',
   'point-shop': '<path d="M4 8h16l-1.5 12a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 8z"/><path d="M8 8V6a4 4 0 018 0v2"/><path d="M9.5 13l1.5 1.5L15 11"/>',

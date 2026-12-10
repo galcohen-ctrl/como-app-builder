@@ -17,7 +17,7 @@ const rows = {
   personal: ['Personal details','פרטים אישיים','البيانات الشخصية','Личные данные','Informations personnelles','Datos personales','Persönliche Daten','Dados pessoais','Dati personali'],
   notifications: ['Notifications','התראות','الإشعارات','Уведомления','Notifications','Notificaciones','Benachrichtigungen','Notificações','Notifiche'],
   settings: ['Settings','הגדרות','الإعدادات','Настройки','Paramètres','Configuración','Einstellungen','Configurações','Impostazioni'],
-  orders: ['My Orders','ההזמנות שלי','طلباتي','Мои заказы','Mes commandes','Mis pedidos','Meine Bestellungen','Meus pedidos','I miei ordini'],
+  activity: ['Activity','פעילות','النشاط','Активность','Activité','Actividad','Aktivität','Atividade','Attività'],
   story: ['Our Story','הסיפור שלנו','قصتنا','Наша история','Notre histoire','Nuestra historia','Unsere Geschichte','Nossa história','La nostra storia'],
   referral: ['Refer a Friend','חבר מביא חבר','ادعُ صديقاً','Пригласить друга','Inviter un ami','Invitar a un amigo','Freund einladen','Indicar um amigo','Invita un amico'],
   myShop: ['My Points Shop','חנות הנקודות שלי','متجر نقاطي','Мой магазин баллов','Ma boutique de points','Mi tienda de puntos','Mein Punkteshop','Minha loja de pontos','Il mio negozio punti'],
@@ -60,5 +60,9 @@ export const copy = (key, locale = 'en') => rows[key]?.[LOCALES.indexOf(locale)]
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function fixtureTranslations(english) {
   const row = Object.values(rows).find(values => values[0].toLowerCase() === english.trim().toLowerCase());
-  return row ? Object.fromEntries(LOCALES.map((code, index) => [code, row[index]])) : null;
+  if (!row) return null;
+  // Matching ignores case, so keep a capitalised source (a "Points" filter chip) capitalised in every locale.
+  const lead = english.trim()[0];
+  const capital = lead !== lead.toLowerCase();
+  return Object.fromEntries(LOCALES.map((code, index) => [code, capital ? row[index].charAt(0).toLocaleUpperCase(code) + row[index].slice(1) : row[index]]));
 }

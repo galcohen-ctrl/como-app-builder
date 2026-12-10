@@ -575,10 +575,9 @@ export function initCoreNavigation(ctx) {
     document.getElementById('bottom-nav')?.addEventListener('click', () => window.exitTapWebviewPreview?.(), true);
   })();
 
+  // My account has a guest view with "Log in or sign up" (Dec 10), so guests land there too.
   function openAccountPage() {
-    const greetRow = document.querySelector('.greet-row');
-    const isGuest = greetRow && greetRow.classList.contains('is-guest');
-    showPhonePage(isGuest ? 'login' : 'account');
+    showPhonePage('account');
   }
   window.openAccountPage = openAccountPage;
 

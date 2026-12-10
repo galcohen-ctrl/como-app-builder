@@ -2,7 +2,7 @@
 // top to bottom, and one quick question. Three SCREEN ADAPTERS for the list card engine (see about-list.js):
 // - Hub pages (My Gifts, Point Shop, Share Credit, Refer a Friend): parts whose content comes from Hub say so ("From Hub")
 //   and link to Hub; the page title and intro line are the merchant's; one question each.
-// - Account (was Profile): the rows Members see, some switchable, some always there (Sign out, Delete account, Terms).
+// - My account (was Profile): a fixed layout whose parts the merchant shows or hides; some are always there.
 // - A page of your own: starts with a Top banner (photo, heading, a few lines) so the merchant only fills it in.
 import { esc } from '../journey-copy.js';
 import './hub-list.css';
@@ -248,92 +248,85 @@ export function createHubAdapter({ ctx, model, page, referral }) {
 
 /* -------------------------------------------------------------------- Account */
 
-// Rows Members see on Account. `toggle` drives Vision's own Account switches (builtinPages.js); the rest are phone rows.
+// My account (Dec 10, approved design "F, header 1 compact"): a fixed layout, top to bottom as Members see it. The merchant
+// only shows or hides parts; no text, colour or order changes. Switches live in builtinPages.js state.account and
+// prototype/myAccount.js draws the phone. Credit shows by itself when the business uses it, and orders show by
+// themselves when Members can order in the app, so neither has a switch.
 const ACCOUNT = [
-  { key: 'card', name: 'Membership card', what: 'Name, tier and points balance', sel: '.px-membership-card', hub: true },
-  { key: 'profile', name: 'Edit profile', what: 'Name, email, phone and birthday', sel: '.px-profile-actions button[data-phone-action="Edit profile opened"]', toggle: 'settings' },
-  { key: 'gifts', name: 'Gifts and Point Shop', what: 'Shortcuts to the Member’s Gifts and points', sel: '.px-profile-actions button[onclick*="gifts"], .px-membership-balance > button', toggle: 'gifts' },
-  { key: 'orders', name: 'Order history', what: 'Past orders and Order again', sel: '.px-profile-actions button[onclick*="orders"]', toggle: 'orders', needs: 'ordering' },
-  { key: 'notifications', name: 'Notifications', what: 'Messages, rewards and order updates', sel: '.px-profile-list .inbox-entry' },
-  { key: 'language', name: 'Language', what: 'Members pick one of your app languages', sel: '.jf-acc-language', needs: 'languages' },
-  { key: 'terms', name: 'Terms and privacy', what: 'Your terms and privacy policy', sel: '.jf-acc-terms', hub: true, always: true },
-  { key: 'signout', name: 'Sign out', what: 'Always shown', sel: '.px-sign-out', always: true },
-  { key: 'delete', name: 'Delete account', what: 'Always shown · Apple requires it', sel: '.jf-acc-delete', always: true },
+  { key: 'details', name: 'Personal details', always: true },
+  { key: 'qr', name: 'QR code button' },
+  { key: 'progress', name: 'Progress ring' },
+  { key: 'loyalty', name: 'Points and Gifts' },
+  { key: 'inbox', name: 'Inbox', always: true },
+  { key: 'gifts', name: 'Gifts shortcut' },
+  { key: 'wallet', name: 'Wallet pass' },
+  { key: 'referral', name: 'Refer a friend' },
+  { key: 'activity', name: 'Activity', always: true },
+  { key: 'language', name: 'Language', needs: 'languages' },
+  { key: 'help', name: 'Help' },
+  { key: 'feedback', name: 'Send feedback' },
+  { key: 'terms', name: 'Terms and privacy', always: true },
+  { key: 'signout', name: 'Sign out', always: true },
 ];
 
 export function createAccountAdapter({ ctx, model }) {
-  const s = model.state, page = 'account', PAGE = `#app-shell .app-page[data-page="${page}"]`;
-  const copy = headerCopy({ s, page, defaults: { title: 'Account', intro: 'Membership and preferences' } });
-  const off = () => s.accountOff ||= [];
-  const allowed = row => row.needs === 'ordering' ? !!s.order?.offered : row.needs === 'languages' ? ctx.multiLanguage.locales().length > 1 : true;
-  const shown = row => allowed(row) && (row.always || !off().includes(row.key));
-
-  // Vision's base Account omits MVP-only decisions (such as Delete account), so shape it once.
-  function prepare() {
-    const root = document.querySelector(PAGE);
-    if (!root || root.dataset.jfAccount) return;
-    root.dataset.jfAccount = '1';
-    const rows = [...root.querySelectorAll('.px-profile-list > button')];
-    const byText = text => rows.find(b => b.querySelector('strong')?.textContent.trim().startsWith(text));
-    byText('Language')?.classList.add('jf-acc-language');
-    byText('Privacy')?.classList.add('jf-acc-terms');
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'px-sign-out jf-acc-delete';
-    del.dataset.phoneAction = 'Delete account opened';
-    del.textContent = 'Delete account';
-    root.querySelector('.px-sign-out:not(.jf-acc-delete)')?.after(del);
-  }
-  const els = row => [...document.querySelectorAll(row.sel.split(',').map(sel => `${PAGE} ${sel.trim()}`).join(','))];
-  function paint() {
-    prepare();
-    copy.paint();
-    const toggles = Object.fromEntries(ACCOUNT.filter(r => r.toggle).map(r => [r.toggle, shown(r)]));
-    const current = window.exportBuiltInPages?.().pages?.account || {};
-    if (Object.entries(toggles).some(([k, v]) => current[k] !== v) || current.payments) window.importBuiltInPages?.({ pages: { account: { ...toggles, payments: false } } });
-    ACCOUNT.forEach(row => els(row).forEach(el => { el.dataset.jfPart = row.key; if (!row.toggle) el.classList.toggle(OFF, !shown(row)); }));
-    // "Use points" on the card follows Gifts and Point Shop too.
-    document.querySelector(`${PAGE} .px-membership-balance > button`)?.classList.toggle(OFF, !shown(ACCOUNT[2]));
-  }
-  const setOff = (key, value) => { s.accountOff = value ? [...new Set([...off(), key])] : off().filter(k => k !== key); paint(); };
+  const page = 'account', PAGE = `#app-shell .app-page[data-page="${page}"]`;
+  const switches = () => window.exportBuiltInPages?.().pages?.account || {};
+  const setSwitch = (key, on) => window.importBuiltInPages?.({ pages: { account: { [key]: on } } });
+  const allowed = row => row.needs === 'languages' ? ctx.multiLanguage.locales().length > 1 : true;
+  const shown = row => allowed(row) && (row.always || !!switches()[row.key]);
 
   function rows() {
-    paint();
-    const { title, intro } = copy.get();
-    return [titleRow(title, intro), ...ACCOUNT.filter(shown).map(r => ({
-      key: r.key, name: r.name, what: r.hub ? r.what : r.what, question: r.name, hub: !!r.hub,
-      pinned: false, locked: false, editable: !!r.hub, removable: !r.always && !r.hub,
-    }))];
+    window.renderMyAccount?.();
+    return ACCOUNT.filter(shown).map(r => ({
+      key: r.key, name: r.name, what: r.what, question: r.name, hub: !!r.hub,
+      pinned: false, locked: false, editable: false, removable: !r.always,
+    }));
   }
   return {
     screen: page,
     home: page,
-    get noun() { return copy.get().title || 'Account'; },
-    get title() { return `This is your ${copy.get().title || 'Account'} page`; },
-    intro: 'Members open it from their picture at the top of the app, and from the menu bar if you put it there. Take off a row Members don’t need; the last three are always there.',
-    itemNoun: ['row', 'rows'],
-    addLabel: 'Add a row',
-    addHint: () => 'Put back a row you took off',
-    groups: ['Rows you can add'],
+    noun: 'My account',
+    title: 'This is your My account page',
+    intro: 'Members open it from their picture at the top of the app, and from the menu bar if you put it there. The layout is fixed: take off a part Members don’t need, or put it back. Personal details, Inbox, Activity, Terms and privacy, and Sign out are always there.',
+    itemNoun: ['part', 'parts'],
+    addLabel: 'Add a part',
+    addHint: () => 'Put back a part you took off',
+    groups: ['Parts you can add'],
     sortable: false,
     previewable: false,
     rows,
-    target: key => key === TITLE_KEY ? `${PAGE} .px-phone-page-head > div` : `${PAGE} [data-jf-part="${key}"]`,
+    target: key => `${PAGE} [data-ma-part="${key}"]`,
     reorder: () => {},
-    addable: () => ACCOUNT.filter(r => allowed(r) && !shown(r)).map(r => ({ key: r.key, name: r.name, what: r.what, group: 'Rows you can add', locked: false })),
-    lockNote: () => (s.order?.offered ? null : 'Order history shows once Members can order in the app.'),
+    addable: () => ACCOUNT.filter(r => !r.always && allowed(r) && !switches()[r.key]).map(r => ({ key: r.key, name: r.name, what: r.what, group: 'Parts you can add', locked: false })),
+    lockNote: () => (ctx.multiLanguage.locales().length > 1 ? null : 'Language shows once your app has two or more languages.'),
     preview: () => null,
     clearPreview: () => {},
     previewKey: () => null,
-    commit: key => { setOff(key, false); return key; },
-    remove: key => setOff(key, true),
-    undoRemove: key => setOff(key, false),
-    panel(key) {
-      if (key === TITLE_KEY) return titlePanel({ model, page, get: copy.get, set: copy.set });
-      const row = ACCOUNT.find(r => r.key === key);
-      return row?.hub ? hubPanel({ ctx, model, page, what: `${row.what}.` }) : null;
-    },
+    commit: key => { setSwitch(key, true); return key; },
+    remove: key => setSwitch(key, false),
+    undoRemove: key => setSwitch(key, true),
+    panel: () => null,
     valid: () => ({ ok: true }),
+    // Gal, Dec 10: the merchant only switches parts on or off, so the step is one short list of switches, no walk.
+    flowCard: ({ doneButton } = {}) => {
+      window.renderMyAccount?.();
+      const on = switches();
+      const sw = r => `<li class="jf-acc-sw" data-j-target="${esc(`${PAGE} [data-ma-part="${r.key}"]`)}"><span id="jf-acc-${r.key}-l">${esc(r.name)}</span><button type="button" class="ws-switch" role="switch" id="jf-acc-${r.key}" aria-checked="${!!on[r.key]}" aria-labelledby="jf-acc-${r.key}-l" data-j-action="pf-acc" data-value="${r.key}"></button></li>`;
+      const always = ACCOUNT.filter(r => r.always).map(r => r.name).join(', ');
+      return `<div class="jf-qcard jf-acc">
+        <h2 class="jf-qtitle" id="jf-q-title" tabindex="-1">My account</h2>
+        <p class="jf-qwhy">Choose what Members see.</p>
+        <ul class="jf-acc-list" aria-labelledby="jf-q-title">${ACCOUNT.filter(r => !r.always && allowed(r)).map(sw).join('')}</ul>
+        <p class="jf-acc-always">Always shown: ${esc(always)}.</p>
+        <div class="jf-lc-foot">${doneButton || ''}</div></div>`;
+    },
+    flowAction: (action, value) => {
+      if (action !== 'pf-acc') return null;
+      setSwitch(value, !switches()[value]);
+      window.renderMyAccount?.();
+      return `jf-acc-${value}`;
+    },
   };
 }
 

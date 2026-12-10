@@ -573,6 +573,8 @@ body[data-member-preview="guest"] .prog-card.is-carousel[data-rw-tile="gifts"],
 body[data-member-preview="guest"] [data-widget="jf-gifts"],
 [data-widget="jf-gifts"]:has(.jf-hub-items:empty) { display: none !important; }
 
+body[data-member-preview="guest"] [data-widget="order-again"] { display: none !important; }
+
 /* The Member's points on Rewards: a copy of Home's points card. Guests have no points, so it hides. */
 .rw-points-slot { margin: 0 0 12px; }
 .rw-points-slot:empty { display: none; }

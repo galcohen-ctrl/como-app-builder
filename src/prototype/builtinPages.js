@@ -1,10 +1,13 @@
 import builtinPagesHtml from '../templates/config/builtin-pages.html?raw';
 import { bindMemberField, memberCopy, memberRenderer } from './multiLanguage.js';
+import { ACCOUNT_SWITCHES } from './myAccount.js';
 
 /*
  * Built-in page editors. Each built-in screen with fixed content (My Account,
- * My Orders, Refer a Friend, Our Story, About Us, Contact Us) gets its own editor
- * in the third panel (#l3-body). Fields drive the matching phone page live.
+ * Refer a Friend, Our Story, About Us, Contact Us) gets its own editor in the
+ * third panel (#l3-body). Fields drive the matching phone page live. Activity has
+ * nothing to set up, so it has no editor. My Account only shows or hides parts of
+ * a fixed layout; myAccount.js draws it from state.account.
  * Public contract (window): BUILTIN_PAGES, openBuiltInPageEditor, closeBuiltInPageEditor,
  * exportBuiltInPages, importBuiltInPages.
  */
@@ -12,7 +15,7 @@ import { bindMemberField, memberCopy, memberRenderer } from './multiLanguage.js'
 const PAGES = [
   { key: 'menu', label: 'Menu', editable: false },
   { key: 'account', label: 'My Account', editable: true },
-  { key: 'orders', label: 'My Orders', editable: true },
+  { key: 'activity', label: 'Activity', editable: false },
   { key: 'referral', label: 'Refer a Friend', editable: true },
   { key: 'story', label: 'Our Story', editable: true },
   { key: 'contact', label: 'Contact Us', editable: true },
@@ -22,7 +25,7 @@ const PAGES = [
   { key: 'share-credit', label: 'Share Credit', editable: false },
 ];
 
-const TEMPLATE_FOR = { account: 'account', orders: 'orders', referral: 'referral', story: 'about-us', about: 'about-us', contact: 'contact' };
+const TEMPLATE_FOR = { account: 'account', referral: 'referral', story: 'about-us', about: 'about-us', contact: 'contact' };
 const ABOUT_COPY = {
   story: { title: 'Our Story', desc: 'Tell Members who you are and why you started.', cta1Hint: 'Opens your Locations screen.' },
   about: { title: 'About Us', desc: 'Share what makes your business special.', cta1Hint: 'Opens your Rewards screen.' },
@@ -33,7 +36,6 @@ const ICON = {
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 17v3a2 2 0 0 1-2 2C10 22 2 14 2 4a2 2 0 0 1 2-2h3l2 6-3 2a16 16 0 0 0 8 8l2-3z"/></svg>',
   mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
-  card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
 };
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -58,8 +60,7 @@ function defaults(phoneImage) {
     { title: 'A little extra', desc: 'Rewards that make the next visit even better.' },
   ];
   return {
-    account: { settings: true, gifts: true, payments: false, orders: true },
-    orders: { active: true, history: true, reorder: true },
+    account: { ...ACCOUNT_SWITCHES },
     referral: {
       image: null,
       headline: 'Give $10. Get $10.',
@@ -262,31 +263,7 @@ export function initBuiltInPages(ctx = {}) {
     return localized;
   }
 
-  function prepareAccount() {
-    const page = phonePage('account');
-    const row = page?.querySelector('.px-profile-actions');
-    if (!row) return;
-    const byLabel = (label) => [...row.querySelectorAll('button')].find((b) => b.textContent.trim() === label);
-    const payments = document.createElement('button');
-    payments.type = 'button';
-    payments.dataset.phoneAction = 'Payment methods opened';
-    payments.innerHTML = `${ICON.card}<span>Payments</span>`;
-    byLabel('My gifts')?.after(payments);
-    refs.account = { row, settings: byLabel('Edit profile'), gifts: byLabel('My gifts'), payments, orders: byLabel('Orders') };
-  }
-
   function preparePhonePages() {
-    prepareAccount();
-
-    const orders = phonePage('orders');
-    if (orders) {
-      refs.orders = {
-        active: orders.querySelector('.px-active-order'),
-        head: orders.querySelector('.px-section-head'),
-        history: orders.querySelector('.px-order-history'),
-      };
-    }
-
     const referral = phonePage('referral');
     const hero = referral?.querySelector('.px-referral-hero');
     if (hero) {
@@ -317,23 +294,7 @@ export function initBuiltInPages(ctx = {}) {
   }
 
   function renderAccount() {
-    const r = refs.account;
-    if (!r) return;
-    const s = state.account;
-    ['settings', 'gifts', 'payments', 'orders'].forEach((name) => display(r[name], s[name]));
-    const visible = ['settings', 'gifts', 'payments', 'orders'].filter((name) => s[name]).length;
-    display(r.row, visible > 0);
-    r.row.style.gridTemplateColumns = `repeat(${Math.max(visible, 1)}, 1fr)`;
-  }
-
-  function renderOrders() {
-    const r = refs.orders;
-    if (!r) return;
-    const s = state.orders;
-    display(r.active, s.active);
-    display(r.head, s.history);
-    display(r.history, s.history);
-    r.history?.querySelectorAll('button').forEach((b) => display(b, s.reorder));
+    ctx.renderMyAccount?.(state.account);
   }
 
   function renderReferral() {
@@ -424,7 +385,6 @@ export function initBuiltInPages(ctx = {}) {
 
   function renderPhone(key) {
     if (key === 'account') renderAccount();
-    else if (key === 'orders') renderOrders();
     else if (key === 'referral') renderReferral();
     else if (key === 'story' || key === 'about') renderAbout(key);
     else if (key === 'contact') renderContact();

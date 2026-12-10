@@ -1567,3 +1567,10 @@ html body.jf-walk-rail.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].br
 
 /* The walk question already asks for the layout, so the settings below it don't ask again (Gal, Dec 9). */
 body[data-wk-asks="layout"] .jf-asks-layout { display: none; }
+
+/* My account step: one short list of switches (Gal, Dec 10) */
+.jf-acc-list { list-style: none; margin: 14px 0 0; padding: 0; border: 1px solid var(--line, #e3e6ef); border-radius: 12px; overflow: hidden; }
+.jf-acc-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; font-size: 14px; font-weight: 500; color: var(--ink); }
+.jf-acc-sw + .jf-acc-sw { border-top: 1px solid var(--line, #e3e6ef); }
+.jf-acc-always { margin: 12px 2px 0; font-size: 12.5px; color: var(--muted, #6b7180); }
+.jf-acc .jf-lc-foot { margin-top: 18px; }

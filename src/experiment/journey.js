@@ -213,7 +213,7 @@ export function initFullJourney(ctx) {
   // The menu bar holds 5 pages in all (Gal, Nov 29): Home, Rewards (and Order) are fixed, so the rest is what's left.
   const navRoom = () => 5 - (model.hasOrdering() ? 3 : 2);
   const navigationIcon = key => navIcon(key);
-  const NAV_EXTRA_INFO = { contact: 'Ways to reach you', story: 'How it all started', referral: 'Invite friends to join', orders: 'Past orders, one tap to repeat',
+  const NAV_EXTRA_INFO = { contact: 'Ways to reach you', story: 'How it all started', referral: 'Invite friends to join',
     gifts: 'Gifts ready to redeem', 'point-shop': 'Rewards to buy with points', 'share-credit': 'Send credit to a friend', account: 'Points, details and settings' };
   function navigationUI() {
     const selected = navigationSelection();
@@ -232,7 +232,8 @@ export function initFullJourney(ctx) {
     const tileKeys = choices.map(([value]) => value);
     selected.filter(key => !tileKeys.includes(key)).forEach(key => choices.push([key,model.label(key),NAV_EXTRA_INFO[key] || 'A page you made']));
     // Every extra page stays in the menu; the ones already in the bar show checked so they can be unticked there too.
-    const others = [...new Set([...model.moreCandidates(), ...selected])].filter(key => !tileKeys.includes(key) && !['home','rewards','order','menu'].includes(key));
+    // Activity is reached from My account and More only, never the menu bar (Dec 10).
+    const others = [...new Set([...model.moreCandidates(), ...selected])].filter(key => !tileKeys.includes(key) && !['home','rewards','order','menu','activity'].includes(key));
     const hub = ['gifts','point-shop','share-credit','referral'];
     const content = key => ['contact','story'].includes(key) || key.startsWith('cpage-');
     const tabs = model.navigation().tabs;
@@ -674,12 +675,12 @@ export function initFullJourney(ctx) {
     gifts: 'Each Member’s Gifts, from Hub, and which tabs they see.', 'point-shop': 'Rewards Members buy with points, from Hub.',
     'share-credit': 'Members send credit to a friend.', referral: 'Members invite friends. Both get a Gift from Hub.',
     account: 'The Member’s details and settings.',
-    orders: 'Past orders, from your ordering connection. Check the page on the phone.',
   };
   // Pages whose content comes from Hub or the ordering connection (Gal, Dec 8: any More page can be a tab). As a tab
   // they're a guided step with nothing to fill in: the phone opens the page, the card says where it comes from, then Done.
   // My Gifts, Point Shop, Share Credit and Refer a Friend have their own list step now (guided/hub-list.js, Gal, Dec 2).
-  const HUB_STEPS = ['orders'];
+  // Activity (was My Orders, Dec 10) can't be a tab: it opens from My account and More only.
+  const HUB_STEPS = [];
   function currentScreen() {
     if (ui.stage === 'review') return 'review';
     if (ui.stage === 'task') return ui.task;
@@ -1080,7 +1081,8 @@ export function initFullJourney(ctx) {
   }
   function listCard(a) {
     // A screen can hand its column to a flow of its own (More's "A page of your own"), with its own way back.
-    const flow = a.flowCard?.();
+    const nextUp = a.flowCard && nextTaskAfter(a.screen);
+    const flow = a.flowCard?.({ doneButton: a.flowCard && button('lc-skip', nextUp ? `Looks good · Next: ${esc(nextUp.label)} →` : 'Looks good · Review your app', 'id="jf-lc-skip"', true) });
     if (flow) return flow;
     if (a.walk) return walkCard(a);
     const st = listState(a.screen), rows = a.rows(), noun = esc(a.noun);
@@ -1156,7 +1158,7 @@ export function initFullJourney(ctx) {
     const tick = checked ? `<i>${LC_ICON.check}</i>` : '';
     if (r.chip) return `<span class="jf-wk-mini is-chip" aria-hidden="true">${r.chip}${tick}</span>`;
     const url = r.unnumbered || !TILE_IMG[a.screen] ? null : rowThumb(a.screen, r.key, r.kind);
-    const letter = r.unnumbered || TILE_IMG[a.screen] ? 'Aa' : esc(String(r.name).slice(0, 1).toUpperCase());
+    const letter = r.unnumbered || TILE_IMG[a.screen] ? 'Aa' : esc(String(r.name).replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 1).toUpperCase());
     return `<span class="jf-wk-mini ${url ? '' : 'is-name'}" ${url ? `style="background-image:url('${url}')"` : ''} aria-hidden="true">${url ? '' : letter}${tick}</span>`;
   };
   const walkName = (a, key) => a.rows().find(r => r.key === key)?.name || (key === 'screen-name' ? 'Screen name' : { 'jf-punch': 'Punch Card', punch: 'Punch Card', 'jf-gifts': 'Gifts & Deals', 'jf-shop': 'Point Shop' }[key] || 'Section');

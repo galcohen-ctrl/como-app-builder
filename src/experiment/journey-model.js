@@ -12,7 +12,7 @@ const MORE_ICONS = {
 export const PAGES = {
   home: 'Home', rewards: 'Rewards', order: 'Online ordering', locations: 'Locations',
   menu: 'Menu', more: 'More', about: 'About Us', contact: 'Contact Us', qr: 'My QR Code', account: 'Account',
-  story: 'Our Story', referral: 'Refer a Friend', orders: 'My Orders',
+  story: 'Our Story', referral: 'Refer a Friend', activity: 'Activity',
   gifts: 'My Gifts', 'point-shop': 'Point Shop', 'share-credit': 'Share Credit',
 };
 // Hub tiles Vision adds to More (appScreenSlot.js, which the full journey does not run). Content comes from Hub.
@@ -162,12 +162,12 @@ export function createJourney(ctx, changed) {
     const rank = key => { const index = state.moreOrder.indexOf(key); return index < 0 ? Infinity : index; };
     const { tabs, overflow } = navigation();
     return [...new Set([...overflow, ...state.more])]
-      .filter(key => key !== 'more' && (!tabs.includes(key) || state.moreTabs.includes(key)) && !(key === 'orders' && state.order.kind !== 'native') && !(key === 'menu' && state.order.kind === 'native'))
+      .filter(key => key !== 'more' && (!tabs.includes(key) || state.moreTabs.includes(key)) && !(key === 'menu' && state.order.kind === 'native'))
       .sort((a, b) => rank(a) - rank(b));
   }
   function moreCandidates() {
     // In-app ordering's menu is the Order tab itself, so More doesn't link it again (Gal, Dec 1).
-    return [...Object.keys(PAGES).filter(key => !['more', 'order'].includes(key) && (key !== 'orders' || state.order.kind === 'native') && (key !== 'menu' || state.order.kind !== 'native')),
+    return [...Object.keys(PAGES).filter(key => !['more', 'order'].includes(key) && (key !== 'menu' || state.order.kind !== 'native')),
       ...(window.getCustomPages?.() || []).map(page => page.key)];
   }
   // More config: a 2-column tile grid that mirrors the phone's More grid (Gal, 2026-11-11). Drag to reorder, × to remove,
@@ -623,7 +623,6 @@ export function createJourney(ctx, changed) {
       return present && Object.entries(state.blocks).every(([key, block]) => !block.enabled || text(`journey:${key}:title`, main()).trim());
     }
     if (page === 'order') return state.order.kind === 'native' ? state.order.connected : state.order.kind === 'website' && safeURL(state.order.url);
-    if (page === 'orders') return state.order.kind === 'native' && state.order.connected;
     if (page === 'menu') {
       if (state.order.kind === 'native') return state.order.connected;
       const menu = ctx.menuState;
@@ -866,6 +865,8 @@ export function createJourney(ctx, changed) {
     state.confirmed = state.confirmed.filter(page => valid(page) && (page === 'branding' || navigation().tabs.includes(page)));
     document.body.classList.toggle('jf-rtl', ['he', 'ar'].includes(locale()));
     ctx.refreshReviewGallery?.();
+    // My account follows ordering, languages and Credit (prototype/myAccount.js).
+    window.renderMyAccount?.();
   }
   function paintSystemCopy() {
     ctx.memberFields.forEach((field, input) => {

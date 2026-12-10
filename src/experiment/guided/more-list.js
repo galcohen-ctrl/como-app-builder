@@ -2,7 +2,8 @@
 // Rows: the screen's name and its layout (pinned, not pages), then the pages Members find in More, in the phone's order.
 // A page opens ONE panel beside the card (Gal's pick after the design debate): the tile on top (name, line under it, icon)
 // and, below it, what's on the page: Vision's real editor where it has one (About Us, Our Story, Contact Us, Refer a
-// Friend, Profile, My Orders), My QR's Member code switch, or a note for pages whose content comes from Hub or another step.
+// Friend, Profile), My QR's Member code switch, or a note for pages whose content comes from Hub or another step. Activity
+// is built in and has nothing to set up.
 // Two things take over the card's column with their own way back to More: "A page of your own" (name it, then add what's
 // on it; nothing is created until it has a name) and Refer a Friend (its offer comes from a Gift in Hub, so it's added only
 // once the merchant picks one).
@@ -15,12 +16,13 @@ const PAGE = '#app-shell .app-page[data-page="more"]';
 const NAME_KEY = 'screen-name';
 const LAYOUT_KEY = 'layout';
 const NEW_PAGE = 'new:page';
-const BUILTIN = ['about', 'story', 'contact', 'referral', 'account', 'orders'];
+const BUILTIN = ['about', 'story', 'contact', 'referral', 'account'];
+const ACTIVITY_NOTE = 'Your Members’ orders, visits and rewards. Nothing to set up.';
 const HUB = ['gifts', 'point-shop', 'share-credit'];
 const SCREENS = ['home', 'rewards', 'menu', 'locations'];
 const WHAT = {
   about: 'Your story, a photo and buttons', story: 'How it all started', contact: 'Phone, email and feedback',
-  referral: 'Members invite friends, and both get a Gift', account: 'The Member’s profile and shortcuts', orders: 'Order history and reorder',
+  referral: 'Members invite friends, and both get a Gift', account: 'The Member’s profile and shortcuts', activity: 'Orders, visits and rewards. Nothing to set up',
   qr: 'The code Members show at the counter', gifts: 'The Member’s Gifts, from Hub', 'point-shop': 'Rewards to buy with points, from Hub',
   'share-credit': 'Send credit to a friend, from Hub', home: 'Opens your Home', rewards: 'Opens your Rewards', menu: 'Opens your Menu', locations: 'Opens your Locations',
 };
@@ -63,7 +65,7 @@ const ART = (() => {
     contact: frame(sheet([0, 1, 2].map(i => `<circle cx="45" cy="${22 + i * 15}" r="5" fill="${P}"/>${bar(54, 18 + i * 15, 26)}${bar(54, 25 + i * 15, 18)}`).join(''))),
     referral: frame(`<circle cx="30" cy="30" r="10" fill="${L}"/><circle cx="90" cy="30" r="10" fill="${L}"/><rect x="47" y="34" width="26" height="22" rx="3" fill="${P}"/><rect x="44" y="27" width="32" height="9" rx="3" fill="${W}"/><path d="M60 27v29" stroke="#efe6f8" stroke-width="3"/>`),
     account: frame(sheet(`<circle cx="60" cy="25" r="9" fill="${P}"/>${bar(48, 39, 24)}<rect x="40" y="47" width="40" height="5" rx="2.5" fill="${L}"/><rect x="40" y="55" width="40" height="5" rx="2.5" fill="${L}"/>`)),
-    orders: frame(sheet([0, 1, 2].map(i => `${bar(40, 16 + i * 11, 22)}${bar(68, 16 + i * 11, 12)}`).join('') + bar(40, 52, 40, P, 7))),
+    activity: frame(sheet([0, 1, 2].map(i => `${bar(40, 16 + i * 11, 22)}${bar(68, 16 + i * 11, 12)}`).join('') + bar(40, 52, 40, P, 7))),
     gifts: frame(`<rect x="32" y="14" width="38" height="44" rx="6" fill="${W}" transform="rotate(-6 51 36)"/><rect x="50" y="12" width="38" height="46" rx="6" fill="${W}"/><circle cx="69" cy="28" r="7" fill="${P}"/>${bar(57, 42, 24)}${bar(57, 49, 16)}`),
     'point-shop': frame([[34, 10], [62, 10], [34, 40], [62, 40]].map(([x, y]) => `<rect x="${x}" y="${y}" width="24" height="20" rx="4" fill="${W}"/><rect x="${x + 4}" y="${y + 4}" width="16" height="8" rx="2" fill="${L}"/>${bar(x + 5, y + 14, 12, P, 3)}`).join('')),
     'share-credit': frame(`<circle cx="40" cy="36" r="14" fill="${P}"/><circle cx="80" cy="36" r="14" fill="${W}"/><path d="M56 36h8m-3-4 4 4-4 4" stroke="${P}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
@@ -83,7 +85,7 @@ export function createMoreAdapter({ ctx, model, rerender }) {
   const s = model.state;
   const markDirty = () => document.dispatchEvent(new CustomEvent('como:draft-dirty', { detail: { scope: 'content' } }));
   const tileName = key => tileOf(key)?.querySelector('.t-name')?.textContent.trim() || model.label(key);
-  const kindOf = key => key.startsWith('cpage-') ? 'custom' : BUILTIN.includes(key) ? 'builtin' : key === 'qr' ? 'qr' : 'tile';
+  const kindOf = key => key.startsWith('cpage-') ? 'custom' : BUILTIN.includes(key) ? 'builtin' : key === 'qr' ? 'qr' : key === 'activity' ? 'activity' : 'tile';
   const setMore = list => { s.more = list; s.moreOrder = list; s.confirmed = s.confirmed.filter(page => page !== 'more'); };
 
   /* ---------- screen name and layout (pinned rows) ---------- */
@@ -471,6 +473,12 @@ export function createMoreAdapter({ ctx, model, rerender }) {
         return () => { off(); box?.removeEventListener('change', on); if (document.querySelector('.phone-modal.open[data-modal="qr"]')) window.closeModal?.(); };
       },
     };
+    // Activity: a built-in page with no settings (Dec 10). The phone opens it; the panel only says so.
+    if (kind === 'activity') return {
+      open: () => { model.show('activity'); return null; },
+      fields: () => `<p class="ws-note">${esc(ACTIVITY_NOTE)}</p>`,
+      bind: () => null,
+    };
     if (kind === 'custom') return {
       open: () => { model.show(key); return null; },
       fields: () => tileFields(key, `<p class="ws-note">${sectionCount(key)} ${sectionCount(key) === 1 ? 'section' : 'sections'} on this page.</p><button type="button" class="br-button" data-j-action="pf-edit" data-value="${esc(key)}" id="jf-ml-edit-page">Edit what’s on this page</button>`),
@@ -492,8 +500,7 @@ export function createMoreAdapter({ ctx, model, rerender }) {
 
   function addable() {
     const pages = model.morePages(), tabs = model.navigation().tabs;
-    // My Orders only exists with in-app ordering (journey-model's moreCandidates).
-    const keys = [...new Set([...Object.keys(WHAT), ...customPages().map(page => page.key)])].filter(key => !pages.includes(key) && tileOf(key) && (key !== 'orders' || s.order.kind === 'native') && (key !== 'menu' || s.order.kind !== 'native'));
+    const keys = [...new Set([...Object.keys(WHAT), ...customPages().map(page => page.key)])].filter(key => !pages.includes(key) && tileOf(key) && (key !== 'menu' || s.order.kind !== 'native'));
     return [{ key: NEW_PAGE, name: 'A page of your own', what: 'Catering, gift cards, events… you name it', group: GROUPS[0], locked: false, flow: true },
       ...keys.map(key => ({ key, name: tileName(key), what: tabs.includes(key) ? 'Also in your menu bar' : key.startsWith('cpage-') ? 'Your own page' : WHAT[key], group: key.startsWith('cpage-') ? GROUPS[1] : groupOf(key), locked: false, flow: key === 'referral' }))];
   }

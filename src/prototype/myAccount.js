@@ -1,0 +1,463 @@
+import { SAMPLE_BALANCE, SAMPLE_GIFTS, formatPoints } from './hubSamples.js';
+import { LANGUAGE_CATALOG } from './languageState.js';
+
+/*
+ * My account (approved design, Dec 10: design-canvas/open-pencil/my-account/my-account-F.prototype.html, header 1
+ * compact). A fixed layout the merchant can only show or hide parts of (guided Account step, hub-list.js; switches live
+ * in builtinPages.js state.account). Quick edits open a drawer, multi-step flows run as steps inside the drawer, and
+ * Personal details is a page pushed inside My account. Activity is its own built-in page (data-page="activity").
+ * Public: ctx.renderMyAccount(switches), window.myAccount.
+ */
+
+export const ACCOUNT_SWITCHES = { qr: true, progress: true, loyalty: true, gifts: false, wallet: true, referral: true, language: true, help: true, feedback: true };
+
+const GOAL = 1500;
+const MEMBER = {
+  first: 'Dana', last: 'Levin', initials: 'DL', email: 'dana.levin@gmail.com', cc: '+1', phone: '(555) 019-2831',
+  birthday: '1992-03-14', fav: 'Downtown', since: '2023', credit: '$12.50', referral: 'DANA-7K2Q',
+};
+const ORDERS = [
+  { id: '#1042', date: '2026-12-08', when: 'Tue 8 Dec', how: 'Pickup at Downtown', items: 'Creamy pesto rigatoni, sparkling water', total: '$18.50', status: 'Picked up', earned: 19 },
+  { id: '#1017', date: '2026-11-27', when: 'Fri 27 Nov', how: 'Pickup at Downtown', items: 'Truffle burger and fries, cola', total: '$21.00', status: 'Picked up', earned: 21 },
+  { id: '#0988', date: '2026-11-14', when: 'Sat 14 Nov', how: 'Delivery', items: 'Family box for 4, 2 brownies', total: '$61.20', status: 'Delivered', earned: 61 },
+  { id: '#0951', date: '2026-11-01', when: 'Sun 1 Nov', how: 'Pickup at Riverside', items: 'Green bowl, cold brew', total: '$15.40', status: 'Picked up', earned: 15 },
+  { id: '#0930', date: '2026-10-23', when: 'Fri 23 Oct', how: 'Pickup at Downtown', items: 'Latte, almond croissant', total: '$9.90', status: 'Picked up', earned: 10 },
+  { id: '#0902', date: '2026-10-10', when: 'Sat 10 Oct', how: 'Delivery', items: 'Creamy pesto rigatoni', total: '$16.50', status: 'Delivered', earned: 17 },
+];
+const VISITS = [
+  { date: '2026-12-03', when: 'Thu 3 Dec', how: 'In store at Downtown', total: '$32.00', earned: 32 },
+  { date: '2026-11-22', when: 'Sun 22 Nov', how: 'In store at Riverside', total: '$14.80', earned: 15 },
+];
+const REWARDS = [
+  { date: '2026-12-05', when: 'Sat 5 Dec', name: 'Free dessert', place: 'Downtown' },
+  { date: '2026-11-30', when: 'Mon 30 Nov', name: 'Any regular drink', place: 'Downtown', spent: 450 },
+];
+const BONUS = [
+  { date: '2026-12-01', when: 'Tue 1 Dec', label: 'Bonus points', t: 'Double points weekend', pts: 50 },
+  { date: '2026-10-03', when: 'Sat 3 Oct', label: 'Points expired', t: 'Points older than 12 months', pts: -20 },
+];
+const CREDIT_EVENTS = [
+  { date: '2026-11-22', when: 'Sun 22 Nov', label: 'Credit used', t: 'In store at Riverside', amt: '−$7.50' },
+  { date: '2026-11-11', when: 'Wed 11 Nov', label: 'Credit added', t: 'Refund for order #0960', amt: '+$20.00' },
+];
+// Sample expiry, so the Activity balance strip shows the "Use them" nudge.
+const EXPIRY = { pts: 120, on: '31 Mar 2027' };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const EMPTY_BY = { purchases: 'No purchases yet.', points: 'No points activity yet.', rewards: 'No Gifts used or Point Shop items yet.', credit: 'No Credit activity yet.' };
+
+const P = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+const I = {
+  chev: '<svg class="ma-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
+  ext: '<svg class="ma-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/></svg>',
+  back: P('<path d="m15 5-7 7 7 7"/>', 'stroke-width="2.2"'),
+  user: P('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5"/>'),
+  inbox: P('<path d="M4 13V6h16v7"/><path d="M4 13h5l1 2h4l1-2h5v6H4z"/>'),
+  receipt: P('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+  gift: P('<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1"/>'),
+  wallet: P('<rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M16 14.5h1.5"/>'),
+  share: P('<circle cx="7" cy="12" r="2.5"/><circle cx="17" cy="6.5" r="2.5"/><circle cx="17" cy="17.5" r="2.5"/><path d="m9.2 10.8 5.6-3M9.2 13.2l5.6 3"/>'),
+  globe: P('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.7 2.5 14.3 0 17M12 3.5c-2.5 2.7-2.5 14.3 0 17"/>'),
+  pin: P('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
+  star: P('<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'),
+  reorder: P('<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/>'),
+  pencil: P('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
+  qr: P('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/>'),
+  chat: P('<path d="M5 5h14v10H9l-4 4z"/>'),
+  help: P('<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-1 .8-1 1.5v.5"/><path d="M12 16.8h.01"/>'),
+  doc: P('<path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h5"/>'),
+  download: P('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>'),
+  trash: P('<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>'),
+};
+
+const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+export function initMyAccount(ctx = {}) {
+  const screen = document.querySelector('#device-frame .device-screen');
+  const shell = document.getElementById('app-shell');
+  const page = () => shell?.querySelector('.app-page[data-page="account"]');
+  const activityPage = () => shell?.querySelector('.app-page[data-page="activity"]');
+  if (!screen || !shell || !page()) return {};
+
+  const S = {
+    on: { ...ACCOUNT_SWITCHES },
+    prefs: { push: true, email: true, sms: false },
+    social: { google: true, apple: false, facebook: false },
+    stack: [], del: null, pushed: null, activityFrom: 'account', filter: 'all',
+  };
+  let lastHtml = '';
+  let lastActivity = '';
+
+  /* ---------- overlays: drawer, pushed page, toast (they sit over the phone screen) ---------- */
+  const layer = document.createElement('div');
+  layer.className = 'ma-layer';
+  layer.innerHTML = `<section class="ma-push" aria-hidden="true" inert><div class="ma-page-head"><button type="button" class="ma-back" data-ma="pop">${I.back}<span>My account</span></button><h2 data-ma-push-title></h2></div><div class="ma-push-body" data-ma-push-body></div></section>
+    <div class="ma-scrim" data-ma="close"></div>
+    <div class="ma-sheet" role="dialog" aria-modal="true" aria-labelledby="ma-sheet-title" aria-hidden="true" tabindex="-1" inert><div class="ma-grabber" aria-hidden="true"></div><div data-ma-sheet-body></div></div>
+    <div class="ma-toast" role="status" aria-live="polite"></div>`;
+  screen.appendChild(layer);
+  const push = layer.querySelector('.ma-push');
+  const sheet = layer.querySelector('.ma-sheet');
+
+  /* ---------- what the app offers ---------- */
+  const model = () => window.journeyExperiment?.model;
+  const guest = () => document.body.dataset.memberPreview === 'guest';
+  const empty = () => document.body.hasAttribute('data-member-empty');
+  const ordering = () => { const m = model(); return m?.hasOrdering ? !!m.hasOrdering() : !!m?.state?.order?.offered; };
+  const locales = () => ctx.multiLanguage?.locales?.() || ['en'];
+  const multiLang = () => locales().length > 1;
+  // Credit shows by itself when the business uses it (no switch). The sample Hub business does.
+  const usesCredit = () => model()?.state?.usesCredit !== false;
+  const brand = () => document.getElementById('brand-name')?.textContent.trim() || 'Your Business';
+  const B = () => `<span data-phone-brand>${esc(brand())}</span>`;
+  const shown = (k) => (k === 'language' ? multiLang() && S.on.language : !!S.on[k]);
+  const gifts = () => (empty() ? 0 : SAMPLE_GIFTS.length);
+  const orders = () => (empty() || !ordering() ? [] : ORDERS);
+  // Every event has one type (its label) and the filter chips it belongs to (Dec 10 spec).
+  const activity = () => (empty() ? [] : [
+    ...orders().map((o) => ({ k: 'order', label: o.how === 'Delivery' ? 'Online order, delivery' : 'Online order, pickup', date: o.date, when: o.when, t: o.items, how: o.how.replace(/^Pickup at /, ''), amt: o.total, pts: o.earned, id: o.id, tags: ['purchases', 'points'] })),
+    ...VISITS.map((v) => ({ k: 'visit', label: 'In store', date: v.date, when: v.when, t: 'Visit', how: v.how.replace('In store at ', ''), amt: v.total, pts: v.earned, tags: ['purchases', 'points'] })),
+    ...REWARDS.map((r) => ({ k: r.spent ? 'shop' : 'gift', label: r.spent ? 'Point Shop' : 'Gift used', date: r.date, when: r.when, t: r.name, how: r.place, pts: r.spent ? -r.spent : null, tags: r.spent ? ['rewards', 'points'] : ['rewards'] })),
+    ...BONUS.map((b) => ({ k: b.pts < 0 ? 'expire' : 'bonus', label: b.label, date: b.date, when: b.when, t: b.t, how: '', pts: b.pts, tags: ['points'] })),
+    ...(usesCredit() ? CREDIT_EVENTS : []).map((c) => ({ k: 'credit', label: c.label, date: c.date, when: c.when, t: c.t, how: '', amt: c.amt, tags: ['credit'] })),
+  ].sort((a, b) => b.date.localeCompare(a.date)).map((a, i) => ({ ...a, key: `${a.k}-${a.date}-${i}` })));
+  const FILTERS = () => [['all', 'All'], ['purchases', 'Purchases'], ['points', 'Points'], ['rewards', 'Rewards'], ...(usesCredit() ? [['credit', 'Credit']] : [])];
+  const filtered = () => { const f = FILTERS().some(([k]) => k === S.filter) ? S.filter : 'all'; return f === 'all' ? activity() : activity().filter((a) => a.tags.includes(f)); };
+  const ptsTxt = (p) => (p == null ? '' : `${p > 0 ? '+' : '−'}${formatPoints(Math.abs(p))} pts`);
+  const pct = () => Math.min(100, Math.round((SAMPLE_BALANCE / GOAL) * 100));
+  const toNext = () => Math.max(0, GOAL - SAMPLE_BALANCE);
+  const currentLang = () => {
+    const code = ctx.multiLanguage?.locale?.() || 'en';
+    return LANGUAGE_CATALOG.find((l) => l.code === code)?.native || 'English';
+  };
+
+  /* ---------- markup ---------- */
+  const row = (icon, title, sub, act, { part = '', end = I.chev, cls = '', extra = '' } = {}) => `<button type="button" class="ma-row ${cls}" data-ma="${act}"${part ? ` data-ma-part="${part}"` : ''}><span class="ma-ic">${I[icon]}</span><span class="ma-tx"><strong>${title}</strong>${sub ? `<small>${sub}</small>` : ''}</span>${extra}${end}</button>`;
+  const extras = () => [usesCredit() ? `${esc(MEMBER.credit)} Credit` : '', gifts() ? `${gifts()} Gift${gifts() > 1 ? 's' : ''} ready` : ''].filter(Boolean).join(', ');
+  const miniRing = () => {
+    const C = 2 * Math.PI * 30, off = C * (1 - pct() / 100);
+    return `<div class="ma-ring" data-ma-part="progress" role="img" aria-label="${toNext()} points to your next reward"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="7"/><circle cx="36" cy="36" r="30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"/></svg><span class="ma-ring-in">${toNext()}<small>to go</small></span></div>`;
+  };
+  function hero() {
+    const loy = shown('loyalty'), prog = shown('progress'), qr = shown('qr');
+    const line = [prog ? `Next reward at ${formatPoints(GOAL)}` : '', extras()].filter(Boolean).join('<br>');
+    const card = !loy
+      ? (qr ? `<button type="button" class="ma-qrbtn" data-ma="qr" data-ma-part="qr">${I.qr}Show QR code</button>` : '')
+      : `<div class="ma-glass">${prog ? miniRing() : ''}<button type="button" class="ma-tx ma-balance" data-ma="go:rewards" data-ma-part="loyalty"><span class="ma-big">${formatPoints(SAMPLE_BALANCE)} points</span>${line ? `<span class="ma-line">${line}</span>` : ''}</button>${qr ? `<button type="button" class="ma-qrtile" data-ma="qr" data-ma-part="qr" aria-label="Show QR code">${I.qr}<span>My code</span></button>` : ''}</div>`;
+    return `<div class="ma-hero"><div class="ma-idrow"><div class="ma-av" aria-hidden="true">${esc(MEMBER.initials)}</div><div class="ma-tx"><strong>${esc(MEMBER.first)} ${esc(MEMBER.last)}</strong><span>Member since ${esc(MEMBER.since)}</span></div><button type="button" class="ma-editchip" data-ma="push:details" data-ma-part="details" aria-label="Edit personal details">${I.pencil}Edit</button></div>${card}</div>`;
+  }
+  const orderCard = (o) => `<div class="ma-card ma-order"><div class="ma-order-top"><strong>${esc(o.when)}</strong><span class="ma-chip">${esc(o.status)}</span></div><div class="ma-meta">${esc(o.how)}, order ${esc(o.id)}</div><div class="ma-items">${esc(o.items)}</div><div class="ma-order-foot"><span class="ma-pts"><b>${esc(o.total)}</b><span>+${o.earned} points</span></span><button type="button" class="ma-btn ma-btn-soft ma-btn-sm" data-ma="reorder:${esc(o.id)}">Order again</button></div></div>`;
+  const ACT_ICON = { order: 'receipt', visit: 'pin', gift: 'gift', shop: 'star', bonus: 'star', expire: 'star', credit: 'wallet' };
+  // The row is a container: the main area opens the detail drawer, and orders get their own Order again button below the
+  // text (no nested buttons). Tapping it adds the order to the basket without opening the drawer.
+  const actRow = (a) => {
+    const o = a.id ? ORDERS.find((x) => x.id === a.id) : null;
+    const reorder = o && ordering() && o.status !== 'Cancelled' ? `<button type="button" class="ma-btn ma-btn-soft ma-btn-sm ma-act-reorder" data-ma="reorder:${esc(o.id)}">${I.reorder}Order again</button>` : '';
+    return `<div class="ma-row ma-act"><button type="button" class="ma-act-main" data-ma="actd:${a.key}"><span class="ma-ic">${I[ACT_ICON[a.k]]}</span><span class="ma-tx"><small class="ma-kind">${esc(a.label)}</small><strong>${esc(a.t)}</strong><small>${a.how ? `${esc(a.how)}, ` : ''}${esc(a.when)}</small></span><span class="ma-act-r">${a.amt ? `<b>${esc(a.amt)}</b>` : ''}${a.pts != null ? `<small class="${a.pts < 0 ? 'is-neg' : ''}">${ptsTxt(a.pts)}</small>` : ''}</span>${I.chev}</button>${reorder}</div>`;
+  };
+  const monthGroups = (list) => {
+    const groups = new Map();
+    list.forEach((a) => { const [y, m] = a.date.split('-'); const k = `${MONTHS[Number(m) - 1]} ${y}`; groups.set(k, [...(groups.get(k) || []), a]); });
+    return [...groups].map(([k, rows]) => `<div class="ma-lbl">${k}</div><div class="ma-list">${rows.map(actRow).join('')}</div>`).join('');
+  };
+  const noActivity = () => `<div class="ma-card ma-empty"><strong>Nothing here yet</strong><p>Your visits${ordering() ? ', orders' : ''} and rewards show up here.</p>${ordering() ? '<button type="button" class="ma-btn ma-btn-primary ma-btn-sm" data-ma="go:order">Start an order</button>' : ''}</div>`;
+  const noOrders = () => '<div class="ma-card ma-empty"><strong>No orders yet</strong><p>Your orders show up here, ready to order again.</p><button type="button" class="ma-btn ma-btn-primary ma-btn-sm" data-ma="go:order">Start an order</button></div>';
+
+  function recent() {
+    const all = activity().length ? '<button type="button" class="ma-link" data-ma="activity">All activity</button>' : '';
+    if (ordering()) {
+      const list = orders().slice(0, 5);
+      return `<section data-ma-part="activity"><div class="ma-sec-head"><h2>Recent orders</h2>${all}</div>
+        ${list.length ? `<div class="ma-carousel" data-ma-carousel>${list.map(orderCard).join('')}</div>${list.length > 1 ? `<div class="ma-dots" aria-hidden="true">${list.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : noOrders()}</section>`;
+    }
+    return `<section data-ma-part="activity"><div class="ma-sec-head"><h2>Recent activity</h2>${all}</div>
+      ${activity().length ? `<div class="ma-list">${activity().slice(0, 3).map(actRow).join('')}</div>` : noActivity()}</section>`;
+  }
+  function member() {
+    const tiles = [
+      ['inbox', 'Inbox', 'inbox', '<span class="ma-badge" data-inbox-count hidden></span>'],
+      shown('gifts') && ['gift', 'Gifts', 'go:rewards', '', 'gifts'],
+      shown('wallet') && ['wallet', 'Wallet pass', 'sheet:wallet', '', 'wallet'],
+      shown('referral') && ['share', 'Refer a friend', 'sheet:referral', '', 'referral'],
+    ].filter(Boolean);
+    const tileHtml = ([icon, title, act, badge, part = 'inbox']) => `<button type="button" class="ma-tile" data-ma="${act}" data-ma-part="${part}"${act === 'inbox' ? ' data-inbox-open aria-haspopup="dialog"' : ''}>${I[icon]}<span data-jf-authored>${title}</span>${badge}</button>`;
+    return `${hero()}
+      <div class="ma-body">
+      <div class="ma-tiles">${tiles.map(tileHtml).join('')}</div>
+      ${recent()}
+      <div class="ma-sec-head"><h2>Account</h2></div>
+      <div class="ma-list">${row('user', 'Personal details', esc(MEMBER.email), 'push:details', { part: 'details' })}${shown('language') ? row('globe', 'Language', esc(currentLang()), 'sheet:language', { part: 'language' }) : ''}${shown('help') ? row('help', 'Help', `Contact ${B()}`, 'sheet:help', { part: 'help' }) : ''}${shown('feedback') ? row('chat', 'Send feedback', `Tell ${B()} how they did`, 'sheet:feedback', { part: 'feedback' }) : ''}</div>
+      <div class="ma-foot-links"><button type="button" data-ma="sheet:legal" data-ma-part="terms">Terms and privacy</button><button type="button" data-ma="sheet:signout" data-ma-part="signout">Sign out</button></div>
+      </div>`;
+  }
+  function guestView() {
+    return `<div class="ma-body ma-guest"><h1 class="ma-title">My account</h1>
+      <div class="ma-card ma-empty ma-guest-card"><div class="ma-avatar" aria-hidden="true">${I.user}</div>
+      <strong>You're browsing as a guest</strong><p>Log in to see your orders and messages, and collect points at ${B()}.</p>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="go:login">Log in or sign up</button></div>
+      <div class="ma-list">${shown('language') ? row('globe', 'Language', esc(currentLang()), 'sheet:language', { part: 'language' }) : ''}${shown('help') ? row('help', 'Help', `Contact ${B()}`, 'sheet:help', { part: 'help' }) : ''}${shown('feedback') ? row('chat', 'Send feedback', `Tell ${B()} how they did`, 'sheet:feedback', { part: 'feedback' }) : ''}${row('doc', 'Terms and privacy', '', 'sheet:legal-guest', { part: 'terms' })}</div></div>`;
+  }
+
+  /* ---------- pushed page: Personal details ---------- */
+  const tog = (k, label, sub) => `<div class="ma-row"><span class="ma-tx"><strong>${label}</strong><small>${sub}</small></span><button type="button" class="ma-toggle" role="switch" aria-checked="${S.prefs[k]}" aria-label="${label}" data-ma="pref:${k}"></button></div>`;
+  const social = (k, name) => `<div class="ma-row"><span class="ma-tx"><strong>${name}</strong><small>${S.social[k] ? 'Connected' : 'Not connected'}</small></span>${S.social[k] ? `<button type="button" class="ma-btn ma-btn-plain ma-btn-sm ma-danger" data-ma="unlink:${k}">Unlink</button>` : `<button type="button" class="ma-btn ma-btn-soft ma-btn-sm" data-ma="link:${k}">Connect</button>`}</div>`;
+  const PAGES = {
+    details: { title: 'Personal details', body: () => `
+      <div class="ma-list ma-form">
+        <label class="ma-field"><span>First name</span><input data-ma-dirty value="${esc(MEMBER.first)}" autocomplete="off"></label>
+        <label class="ma-field"><span>Last name</span><input data-ma-dirty value="${esc(MEMBER.last)}" autocomplete="off"></label>
+        <div class="ma-field"><span id="ma-mobile-l">Mobile</span><div class="ma-phone-in"><select data-ma-dirty aria-label="Country code"><option>${esc(MEMBER.cc)}</option><option>+44</option><option>+31</option><option>+972</option></select><input data-ma-dirty value="${esc(MEMBER.phone)}" aria-labelledby="ma-mobile-l" autocomplete="off"></div></div>
+        <label class="ma-field"><span>Email</span><input data-ma-dirty type="email" value="${esc(MEMBER.email)}" autocomplete="off"></label>
+        <label class="ma-field"><span>Birthday</span><input data-ma-dirty type="date" value="${esc(MEMBER.birthday)}"></label>
+        <label class="ma-field"><span>Favourite location</span><select data-ma-dirty><option>Choose a location</option><option selected>Downtown</option><option>Riverside</option></select></label>
+      </div>
+      <p class="ma-note">These fields follow your Hub registration form, so they change per business. Changing email or mobile asks for a code.</p>
+      <div class="ma-lbl">What ${B()} sends you</div>
+      <div class="ma-list">${tog('push', 'Push notifications', 'Offers, Gifts and order updates')}${tog('email', 'Email', 'News and offers')}${tog('sms', 'SMS', 'Offers by text. Reply STOP any time. Message and data rates may apply.')}</div>
+      <div class="ma-lbl">Sign-in methods</div>
+      <div class="ma-list">${social('google', 'Google')}${social('apple', 'Apple')}${social('facebook', 'Facebook')}<div class="ma-row"><span class="ma-tx"><strong>Email or mobile code</strong><small>Always on</small></span></div></div>
+      <p class="ma-meta ma-accepted">You accepted the ${B()} terms when you joined in ${esc(MEMBER.since)}.</p>
+      <div class="ma-savebar" data-ma-savebar hidden><button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="save">Save changes</button></div>` },
+  };
+
+  /* ---------- drawers, with steps inside ---------- */
+  const head = (title) => `<div class="ma-sheet-head">${S.stack.length > 1 ? `<button type="button" class="ma-back" data-ma="sback">${I.back}<span>Back</span></button>` : ''}</div><h3 id="ma-sheet-title">${title}</h3>`;
+  const docs = (all) => `${row('doc', 'Terms of use', '', 'web:Terms of use', { end: I.ext })}${row('doc', 'Privacy policy', '', 'web:Privacy policy', { end: I.ext })}${all ? row('doc', 'Loyalty terms', '', 'web:Loyalty terms', { end: I.ext }) : ''}`;
+  const slug = () => brand().toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourbusiness';
+  const DRAWERS = {
+    legal: () => `${head('Terms and privacy')}<p>Your data and the documents you agreed to.</p>
+      <div class="ma-list">${row('download', 'Get a copy of my data', 'We email you a report', 'step:report')}${row('trash', 'Deactivate or delete my account', '', 'step:delete-choose', { cls: 'ma-danger-row' })}</div>
+      <div class="ma-list">${docs(true)}</div>`,
+    'legal-guest': () => `${head('Terms and privacy')}<div class="ma-list">${docs(false)}</div>`,
+    report: () => `${head('Get a copy of my data')}<p>We'll email a report of the data collected about you since you joined, within 7 days. You can ask once a month.</p>
+      <label class="ma-field"><span>Send it to</span><input type="email" value="${esc(MEMBER.email)}" autocomplete="off"></label>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="done:Report requested. It arrives within 7 days.">Send my report</button>`,
+    'delete-choose': () => `${head('Deactivate or delete')}<p>Choose what you want to do.</p>
+      <div class="ma-list" role="radiogroup" aria-label="Deactivate or delete">
+        <button type="button" class="ma-choice" role="radio" aria-checked="${S.del === 'deactivate'}" data-ma="del:deactivate"><span class="ma-radio"></span><span class="ma-tx"><strong>Deactivate my account</strong><small>Your account pauses and you stop collecting points. Nothing is deleted. You can come back any time by signing in again.</small></span></button>
+        <button type="button" class="ma-choice" role="radio" aria-checked="${S.del === 'delete'}" data-ma="del:delete"><span class="ma-radio"></span><span class="ma-tx"><strong>Delete my account and data</strong><small>${B()} removes your account and personal details. If they haven't within 14 days, Como deletes them for them.</small></span></button>
+      </div>
+      <button type="button" class="ma-btn ma-btn-danger ma-btn-block" data-ma="step:delete-confirm" ${S.del ? '' : 'disabled'}>Continue</button>`,
+    'delete-confirm': () => {
+      const del = S.del === 'delete', g = gifts();
+      const lines = del
+        ? [`You lose ${formatPoints(SAMPLE_BALANCE)} points${g ? ` and ${g} Gift${g === 1 ? '' : 's'}` : ''}`, 'Your order history and details are removed', `${B()} stops sending you messages`, `Ask ${B()} first if you want to use your points`]
+        : ['Your points and Gifts are kept, but follow the usual expiry rules', "You can't collect or use points while paused", 'Sign in again any time to come back'];
+      return `${head(del ? 'Delete your account?' : 'Deactivate your account?')}
+      <div class="ma-list">${lines.map((t) => `<div class="ma-row"><span class="ma-tx"><span class="ma-plain">${t}</span></span></div>`).join('')}</div>
+      <p>We sent a 4-digit code to ${esc(MEMBER.email.replace(/^(.).*(@.*)$/, '$1•••$2'))} to make sure it's you.</p>
+      <div class="ma-code-in">${[1, 2, 3, 4].map((n) => `<input inputmode="numeric" maxlength="1" aria-label="Code digit ${n}">`).join('')}</div>
+      <button type="button" class="ma-btn ma-btn-danger ma-btn-block" data-ma="${del ? 'deleted' : 'deactivated'}">${del ? 'Delete my account' : 'Deactivate my account'}</button>
+      <button type="button" class="ma-btn ma-btn-plain ma-btn-block" data-ma="close">Keep my account</button>`;
+    },
+    web: (t) => `<div class="ma-webbar"><button type="button" class="ma-back" data-ma="close">Done</button><span class="ma-url">${t === 'Loyalty terms' ? `${esc(slug())}.com/loyalty-terms` : 'privacy.comosense.com'}</span><span class="ma-webbar-pad"></span></div>
+      <div class="ma-doc"><h3 id="ma-sheet-title">${esc(t)}</h3><p class="ma-meta">Web view. The real document loads here from your legal page or Como's.</p>
+      <h4>1. Who we are</h4><p>Placeholder text standing in for the legal document.</p><h4>2. What we collect</h4><p>Placeholder text standing in for the legal document.</p><h4>3. Your choices</h4><p>Placeholder text standing in for the legal document.</p></div>`,
+    wallet: () => `${head('Wallet pass')}<p>Keep your ${B()} card in your phone's wallet and show it at the till.</p>
+      <button type="button" class="ma-btn ma-btn-dark ma-btn-block" data-ma="done:Opens Apple Wallet">Add to Apple Wallet</button>
+      <button type="button" class="ma-btn ma-btn-soft ma-btn-block" data-ma="done:Opens Google Wallet">Add to Google Wallet</button>`,
+    referral: () => `${head('Refer a friend')}<p>Share your code. When a friend joins, you both get a Gift.</p>
+      <div class="ma-card ma-code">${esc(MEMBER.referral)}</div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="done:Opens the share sheet">Share invite</button>`,
+    language: () => `${head('Language')}<div class="ma-list">${locales().map((code) => { const l = LANGUAGE_CATALOG.find((x) => x.code === code); const on = code === (ctx.multiLanguage?.locale?.() || 'en'); return `<button type="button" class="ma-row" data-ma="lang:${code}" aria-pressed="${on}"><span class="ma-tx"><strong>${esc(l?.native || code)}</strong></span>${on ? '<span class="ma-link">Selected</span>' : ''}</button>`; }).join('')}</div>`,
+    help: () => `${head('Help')}<p>Questions about an order or your points? ${B()} answers these.</p>
+      <div class="ma-list"><button type="button" class="ma-row" data-ma="done:Opens the phone app"><span class="ma-tx"><strong>Call ${B()}</strong><small>+1 (555) 010-0100</small></span></button><button type="button" class="ma-row" data-ma="done:Opens email"><span class="ma-tx"><strong>Email</strong><small>hello@example.com</small></span></button></div>`,
+    feedback: () => `${head('Send feedback')}<p>${B()} reads this. For an order problem, Help is faster.</p><label class="ma-field"><span>Your message</span><textarea rows="4"></textarea></label><button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="done:Feedback sent">Send</button>`,
+    actd: (key) => {
+      const a = activity().find((x) => x.key === key);
+      if (!a) return head('Activity');
+      const o = a.id ? ORDERS.find((x) => x.id === a.id) : null;
+      const line = (label, value, cls = '') => `<div class="ma-row"><span class="ma-tx"><strong>${label}</strong></span><b class="ma-val ${cls}">${value}</b></div>`;
+      return `${head(esc(a.label))}<p class="ma-meta ma-sub">${esc(a.when)}${a.how ? `, ${esc(a.how)}` : ''}</p>
+      <div class="ma-list">${o ? `<div class="ma-row"><span class="ma-tx"><strong>Items</strong><small>${esc(o.items)}</small></span></div><div class="ma-row"><span class="ma-tx"><strong>Order</strong><small>${esc(o.id)}, ${esc(o.status)}</small></span></div>` : `<div class="ma-row"><span class="ma-tx"><strong>${esc(a.t)}</strong></span></div>`}
+      ${a.amt ? line('Amount', esc(a.amt)) : ''}${a.pts != null ? line('Points', ptsTxt(a.pts), a.pts < 0 ? '' : 'is-pos') : ''}</div>
+      ${o ? `<button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="reorder:${esc(o.id)}">Order again</button>` : ''}
+      <p class="ma-meta ma-wrong">Something wrong? <button type="button" class="ma-link" data-ma="step:help">Contact ${B()}</button></p>`;
+    },
+    signout: () => `${head('Sign out?')}<p>You can keep ordering as a guest. Your points stay on your account.</p>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="signout">Sign out</button><button type="button" class="ma-btn ma-btn-plain ma-btn-block" data-ma="close">Cancel</button>`,
+  };
+
+  /* ---------- render ---------- */
+  function syncHero() {
+    const on = page()?.classList.contains('active') && !guest() && !S.pushed && shell.scrollTop < (page().querySelector('.ma-hero')?.offsetHeight || 0) - 8;
+    screen.classList.toggle('ma-hero-top', !!on);
+  }
+  function render() {
+    const root = page()?.querySelector('[data-ma-root]');
+    if (!root) return;
+    const html = guest() ? guestView() : member();
+    if (html !== lastHtml) {
+      lastHtml = html;
+      root.innerHTML = html;
+      root.classList.toggle('is-guest', guest());
+      window.syncInboxBadges?.();
+    }
+    renderActivity();
+    if (S.pushed && PAGES[S.pushed]) layer.querySelector('[data-ma-push-title]').textContent = PAGES[S.pushed].title;
+    syncHero();
+  }
+  // Activity (Dec 10 spec): balance strip, single-select filter chips (Member-side only), rows grouped by month, and a
+  // detail drawer per row. The filter goes back to All when the Member leaves the page.
+  function renderActivity() {
+    const p = activityPage();
+    if (!p) return;
+    const back = S.activityFrom === 'more' ? esc(model()?.label?.('more') || 'More') : 'My account';
+    let body;
+    if (guest()) {
+      body = '<div class="ma-card ma-empty"><strong>Log in to see your activity</strong><p>Your visits, orders and rewards show up here once you log in.</p><button type="button" class="ma-btn ma-btn-primary ma-btn-sm" data-ma="go:login">Log in or sign up</button></div>';
+    } else {
+      const strip = `<div class="ma-balstrip"><div><span class="ma-big">${formatPoints(empty() ? 0 : SAMPLE_BALANCE)}</span> points${usesCredit() && !empty() ? `<span class="ma-cr">${esc(MEMBER.credit)} Credit</span>` : ''}</div>${empty() ? '' : `<p>${EXPIRY.pts} points expire on ${esc(EXPIRY.on)}. <button type="button" class="ma-link" data-ma="go:rewards">Use them</button></p>`}</div>`;
+      const chips = `<div class="ma-chips" role="tablist" aria-label="Filter activity">${FILTERS().map(([k, l]) => `<button type="button" role="tab" class="ma-chipf" aria-selected="${S.filter === k}" data-ma="filter:${k}">${l}</button>`).join('')}</div>`;
+      const list = filtered();
+      body = !activity().length ? strip + noActivity()
+        : `${strip}${chips}${list.length ? `${monthGroups(list)}<button type="button" class="ma-btn ma-btn-soft ma-btn-block ma-older" data-ma="toast:Loads older activity">Show older activity</button>` : `<div class="ma-card ma-empty"><p class="ma-flat">${EMPTY_BY[S.filter]}</p></div>`}`;
+    }
+    const html = `<div class="ma-page-head"><button type="button" class="ma-back" data-ma="activity-back">${I.back}<span>${back}</span></button><h2>Activity</h2></div><div class="ma-body ma-activity">${body}</div>`;
+    if (html !== lastActivity) { lastActivity = html; p.innerHTML = html; }
+  }
+
+  /* ---------- behaviour ---------- */
+  let toastTimer;
+  function toast(message) {
+    if (!message) return;
+    const t = layer.querySelector('.ma-toast');
+    t.textContent = message;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+  }
+  function go(key) {
+    closeSheet(); popPage(true);
+    const m = model();
+    if (m?.show) m.show(key); else window.showPhonePage?.(key);
+  }
+  function setOpen(el, open) {
+    el.classList.toggle('open', open);
+    el.setAttribute('aria-hidden', String(!open));
+    el.inert = !open;
+  }
+  function renderSheet(dir) {
+    const [kind, arg] = S.stack[S.stack.length - 1];
+    sheet.querySelector('[data-ma-sheet-body]').innerHTML = `<div class="ma-step ${dir === 'back' ? 'is-back' : ''}">${DRAWERS[kind](arg)}</div>`;
+    sheet.classList.toggle('is-tall', kind === 'web');
+    sheet.scrollTop = 0;
+  }
+  function openSheet(kind, arg) {
+    S.stack = [[kind, arg]];
+    renderSheet();
+    layer.classList.add('sheet-open');
+    setOpen(sheet, true);
+    sheet.focus({ preventScroll: true });
+  }
+  function step(kind, arg) { S.stack.push([kind, arg]); renderSheet(); }
+  function closeSheet() {
+    if (!S.stack.length) return;
+    layer.classList.remove('sheet-open');
+    setOpen(sheet, false);
+    S.stack = []; S.del = null;
+  }
+  // The pushed page covers the same area as the app's scroll view, so the menu bar stays put.
+  function pushPage(key) {
+    S.pushed = key;
+    push.style.top = `${shell.offsetTop}px`;
+    push.style.height = `${shell.offsetHeight}px`;
+    layer.querySelector('[data-ma-push-title]').textContent = PAGES[key].title;
+    layer.querySelector('[data-ma-push-body]').innerHTML = PAGES[key].body();
+    layer.querySelector('[data-ma-push-body]').scrollTop = 0;
+    setOpen(push, true);
+    shell.classList.add('ma-pushed');
+    syncHero();
+  }
+  function popPage(instant = false) {
+    if (!S.pushed) return;
+    if (instant) push.classList.add('no-anim');
+    setOpen(push, false);
+    shell.classList.remove('ma-pushed');
+    S.pushed = null;
+    if (instant) requestAnimationFrame(() => push.classList.remove('no-anim'));
+    syncHero();
+  }
+  function setMemberState(state) {
+    const button = document.querySelector(`.px-preview-state [data-member-state="${state}"]`);
+    if (button) button.click(); else document.body.dataset.memberPreview = state;
+    render();
+  }
+  function openActivity(from) {
+    S.activityFrom = from;
+    lastActivity = '';
+    go('activity');
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-ma]');
+    if (!target || !screen.contains(target) || target.disabled) return;
+    const [action, arg = ''] = target.dataset.ma.split(/:(.*)/s);
+    if (action === 'inbox') return; // inbox.js opens the shared Inbox sheet (data-inbox-open).
+    event.preventDefault();
+    if (action === 'go') go(arg);
+    else if (action === 'qr') { closeSheet(); window.openModal?.('qr'); }
+    else if (action === 'push') pushPage(arg);
+    else if (action === 'pop') popPage();
+    else if (action === 'activity') openActivity('account');
+    else if (action === 'activity-back') go(S.activityFrom === 'more' ? 'more' : 'account');
+    else if (action === 'sheet') openSheet(arg);
+    else if (action === 'step') step(arg);
+    else if (action === 'sback') { S.stack.pop(); renderSheet('back'); }
+    else if (action === 'web') step('web', arg);
+    else if (action === 'close') closeSheet();
+    else if (action === 'done') { closeSheet(); toast(arg); }
+    else if (action === 'toast') toast(arg);
+    else if (action === 'del') { S.del = arg; renderSheet(); }
+    else if (action === 'deleted' || action === 'deactivated') { closeSheet(); setMemberState('guest'); toast(action === 'deleted' ? 'Deletion requested' : 'Account deactivated'); }
+    else if (action === 'signout') { closeSheet(); setMemberState('guest'); toast('Signed out'); }
+    else if (action === 'pref') { S.prefs[arg] = !S.prefs[arg]; target.setAttribute('aria-checked', String(S.prefs[arg])); }
+    else if (action === 'link' || action === 'unlink') {
+      S.social[arg] = action === 'link';
+      layer.querySelector('[data-ma-push-body]').innerHTML = PAGES.details.body();
+      toast(`${arg[0].toUpperCase()}${arg.slice(1)} ${action === 'link' ? 'connected' : 'unlinked'}`);
+    } else if (action === 'save') { layer.querySelector('[data-ma-savebar]').hidden = true; toast('Saved. Check your new email for a code'); }
+    else if (action === 'reorder') { go('order'); toast(`Order ${arg} added to your basket`); }
+    else if (action === 'actd') { if (S.stack.length) step('actd', arg); else openSheet('actd', arg); }
+    else if (action === 'filter') { S.filter = arg; renderActivity(); if (event.detail === 0) activityPage()?.querySelector(`[data-ma="filter:${arg}"]`)?.focus({ preventScroll: true }); }
+    else if (action === 'lang') {
+      const select = document.querySelector('[data-jf-member-language]');
+      if (select) { select.value = arg; select.dispatchEvent(new Event('change', { bubbles: true })); } else ctx.multiLanguage?.setLocale?.(arg);
+      closeSheet(); render();
+    }
+  });
+  document.addEventListener('input', (event) => {
+    if (event.target.matches?.('[data-ma-dirty]') && push.contains(event.target)) layer.querySelector('[data-ma-savebar]').hidden = false;
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (S.stack.length) { closeSheet(); event.preventDefault(); } else if (S.pushed && push.contains(document.activeElement)) { popPage(); event.preventDefault(); }
+  });
+  document.addEventListener('scroll', (event) => {
+    const c = event.target;
+    if (c === shell) { syncHero(); return; }
+    if (!(c instanceof Element) || !c.matches('[data-ma-carousel]')) return;
+    const w = (c.firstElementChild?.getBoundingClientRect().width || 1) + 8;
+    const i = Math.round(c.scrollLeft / w);
+    c.parentElement.querySelectorAll('.ma-dots i').forEach((dot, j) => dot.classList.toggle('on', j === i));
+  }, true);
+  // More's Activity tile opens Activity with "More" as its way back.
+  document.addEventListener('click', (event) => {
+    const tile = event.target.closest('.app-page[data-page="more"] .more-tile[data-tile-key="activity"]');
+    if (tile) { S.activityFrom = 'more'; lastActivity = ''; renderActivity(); }
+  }, true);
+
+  // Leaving My account closes its drawer and pushed page; showing it re-renders with the latest app setup.
+  const watch = (el, onShow, onHide) => el && new MutationObserver(() => (el.classList.contains('active') ? onShow() : onHide())).observe(el, { attributes: true, attributeFilter: ['class'] });
+  watch(page(), render, () => { closeSheet(); popPage(true); syncHero(); });
+  watch(activityPage(), renderActivity, () => { S.filter = 'all'; closeSheet(); renderActivity(); });
+  new MutationObserver(() => { closeSheet(); popPage(true); render(); }).observe(document.body, { attributes: true, attributeFilter: ['data-member-preview', 'data-member-empty'] });
+
+  function renderMyAccount(switches) {
+    if (switches) S.on = { ...ACCOUNT_SWITCHES, ...switches };
+    render();
+  }
+  window.myAccount = { render: renderMyAccount, state: S, openSheet, pushPage, popPage, closeSheet, openActivity };
+  window.renderMyAccount = renderMyAccount;
+  render();
+  return { renderMyAccount };
+}

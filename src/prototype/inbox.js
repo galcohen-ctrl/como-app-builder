@@ -36,7 +36,10 @@ export function initInbox({ openModal, closeModal, showPage = (key) => window.sh
     });
     document.querySelectorAll('[data-inbox-count]').forEach((badge) => { badge.textContent = String(count); badge.hidden = count === 0; });
     document.querySelectorAll('.inbox-entry').forEach((button) => button.setAttribute('aria-label', `Notifications${count ? `, ${count} unread messages` : ''}`));
+    // The My account tab shows a red dot while there are unread messages (CSS in 28-my-account.css).
+    document.body.dataset.inboxUnread = String(count);
   }
+  window.syncInboxBadges = syncBadges;
 
   function announce(text) {
     const status = modal()?.querySelector('[data-inbox-status]');
