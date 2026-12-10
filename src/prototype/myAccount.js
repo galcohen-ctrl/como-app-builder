@@ -190,7 +190,7 @@ export function initMyAccount(ctx = {}) {
       <div class="ma-foot-links"><button type="button" data-ma="sheet:legal" data-ma-part="terms">Terms and privacy</button><button type="button" data-ma="sheet:signout" data-ma-part="signout">Sign out</button></div>
       </div>`;
   }
-  // A guest has no My account page: the tab opens Sign in (Gal, Dec 11). Language and Help sit at its foot.
+  // A guest has no My account page: the tab opens Sign in (Gal, Dec 10). Language and Help sit at its foot.
   function loginFoot() {
     const foot = shell.querySelector('[data-ma-login-foot]');
     if (!foot) return;

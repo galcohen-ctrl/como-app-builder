@@ -575,7 +575,7 @@ export function initCoreNavigation(ctx) {
     document.getElementById('bottom-nav')?.addEventListener('click', () => window.exitTapWebviewPreview?.(), true);
   })();
 
-  // A guest has no My account page: it opens Sign in (Gal, Dec 11).
+  // A guest has no My account page: it opens Sign in (Gal, Dec 10).
   function openAccountPage() {
     showPhonePage(document.body.dataset.memberPreview === 'guest' ? 'login' : 'account');
   }
