@@ -612,7 +612,8 @@ export function initMenuSource(ctx) {
     document.getElementById('ms-items-meta').textContent =
       cat.items.length + ' item' + (cat.items.length === 1 ? '' : 's') + ' · ' + (cat.hero ? 'category hero image set' : 'no category hero image');
     renderItems();
-    document.getElementById('ms-item-editor').hidden = true;
+    if (editor.closest('#l4-body') && editor.classList.contains('show')) ctx.closeL4Panel();
+    editor.hidden = true;
     // The guided Menu shows a category's items in the third column by themselves: adding or deleting an item refreshes them there.
     if (guidedItems()) { renderPhone(); return; }
     show('build-items');
@@ -701,7 +702,18 @@ export function initMenuSource(ctx) {
   editor.classList.remove('cp-detail');
   editor.classList.add('menu-inline-item');
   editor.hidden = true;
-  screens.find((screen) => screen.dataset.ms === 'build-items').appendChild(editor);
+  const itemsPanel = screens.find((screen) => screen.dataset.ms === 'build-items');
+  itemsPanel.appendChild(editor);
+  document.addEventListener('como:navchange', () => {
+    if (!editor.closest('#l4-body') || editor.classList.contains('show')) return;
+    editor.classList.remove('cp-detail');
+    editor.classList.add('menu-inline-item');
+    editor.hidden = true;
+    itemsPanel.append(editor);
+    state.manual.activeItem = null;
+    itemList.querySelector('.ms-row.on')?.classList.remove('on');
+    renderPhone();
+  });
   const fName = document.getElementById('ms-item-name');
   const fDesc = document.getElementById('ms-item-desc');
   const fPrice = document.getElementById('ms-item-price');
@@ -745,7 +757,12 @@ export function initMenuSource(ctx) {
 
     itemList.querySelectorAll('.ms-row').forEach(r => r.classList.toggle('on', r.dataset.item === id));
     editor.hidden = false;
-    editor.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    if (itemsPanel.closest('body.jf-full #l3-body')) {
+      editor.classList.remove('menu-inline-item');
+      editor.classList.add('cp-detail');
+      ctx.openL4Panel(editor);
+      fName.focus({ preventScroll: true });
+    } else editor.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     renderPhone();
   }
 

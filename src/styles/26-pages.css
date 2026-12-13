@@ -12,6 +12,13 @@
 .pg-empty[hidden] { display: none; }
 .pg-create-btn { margin-top: 4px; }
 
+.pg-editor .pg-edit-section, .jf-full #l3-body .pg-editor .rw-row-inline { display: none; }
+.jf-full #l3-body .pg-editor .pg-edit-section { display: inline-flex; }
+.jf-full #l3-body .pg-editor .cp-widget-row:not(.l4-active) { border-color: var(--line); box-shadow: none; background: var(--panel); }
+.jf-full #l3-body .pg-editor .cp-widget-row:is(:hover, .l4-active) { border-color: var(--como); background: var(--como-soft); }
+.pg-text-editor .rw-row-inline { display: flex; }
+.pg-text-editor .cp-back svg { width: 18px; height: 18px; }
+
 .pg-reach-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .pg-reach-item { font-size: 12.5px; font-weight: 600; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line, #dcdbe7); background: #fff; }
 .pg-reach-item.ok { border-color: color-mix(in srgb, var(--como, #262aff) 35%, white); background: var(--como-soft, #eceaff); color: var(--ink, #1d1d28); }

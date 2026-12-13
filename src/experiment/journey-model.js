@@ -41,7 +41,7 @@ export const safeURL = value => {
 export function createJourney(ctx, changed) {
   const state = {
     origin: 'new', logo: false, color: false, main: null, focus: null, homeAnswered: false,
-    extras: [], more: [...MORE_STARTER], moreOrder: [], moreTabs: [], moreLabels: {}, navAnswered: false, confirmed: [], translationAccepted: false, translationSources: {},
+    extras: [], tabOrder: [], more: [...MORE_STARTER], moreOrder: [], moreTabs: [], moreLabels: {}, navAnswered: false, confirmed: [], translationAccepted: false, translationSources: {},
     order: { offered: null, kind: null, url: '', connected: false, location: '', failure: '', cardPosition: 'bottom' },
     blocks: Object.fromEntries(['gifts', 'shop', 'punch'].map(key => [key, { enabled: false, layout: 'cards', title: copy(key) }])),
     custom: [], memberEmpty: false, notice: '', homeLayout: 'classic',
@@ -156,7 +156,40 @@ export function createJourney(ctx, changed) {
     const needMore = extras.includes('more') || core.length + extras.length > 5;
     const slots = 5 - core.length - (needMore ? 1 : 0);
     const candidates = extras.filter(key => key !== 'more');
-    return { tabs: [...core, ...candidates.slice(0, slots), ...(needMore ? ['more'] : [])], overflow: candidates.slice(slots) };
+    const included = [...core, ...candidates.slice(0, slots), ...(needMore ? ['more'] : [])];
+    // Membership is decided by setup. Moving a tab must never change which pages fit.
+    const tabs = state.tabOrder.filter(key => included.includes(key));
+    tabs.push(...included.filter(key => !tabs.includes(key)));
+    return { tabs, overflow: candidates.slice(slots) };
+  }
+  function moveTab(key, to) {
+    const { tabs } = navigation();
+    const from = tabs.indexOf(key);
+    if (from < 0 || to < 0 || to >= tabs.length || to === from) return;
+    tabs.splice(from, 1);
+    tabs.splice(to, 0, key);
+    mutate(() => { state.tabOrder = tabs; });
+    ctx.markDirty('screens');
+    ctx.track?.('screens_reordered', { order: tabs });
+  }
+  function tabLabel(key) {
+    const id = `tab:${key}`;
+    if (ctx.memberSources.has(id)) return ctx.multiLanguage.get(id) || ctx.memberSources.get(id);
+    return key === 'qr' ? t('qrTab') : displayLabel(key);
+  }
+  function renameTab(key, name) {
+    const id = `tab:${key}`;
+    if (locale() !== ctx.getMemberSourceLocale(id)) {
+      if (!ctx.memberSources.has(id)) memberCopy(ctx, id, displayLabel(key));
+      ctx.multiLanguage.set(id, name, locale());
+    } else if (document.querySelector(`#cp-${CSS.escape(key)} .cp-page-title`)) {
+      ctx.renameAppScreen(key, name);
+    } else {
+      memberCopy(ctx, id, name);
+    }
+    ctx.markDirty('screens');
+    render();
+    changed();
   }
   function morePages() {
     const rank = key => { const index = state.moreOrder.indexOf(key); return index < 0 ? Infinity : index; };
@@ -289,8 +322,7 @@ export function createJourney(ctx, changed) {
   }
   function label(key) {
     const custom = window.getCustomPages?.().find(page => page.key === key);
-    // Rewards can be renamed in its guided step (Screen name); the screens list follows the tab's name.
-    if (key === 'rewards' || key === 'more') return ctx.memberSources?.get(`tab:${key}`) || PAGES[key];
+    if (ctx.memberSources.has(`tab:${key}`)) return tabLabel(key);
     return custom ? ctx.multiLanguage.get(`page:${custom.id}:name`, main()) || custom.name : PAGES[key] || key;
   }
   function displayLabel(key) {
@@ -303,7 +335,7 @@ export function createJourney(ctx, changed) {
   function screens() {
     const { tabs } = navigation();
     const keys = [...new Set([...tabs, ...(tabs.includes('more') ? morePages() : []), 'account'])];
-    return keys.filter(key => phone(target(key))).map(key => ({ key, label: displayLabel(key) }));
+    return keys.filter(key => phone(target(key))).map(key => ({ key, label: tabs.includes(key) ? tabLabel(key) : displayLabel(key) }));
   }
   function target(key) { return key === 'order' && state.order.kind === 'native' ? 'menu' : key; }
   ctx.getJourneyScreens = screens;
@@ -563,10 +595,12 @@ export function createJourney(ctx, changed) {
 
   function renderNavigation() {
     const { tabs } = navigation();
-    const signature = JSON.stringify([tabs, locale()]);
+    const signature = JSON.stringify([tabs, tabs.map(tabLabel), locale()]);
     if (signature !== navSignature) {
       navSignature = signature;
-      document.getElementById('bottom-nav').innerHTML = tabs.map(key => `<button type="button" class="nav-item" data-nav="${key}" data-jf-page="${key}" data-review-page="${key}">${['home', 'rewards'].includes(key) ? originalIcons.get(key) : navIcon(key, 2)}<span>${esc(key === 'qr' ? t('qrTab') : displayLabel(key))}</span></button>`).join('');
+      const nav = document.getElementById('bottom-nav');
+      const active = nav.querySelector('.nav-item.active')?.dataset.nav || document.querySelector('#app-shell .app-page.active')?.dataset.page;
+      nav.innerHTML = tabs.map(key => `<button type="button" class="nav-item${key === active ? ' active' : ''}" data-nav="${key}" data-jf-page="${key}" data-review-page="${key}" title="${esc(tabLabel(key))}">${['home', 'rewards'].includes(key) ? originalIcons.get(key) : navIcon(key, 2)}<span>${esc(tabLabel(key))}</span></button>`).join('');
     }
     // More uses Vision's own tile grid; the journey only decides which tiles show and in what order.
     const grid = phone('more').querySelector('.more-grid');
@@ -1014,7 +1048,7 @@ export function createJourney(ctx, changed) {
   render();
   const api = {
     state, ctx, main, locale, t, text, putText, mutate, render, show, label, screens,
-    navigation, morePages, moreCandidates, tasks, valid, reason, fields, missingTranslations, missingMain, selectedHome, homeChoices,
+    navigation, tabLabel, renameTab, moveTab, morePages, moreCandidates, tasks, valid, reason, fields, missingTranslations, missingMain, selectedHome, homeChoices,
     toggleHome, setLanguages, menuOriginal, currentSections, orderSections, setSections, sectionAvailable, ROW_OF, hasOrdering,
     syncHomeLayout, includedHomeSections,
     chooseHome(key) {

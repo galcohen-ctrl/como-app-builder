@@ -391,7 +391,9 @@ export function initPromoWidgets(ctx) {
     if (pcCardBack) {
       pcCardBack.addEventListener('click', () => {
         pcEditIdx = null;
-        closeL4Panel();
+        // In a hosted custom page the card and its list share L4.
+        if (pcDrill?.closest('body.jf-full #l4-body')) openL4Panel(pcDrill);
+        else closeL4Panel();
       });
     }
 
@@ -706,7 +708,7 @@ export function initPromoWidgets(ctx) {
     }
 
     const onDelete = () => {
-      closeL3Panel();
+      if (!opts.list?.closest('body.jf-full #l3-body > .pg-editor.show')) closeL3Panel();
       widget.remove();
       // Search the whole document (the card editor drill may have been moved into the third/fourth panel)
       document.querySelectorAll('[data-detail="' + drill + '"], [data-detail="' + editDrill + '"]').forEach(d => d.remove());

@@ -4,11 +4,13 @@
 // and, below it, what's on the page: Vision's real editor where it has one (About Us, Our Story, Contact Us, Refer a
 // Friend, Profile), My QR's Member code switch, or a note for pages whose content comes from Hub or another step. Activity
 // is built in and has nothing to set up.
-// Two things take over the card's column with their own way back to More: "A page of your own" (name it, then add what's
+// In guided setup two things take over the card's column with their own way back to More: "A page of your own" (name it, then add what's
 // on it; nothing is created until it has a name) and Refer a Friend (its offer comes from a Gift in Hub, so it's added only
 // once the merchant picks one).
 import { esc } from '../journey-copy.js';
 import { openSectionPanel, closeSectionPanels } from './section-panels.js';
+import { createHubAdapter } from './hub-list.js';
+import { createMenuAdapter } from './menu-list.js';
 import { sampleWhat } from './sample-details.js';
 import './more-list.css';
 
@@ -80,6 +82,7 @@ const tileOf = key => grid()?.querySelector(`.more-tile[data-tile-key="${CSS.esc
 const customPages = () => window.getCustomPages?.() || [];
 const drill = key => key ? document.querySelector(`.cp-detail[data-detail="${CSS.escape(key)}"]`) : null;
 const hideVisionToast = () => document.getElementById('toast-hint')?.classList.remove('show');
+const full = () => document.body.classList.contains('jf-full');
 
 export function createMoreAdapter({ ctx, model, rerender }) {
   const s = model.state;
@@ -92,10 +95,9 @@ export function createMoreAdapter({ ctx, model, rerender }) {
   const screenName = () => document.querySelector('#bottom-nav .nav-item[data-nav="more"] span')?.textContent.trim() || model.label('more') || 'More';
   function applyName(value) {
     const clean = String(value || '').trim() || 'More';
-    (ctx?.renameAppScreen || window.renameAppScreen)?.('more', clean);
+    model.renameTab('more', clean);
     const head = document.querySelector(`${PAGE} .app-top-header .brand-text .name`);
     if (head) head.textContent = clean.toUpperCase();
-    markDirty();
   }
   const layout = () => document.body.classList.contains('more-bubbles') ? 'bubbles' : document.body.classList.contains('more-list') ? 'list' : 'grid';
   // Vision has Grid and List (#more-layout-group); Bubbles is new, so it joins Vision's control for the Full editor too.
@@ -216,7 +218,96 @@ export function createMoreAdapter({ ctx, model, rerender }) {
     return el;
   }
 
-  /* ---------- flows that take over the card's column ---------- */
+  /* ---------- Full editor: keep More in L2, even before a page exists ---------- */
+  const editRow = key => document.getElementById(`jf-lc-row-${key}`)?.click();
+  function addPanel(value) {
+    const referral = value === 'referral';
+    const name = referral ? 'Refer a Friend' : 'New page';
+    const field = referral
+      ? `<label for="jf-ml-gift">Gift for the Member and their friend</label>
+         <select class="cp-input-text" id="jf-ml-gift" required><option value="">Choose a Gift from Hub</option>${REFERRAL_GIFTS.map(([id, label]) => `<option value="${id}" ${s.referralGift === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>`
+      : `<label for="jf-pf-name">Page name</label><input id="jf-pf-name" type="text" maxlength="24" required pattern=".*\\S.*" placeholder="e.g. Catering">`;
+    // Close through the list engine so a previously selected row loses its active state.
+    document.getElementById('jf-sp-close')?.click();
+    openSectionPanel({
+      key: `add:${value}`, name, noun: screenName(), mode: 'edit',
+      panel: {
+        open: () => { model.show('more'); },
+        fields: () => `<form class="jf-ml-add ws-fields"><div class="ws-field ws-text">${field}</div>
+          <button class="br-button br-primary" type="submit">${referral ? 'Add Refer a Friend' : 'Create page'}</button></form>`,
+        bind(host) {
+          const form = host.querySelector('form');
+          const submit = event => {
+            event.preventDefault();
+            const input = form.querySelector('input, select').value.trim();
+            if (!input) return;
+            const key = referral ? commit('referral') : window.createCustomPage?.(input, { source: 'more' });
+            if (!key) return;
+            if (referral) applyReferral(input);
+            else model.mutate(() => setMore([...model.morePages().filter(k => k !== key), key]));
+            closeSectionPanels();
+            rerender();
+            editRow(key);
+          };
+          form.addEventListener('submit', submit);
+          return () => form.removeEventListener('submit', submit);
+        },
+      },
+      onClose: () => document.getElementById('jf-lc-add')?.focus(),
+    });
+    return referral ? 'jf-ml-gift' : 'jf-pf-name';
+  }
+
+  // A Menu without its own tab borrows the native source editor in L3. Its categories already open items in L4.
+  let menu;
+  function menuPanel() {
+    menu ||= createMenuAdapter({ ctx, model });
+    const source = ctx.menuState.orderSite ? 'site' : ctx.menuState.approach;
+    const choices = [['webview', 'A menu web page'], ['pdf', 'A PDF'], ['manual', 'Build it here']];
+    if (s.order.kind === 'website') choices.unshift(['site', 'My ordering website']);
+    return {
+      withEditor: true,
+      open() {
+        model.show('menu');
+        if (!source || source === 'site') return null;
+        return ctx.openMenuGuided?.(source === 'manual' ? 'build-categories' : source);
+      },
+      fields: () => tileFields('menu', `<div class="ws-field"><label for="jf-ml-menu">Menu source</label>
+        <select id="jf-ml-menu" class="cp-input-text"><option value="" disabled ${!source ? 'selected' : ''}>Choose a source</option>${choices.map(([id, label]) => `<option value="${id}" ${source === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div>`),
+      bind(host) {
+        const off = bindTile(host, 'menu'), select = host.querySelector('#jf-ml-menu');
+        const change = () => {
+          menu.setSource(select.value);
+          document.getElementById('jf-sp-close')?.click();
+          editRow('menu');
+          document.getElementById('jf-ml-menu')?.focus();
+        };
+        select.addEventListener('change', change);
+        return () => { off(); select.removeEventListener('change', change); };
+      },
+    };
+  }
+
+  // Use the same field bindings as a standalone Hub page, but one level deeper.
+  function bindParts(host, key, adapter) {
+    const off = bindTile(host, key);
+    let detail, unbind;
+    const open = event => {
+      const button = event.target.closest('[data-ml-part]');
+      if (!button) return;
+      const part = adapter.panel(button.dataset.mlPart);
+      unbind?.();
+      detail ||= Object.assign(document.createElement('div'), { className: 'cp-detail' });
+      detail.innerHTML = `<div class="cp-detail-header"><button type="button" class="cp-back" data-jf-sp="l4-done" aria-label="Back to ${esc(tileName(key))}">${svg('<path d="m15 6-6 6 6 6"/>')}</button><div class="cp-detail-title">${esc(button.textContent)}</div></div>${part.fields()}`;
+      unbind = part.bind(detail);
+      window.openL4Panel(detail);
+      detail.querySelector('.cp-back').focus({ preventScroll: true });
+    };
+    host.addEventListener('click', open);
+    return () => { off(); host.removeEventListener('click', open); unbind?.(); detail?.remove(); };
+  }
+
+  /* ---------- guided flows that take over the card's column ---------- */
   let flow = null; // { kind: 'page' | 'referral', key, step, name, gift, panelClosed }
   const flowPage = () => flow?.key ? customPages().find(page => page.key === flow.key) : null;
   function markTile(key) {
@@ -289,6 +380,11 @@ export function createMoreAdapter({ ctx, model, rerender }) {
   }
   function startFlow(value, step = 1) {
     clearPreview();
+    if (full()) {
+      if (value === NEW_PAGE || !model.morePages().includes(value)) return addPanel(value);
+      editRow(value);
+      return 'jf-l3-title';
+    }
     if (value === 'referral') {
       flow = { kind: 'referral', key: 'referral', step: 1, gift: s.referralGift || null };
       showStep();
@@ -377,7 +473,7 @@ export function createMoreAdapter({ ctx, model, rerender }) {
         <div class="jf-qfoot"><span></span><button type="button" class="br-button br-primary" data-j-action="pf-referral-done" id="jf-q-forward" ${picked ? '' : 'disabled'}>${label}</button></div></div>`;
   }
   function flowCard() {
-    if (!flow) return '';
+    if (full() || !flow) return '';
     if (flow.kind === 'referral') return referralCard();
     const page = flowPage();
     if (flow.key && !page) { endFlow(); return ''; }
@@ -446,9 +542,19 @@ export function createMoreAdapter({ ctx, model, rerender }) {
     };
     if (!model.morePages().includes(key)) return null;
     const kind = kindOf(key);
+    if (full() && HUB.includes(key)) {
+      const adapter = createHubAdapter({ ctx, model, page: key });
+      return {
+        open: () => { model.show(key); },
+        fields: () => tileFields(key, `<div class="jf-hub-opts">${adapter.rows().filter(row => row.editable).map(row =>
+          `<button type="button" class="jf-hub-opt" data-ml-part="${esc(row.key)}">${esc(row.name)}</button>`).join('')}</div>`),
+        bind: host => bindParts(host, key, adapter),
+      };
+    }
     if (kind === 'builtin') {
       const gift = key === 'referral' && REFERRAL_GIFTS.find(([id]) => id === s.referralGift);
-      const reward = key === 'referral' ? `<p class="jf-ml-reward">${gift ? `Members and their friend both get <b>${esc(gift[1].toLowerCase())}</b>, from your Gifts in Hub.` : 'No Gift is linked yet, so the offer on this page is sample text.'} <button type="button" class="jf-qlink" data-j-action="pf-referral" id="jf-ml-reward">${gift ? 'Change the Gift' : 'Choose a Gift'}</button></p>` : '';
+      const nested = full() && key === 'referral';
+      const reward = key === 'referral' ? `<p class="jf-ml-reward"><span>${gift ? `Members and their friend both get <b>${esc(gift[1].toLowerCase())}</b>, from your Gifts in Hub.` : 'No Gift is linked yet, so the offer on this page is sample text.'}</span> <button type="button" class="jf-qlink" ${nested ? 'data-ml-part="offer"' : 'data-j-action="pf-referral"'} id="jf-ml-reward">${gift ? 'Change the Gift' : 'Choose a Gift'}</button></p>` : '';
       return {
         withEditor: true,
         // Vision's real page editor, whole, under the tile's fields (the About Us list card narrows the same editor; not here).
@@ -459,7 +565,16 @@ export function createMoreAdapter({ ctx, model, rerender }) {
           return node;
         },
         fields: () => tileFields(key, reward),
-        bind: host => bindTile(host, key),
+        bind: host => nested ? bindParts(host, key, createHubAdapter({ ctx, model, page: key, referral: {
+          gifts: REFERRAL_GIFTS,
+          apply(id) {
+            applyReferral(id);
+            const [, name, , line] = REFERRAL_GIFTS.find(([value]) => value === id);
+            host.querySelector('#jf-ml-sub').value = line;
+            host.querySelector('.jf-ml-reward span').textContent = `Members and their friend both get ${name.toLowerCase()}, from your Gifts in Hub.`;
+            host.querySelector('#jf-ml-reward').textContent = 'Change the Gift';
+          },
+        } })) : bindTile(host, key),
       };
     }
     if (kind === 'qr') return {
@@ -476,8 +591,14 @@ export function createMoreAdapter({ ctx, model, rerender }) {
     // Activity: a built-in page with no settings (Dec 10). The phone opens it; the panel only says so.
     if (kind === 'activity') return {
       open: () => { model.show('activity'); return null; },
-      fields: () => `<p class="ws-note">${esc(ACTIVITY_NOTE)}</p>`,
-      bind: () => null,
+      fields: () => full() ? tileFields(key, `<p class="ws-note">${esc(ACTIVITY_NOTE)}</p>`) : `<p class="ws-note">${esc(ACTIVITY_NOTE)}</p>`,
+      bind: host => full() ? bindTile(host, key) : null,
+    };
+    if (kind === 'custom' && full()) return {
+      withEditor: true,
+      open: () => { model.show(key); return drill(key); },
+      fields: () => tileFields(key),
+      bind: host => bindTile(host, key),
     };
     if (kind === 'custom') return {
       open: () => { model.show(key); return null; },
@@ -486,6 +607,7 @@ export function createMoreAdapter({ ctx, model, rerender }) {
     };
     const note = HUB.includes(key) ? 'What’s on it comes from Hub, so it stays up to date by itself.' : `It opens your ${esc(model.label(key))} screen, which you set up in its own step.`;
     // Menu only in More (no Menu tab, e.g. with website ordering): it is set up from here (Gal, Dec 1).
+    if (full() && key === 'menu' && !model.navigation().tabs.includes('menu')) return menuPanel();
     if (key === 'menu' && !model.navigation().tabs.includes('menu')) return {
       open: () => { model.show('menu'); return null; },
       fields: () => tileFields(key, `<p class="ws-note">${model.valid('menu') ? 'Members open your menu from this tile.' : 'Your menu needs a source before Members can open it.'}</p><button type="button" class="br-button" data-j-action="child" data-value="menu" id="jf-ml-menu">${model.valid('menu') ? 'Change your Menu' : 'Set up your Menu'} →</button>`),
@@ -542,6 +664,7 @@ export function createMoreAdapter({ ctx, model, rerender }) {
   return {
     screen: 'more',
     home: 'more',
+    rename: applyName,
     // Refer a Friend as its own tab asks the same question (guided/hub-list.js).
     applyReferral,
     referralGifts: REFERRAL_GIFTS,

@@ -529,6 +529,22 @@ body.bridge-experiment.jf-side.jf-review .workspace { grid-template-columns: 216
 .jf-full .jf-side-row > svg { flex: none; width: 18px; height: 18px; }
 .jf-full .jf-side-row[aria-current] { background: var(--como-soft); color: var(--como); }
 .jf-full .jf-side-name { overflow-wrap: anywhere; }
+.jf-rail-tab { display: flex; align-items: center; min-width: 0; border-radius: 10px; }
+.jf-rail-tab:hover { background: #f1f0fb; }
+.jf-rail-tab:has([aria-current]) { color: var(--como); background: var(--como-soft); }
+.jf-full .jf-rail-tab .jf-side-row { min-width: 0; flex: 1; gap: 8px; padding-inline: 4px; background: transparent; }
+.jf-tab-grip, .jf-tab-rename { display: grid; place-items: center; flex: none; width: 26px; height: 36px; padding: 0; border: 0; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; }
+.jf-tab-grip { cursor: grab; touch-action: none; }
+.jf-tab-rename { opacity: 0; }
+.jf-rail-tab:hover .jf-tab-rename, .jf-tab-rename:focus-visible { opacity: 1; }
+.jf-tab-grip:hover, .jf-tab-rename:hover { background: white; color: var(--como); }
+.jf-rail-tab.is-dragging { position: relative; z-index: 1; background: white; box-shadow: 0 4px 14px rgb(20 16 60 / 14%); }
+.jf-rail-tab.is-dragging .jf-tab-grip { cursor: grabbing; }
+.jf-tab-name { width: 100%; height: 42px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--como); font: inherit; font-size: 14px; color: var(--ink); }
+.jf-rail-tab:has(.jf-tab-name) > button { display: none; }
+.jf-rail-tab :focus-visible { outline: 2px solid var(--como); outline-offset: 1px; }
+body.jf-full.l4-open .jf-rail-tab :is(.jf-tab-grip, .jf-tab-rename) { display: none; }
+body.jf-full.l4-open .jf-rail-tab .jf-side-row { min-width: 36px; }
 .jf-full .jf-lc-body > .jf-qhead, .jf-full .cp-crumb-level { display: none; }
 .jf-full.jf-qmode #cp-breadcrumb:not(:has(.cp-crumb-sep)) { display: none; }
 .jf-full .jf-lc-body > .jf-qtitle { margin-top: 0; }

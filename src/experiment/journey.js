@@ -766,7 +766,7 @@ export function initFullJourney(ctx) {
       warn: 'Picking another one replaces the sections on your Home. Your other screens stay as they are.',
       sum: () => s.homeTemplate ? esc(homeTemplate(s.homeTemplate).title) : 'Custom Home' },
     { key: 'navigation', title: 'Menu bar', help: 'Your menu bar holds 5 pages. Home and Rewards (and Order, if you offer it) are always there.', ui: () => navigationUI(),
-      sum: () => esc(model.navigation().tabs.map(key => key === 'order' ? 'Order' : model.label(key)).join(' · ')) },
+      sum: () => esc(model.navigation().tabs.map(model.tabLabel).join(' · ')) },
   ];
   const setupBack = () => model.tasks().find(task => task.key === ui.returnTask) || model.tasks().find(task => task.key === 'home');
   function setupCard() {
@@ -810,14 +810,21 @@ export function initFullJourney(ctx) {
       const icon = key === 'navigation' ? SLIDERS : navIcon(key);
       return `<button type="button" class="jf-side-row" data-j-action="${action}" data-value="${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}" ${current === key ? 'aria-current="page"' : ''}>${icon}<span class="jf-side-name">${esc(label)}</span></button>`;
     };
-    const label = key => document.querySelector(`#bottom-nav [data-nav="${CSS.escape(key)}"] span`)?.textContent || model.label(key);
+    const tab = key => {
+      const name = model.tabLabel(key), text = esc(name), id = esc(key);
+      return `<div class="jf-rail-tab" data-rail-tab="${id}">
+        <button type="button" class="jf-tab-grip" id="jf-grip-${id}" aria-label="Reorder ${text}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Drag to reorder, or use Alt and an arrow key">${LC_ICON.grip}</button>
+        ${row(key, name)}
+        <button type="button" class="jf-tab-rename" id="jf-rename-${id}" data-j-action="rename-tab" data-value="${id}" aria-label="Rename ${text}" title="Rename ${text}">${lcIcon('<path d="m4 12 10-10 4 4-10 10-5 1zM12 4l4 4"/>')}</button>
+      </div>`;
+    };
     return `<div class="jf-editor-group">
         ${row('setup', 'Setup', 'edit-answers')}
         ${row('branding', 'Branding')}
         ${row('navigation', 'Menu bar', 'edit-menu-bar')}
       </div>
       <nav class="jf-editor-group" aria-label="Screens">
-        ${tabs.map(key => row(key, label(key))).join('')}
+        ${tabs.map(tab).join('')}
       </nav>
       <div class="jf-editor-group">
         ${tabs.includes('account') ? '' : row('account', 'My account')}
@@ -825,6 +832,40 @@ export function initFullJourney(ctx) {
         ${tasks.filter(t => t.key === 'translation').map(t => row(t.key, t.label)).join('')}
       </div>
       <div class="jf-side-foot">${row('settings', 'Settings', 'editor-settings')}${row('review', 'Review & submit', 'review')}</div>`;
+  }
+  function editTabName(button, key) {
+    const row = button.closest('[data-rail-tab]');
+    const current = model.tabLabel(key);
+    const input = document.createElement('input');
+    input.className = 'jf-tab-name';
+    input.value = current;
+    input.maxLength = key === 'more' ? 12 : 24;
+    input.setAttribute('aria-label', `Rename ${current}`);
+    input.autocomplete = 'off';
+    row.append(input);
+    input.focus();
+    input.select();
+    input.addEventListener('blur', () => {
+      if (!input.isConnected) return;
+      const name = input.value.trim();
+      input.remove();
+      if (name && name !== current) {
+        const adapter = listAdapter(key);
+        if (adapter?.rename) adapter.rename(name);
+        else model.renameTab(key, name);
+        if (ui.returnTask === key && currentPanel()?.key === 'screen-name') {
+          const field = document.querySelector('#jf-rw-name, #jf-ml-screen');
+          if (field) field.value = name;
+        }
+      }
+    }, { once: true });
+  }
+  function moveRailTab(key, to) {
+    const { tabs } = model.navigation();
+    if (to < 0 || to >= tabs.length || tabs[to] === key) return;
+    ui.languageFocus = `jf-grip-${key}`;
+    model.moveTab(key, to);
+    announceList(`${model.tabLabel(key)} moved to position ${to + 1} of ${tabs.length}.`);
   }
   function sidebar() {
     const tasks = model.tasks();
@@ -1701,6 +1742,7 @@ export function initFullJourney(ctx) {
       if (!option || option.locked) return;
       closeListDropdown(a);
       if (option.flow) {
+        if (ui.full) { st.open = null; closeSectionPanels(); }
         // A flow (More's "A page of your own") takes the column, so a walk in progress ends first (Dec 1).
         if (a.walk && (st.step === 'q' || st.step === 'add')) { st.step = 'end'; st.open = null; document.body.classList.remove('jf-sp-folded'); if (currentPanel()) closeSectionPanels(); }
         ui.languageFocus = a.startFlow(value) || 'jf-q-title'; render(); return;
@@ -1811,6 +1853,21 @@ export function initFullJourney(ctx) {
   // Keyboard: Escape closes the dropdown before anything else sees it (pickers, side panels); arrows move through it;
   // Alt+ArrowUp/Down on a drag handle moves the row, like Vision's own handles.
   addEventListener('keydown', event => {
+    if (!event.isComposing && event.target.matches?.('.jf-tab-name') && ['Escape', 'Enter'].includes(event.key)) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (event.key === 'Escape') event.target.value = '';
+      const button = event.target.closest('[data-rail-tab]').querySelector('.jf-tab-rename');
+      event.target.blur();
+      document.getElementById(button.id)?.focus({ preventScroll: true });
+      return;
+    }
+    const tab = event.target.closest?.('[data-rail-tab]');
+    if (tab && event.altKey && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const key = tab.dataset.railTab;
+      moveRailTab(key, model.navigation().tabs.indexOf(key) + (event.key === 'ArrowUp' ? -1 : 1));
+      return;
+    }
     const screen = activeList();
     if (!screen) return;
     const a = listAdapter(screen), st = listState(screen);
@@ -1842,11 +1899,12 @@ export function initFullJourney(ctx) {
   // Pointer drag on the ⠿ handle: the row follows the pointer, the others make room, and the drop reorders for real.
   let listDrag = null;
   document.addEventListener('pointerdown', event => {
-    const handle = event.target.closest?.('#jf-lc-list [data-lc-handle]');
+    const handle = event.target.closest?.('#jf-lc-list [data-lc-handle], .jf-tab-grip');
+    const tab = handle?.closest('[data-rail-tab]');
     const screen = activeList();
-    if (!handle || !screen || event.button !== 0) return;
-    const list = handle.closest('#jf-lc-list'), row = handle.closest('.jf-lc-row');
-    const rows = [...list.querySelectorAll(':scope > .jf-lc-row:not(.is-pinned)')];
+    if (!handle || (!screen && !tab) || event.button !== 0) return;
+    const row = tab || handle.closest('.jf-lc-row'), list = row.parentElement;
+    const rows = [...list.querySelectorAll(tab ? ':scope > [data-rail-tab]' : ':scope > .jf-lc-row:not(.is-pinned)')];
     const from = rows.indexOf(row);
     if (from < 0) return;
     event.preventDefault();
@@ -1876,6 +1934,7 @@ export function initFullJourney(ctx) {
     d.rows.forEach(r => { r.style.transform = ''; });
     d.row.classList.remove('is-dragging'); d.list.classList.remove('is-sorting');
     if (cancel || !d.moved || d.to === d.from || activeList() !== d.screen) return;
+    if (d.row.dataset.railTab) { moveRailTab(d.row.dataset.railTab, d.to); return; }
     const a = listAdapter(d.screen), rows = a.rows();
     const movable = rows.filter(row => !row.pinned).map(row => row.key), key = d.row.dataset.lcKey;
     movable.splice(movable.indexOf(key), 1);
@@ -1886,6 +1945,7 @@ export function initFullJourney(ctx) {
   document.addEventListener('pointercancel', event => endListDrag(event, true));
   // After the engine's own keydown listener, so the dropdown's Escape is handled before the panels see it.
   initSectionPanels({ ctx });
+  ctx.openCustomPagePanel = options => ui.full && ui.task === 'pages' && !ui.setupView && openSectionPanel(options);
   // Vision closed the open panel by itself (a Promo cards delete, its ‹ on an item, …): the list stops saying it's open.
   document.addEventListener('jf:section-panel-closed', event => {
     const screen = activeList(), st = screen && listState(screen);
@@ -2788,7 +2848,8 @@ export function initFullJourney(ctx) {
     const sideMode = (deepMode && guidedStep()) || ['task', 'plan', 'generated', 'review'].includes(ui.stage);
     document.body.classList.toggle('jf-side', sideMode);
     rail.hidden = !(sideMode || deepMode);
-    rail.innerHTML = deepMode && !guidedStep() ? collapsedTask() : sideMode ? sidebar() : '';
+    const railHTML = deepMode && !guidedStep() ? collapsedTask() : sideMode ? sidebar() : '';
+    if (rail._last !== railHTML) { rail.innerHTML = railHTML; rail._last = railHTML; }
     let card = document.getElementById('jf-cl');
     if (deepMode && guidedStep() && (ui.returnTask !== 'pages' || ui.setupView)) {
       if (!card) { card = document.createElement('section'); card.id = 'jf-cl'; card.setAttribute('aria-label', 'Checklist'); }
@@ -3118,6 +3179,7 @@ export function initFullJourney(ctx) {
       if(action==='edit-menu-bar'){model.show('home');openSetupPanel('navigation');ui.languageFocus='jf-l3-title';}
     }
     else if(action==='editor-settings'){window.openSettings();return;}
+    else if(action==='rename-tab'){editTabName(node,value);return;}
     else if(action==='edit-answers'&&ui.stage==='editor'&&guidedStep()){if(!ui.setupView)openSetup();}
     else if(action==='su-open'){if(ui.setupOpen===value){closeSectionPanels();ui.setupOpen=null;}else openSetupPanel(value);ui.languageFocus=ui.setupOpen?'jf-l3-title':`jf-su-${value}`;}
     else if(action==='su-close'){closeSectionPanels();const back=setupBack();openTask(back?.key||'home');return;}

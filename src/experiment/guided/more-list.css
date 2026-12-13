@@ -66,6 +66,11 @@ body.jf-pf-on #l3-body .cp-detail.jf-pf-hosted > .cp-field:has(.pg-name) { displ
 .jf-ml-reward .jf-qlink { padding: 0; font-size: 13px; }
 .jf-pf-where { margin: 0 0 8px; color: var(--ink); font-size: 13px; font-weight: 600; }
 
+/* The add form owns its submit button. A custom page in More already has a name and placement. */
+body.jf-full #l3-panel:has(.jf-ml-add) #jf-sp-foot,
+body.jf-full #l3-body:has(#jf-ml-name) > .pg-editor > .cp-field:has(.pg-name),
+body.jf-full #l3-body:has(#jf-ml-name) > .pg-editor > .cp-section:has(.pg-place-btn) { display: none; }
+
 /* "Sample details" on a row whose text is still Vision's example. */
 .jf-lc-sample { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #fff1e6; color: #9a3412; font-size: 10.5px; font-weight: 700; vertical-align: 1px; }
 

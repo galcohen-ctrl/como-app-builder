@@ -38,6 +38,7 @@ export function initPages(ctx) {
   const byKey = (key) => pages.find((page) => keyOf(page) === key);
   const byId = (id) => pages.find((page) => page.id === id);
   const changed = () => document.dispatchEvent(new CustomEvent('como:pages-changed'));
+  const docked = (page) => page.detail.matches('body.jf-full #l3-body > .pg-editor.show');
 
   /* ------------------------------------------------------------ Text Block */
 
@@ -155,6 +156,19 @@ export function initPages(ctx) {
       }
     });
     page.detail.querySelector('.cp-back').addEventListener('click', () => window.closeDrill?.('cp-pages'));
+    page.detail.querySelectorAll('.cp-head-row').forEach((head) => head.addEventListener('click', () => {
+      if (docked(page)) head.parentElement.classList.toggle('open');
+    }));
+    page.list.addEventListener('click', (event) => {
+      if (!docked(page) || event.target.closest('.handle, input, textarea')) return;
+      const row = event.target.closest('.cp-widget-row');
+      if (!row) return;
+      if (event.target.closest('.w-del-icon')) {
+        if (row.classList.contains('l4-active')) ctx.closeL4Panel();
+        return;
+      }
+      openSection(row);
+    }, true);
 
     const addMenu = page.detail.querySelector('.cp-add-widget-menu');
     page.detail.querySelector('[data-pg-add]').addEventListener('click', (event) => { event.stopPropagation(); addMenu.classList.toggle('open'); });
@@ -190,12 +204,62 @@ export function initPages(ctx) {
   function addSection(page, kind, saved) {
     const factory = FACTORIES()[kind];
     if (!factory) return null;
-    const instance = factory({ stage: page.stage, config: root, list: page.list, saved, restoring: !!saved });
+    // A hosted page already owns L3. Suppress the Home factories' automatic L3 drill.
+    const editHere = !saved && docked(page);
+    const instance = factory({ stage: page.stage, config: root, list: page.list, saved, restoring: !!saved || editHere });
     if (instance) page.widgets.push(instance);
+    if (instance?.row && ctx.fullJourney) {
+      instance.row.querySelector('.w-del-icon').insertAdjacentHTML('beforebegin',
+        `<button type="button" class="w-edit-icon pg-edit-section" aria-label="Edit ${esc(instance.row.querySelector('.w-name').textContent)}">${ICON.pencil}</button>`);
+    }
     syncStage(page);
     refreshActionSelects();
+    if (instance && editHere) {
+      openSection(instance.row);
+      markDirty();
+      changed();
+    }
     return instance;
   }
+
+  // Both Custom pages and More host the same page in L3. Move its real controls
+  // to L4 and put them back on every exit, including Escape and screen changes.
+  let section = null;
+  function openSection(row) {
+    ctx.closeL4Panel();
+    const key = row.querySelector('[data-drill]')?.dataset.drill;
+    const inline = row.querySelector('.rw-row-inline');
+    let editor = key && document.querySelector(`.cp-detail[data-detail="${key}"]`);
+    if (inline) {
+      editor = document.createElement('div');
+      editor.className = 'cp-detail pg-text-editor';
+      editor.innerHTML = `<div class="cp-detail-header"><button class="cp-back" type="button" aria-label="Back to page">${ICON.back}</button><div class="cp-detail-title">Text Block</div></div>`;
+      inline.querySelector('input').setAttribute('aria-label', 'Heading');
+      inline.querySelector('textarea').setAttribute('aria-label', 'Text');
+      editor.append(inline);
+    }
+    if (!editor) return;
+    section = { row, editor, inline };
+    row.classList.add('l4-active');
+    ctx.openL4Panel(editor);
+    editor.querySelector('.cp-back')?.focus({ preventScroll: true });
+  }
+  document.getElementById('l4-body')?.addEventListener('click', (event) => {
+    const back = event.target.closest('.cp-back');
+    if (!back || !section?.editor.contains(back)) return;
+    event.stopPropagation(); // The original section back button closes L3.
+    ctx.closeL4Panel();
+  }, true);
+  document.addEventListener('como:navchange', () => {
+    if (!section || document.body.classList.contains('l4-open')) return;
+    const { row, editor, inline } = section;
+    section = null;
+    if (inline) {
+      row.append(inline);
+      editor.remove();
+    } else if (editor.isConnected) root.append(editor);
+    row.querySelector('.pg-edit-section')?.focus({ preventScroll: true });
+  });
 
   function syncStage(page) {
     page.widgets = page.widgets.filter((widget) => widget.row?.isConnected);
@@ -214,6 +278,7 @@ export function initPages(ctx) {
     page.name = (value || '').trim() || 'New page';
     page.element.querySelector('.cpage-header strong').textContent = page.name;
     page.detail.querySelector('.cp-detail-title').textContent = page.name;
+    if (docked(page) && openRef === page) openPagePanel(page);
     const tile = tileOf(page);
     if (tile) { tile.querySelector('.t-name').textContent = page.name; window.moreTiles?.sync(); }
     refreshActionSelects();
@@ -395,6 +460,7 @@ export function initPages(ctx) {
         const where = reach(page);
         const row = document.createElement('div');
         row.className = 'cp-widget-row on pg-row';
+        row.classList.toggle('l3-active', docked(page));
         row.innerHTML = `<span class="w-name">${esc(page.name)}</span>
           <span class="pg-status ${where.length ? 'ok' : 'warn'}" title="${esc(where.join(', '))}">${where.length ? esc(where.length === 1 ? where[0] : `${where[0]} +${where.length - 1}`) : 'Not linked yet'}</span>
           <button class="w-edit-icon" type="button" title="Edit page" aria-label="Edit ${esc(page.name)}">${ICON.pencil}</button>`;
@@ -417,12 +483,20 @@ export function initPages(ctx) {
   let openRef = null;
   let returnTo = null;
   const STEP_NAMES = { menu: () => 'tab setup', more: () => 'More' };
+  function openPagePanel(page) {
+    return ctx.openCustomPagePanel?.({
+      key: `pages:${keyOf(page)}`, name: page.name, noun: 'Custom pages',
+      panel: { open: () => page.detail },
+      onDone: () => window.closeDrill('cp-pages'),
+      onClose: () => { openRef = null; },
+    });
+  }
   function openPage(page, { origin = null } = {}) {
     editing = page;
     openRef = page;
     returnTo = origin;
     if (window.getCurrentStep?.() !== 'pages') window.goToStep?.('pages');
-    window.openDrill?.('cp-pages', keyOf(page));
+    if (origin || !openPagePanel(page)) window.openDrill?.('cp-pages', keyOf(page));
     originalShow?.(keyOf(page));
     renderMaster();
   }
@@ -481,7 +555,11 @@ export function initPages(ctx) {
   }
   window.createPageFlow = createPageFlow;
   // The wizard's menu bar step makes a named page without opening its editor; the page gets its own guided step later.
-  window.createCustomPage = (name) => keyOf(createPage({ name: String(name || '').trim().slice(0, 24) || 'New page' }));
+  window.createCustomPage = (name, { source } = {}) => {
+    const page = createPage({ name: String(name || '').trim().slice(0, 24) || 'New page' });
+    if (source === 'more') { addMoreTile(page); changed(); }
+    return keyOf(page);
+  };
 
   /* ------------------------------------------------------- Placement modal */
 
@@ -610,7 +688,11 @@ export function initPages(ctx) {
   modal.querySelector('.pg-modal-close').addEventListener('click', closePlacement);
   doneBtn.addEventListener('click', closePlacement);
   modal.addEventListener('click', (event) => { if (event.target === modal) closePlacement(); });
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) closePlacement(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || modal.hidden) return;
+    if (placing && docked(placing)) event.preventDefault();
+    closePlacement();
+  });
 
   /* ------------------------------------------------------------ Public API */
 

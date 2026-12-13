@@ -291,11 +291,10 @@ export function createRewardsAdapter({ ctx, model }) {
   const screenName = () => document.querySelector('#bottom-nav .nav-item[data-nav="rewards"] span')?.textContent.trim() || 'Rewards';
   function applyName(value) {
     const clean = String(value || '').trim() || 'Rewards';
-    (ctx?.renameAppScreen || window.renameAppScreen)?.('rewards', clean);
+    model.renameTab('rewards', clean);
     const heading = document.querySelector(`${PAGE} .p-section-hd`);
     const text = heading && [...heading.childNodes].reverse().find(node => node.nodeType === Node.TEXT_NODE);
     if (text) text.nodeValue = ` ${clean}`;
-    markDirty();
   }
   const nameRow = () => ({ key: NAME_KEY, name: 'Screen name', what: `“${screenName()}” on the tab bar and at the top of the screen`, question: 'What should this screen be called?', pinned: true, unnumbered: true, locked: false, removable: false, editable: true });
   const namePanel = () => ({
