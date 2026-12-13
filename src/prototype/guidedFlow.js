@@ -29,6 +29,8 @@ const FOCUS_ICONS = {
   ordering: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/></svg>',
 };
 
+import { readImageUpload, decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
+
 export function initGuidedFlow(ctx) {
   const { showToast, markDirty } = ctx;
 
@@ -851,6 +853,11 @@ export function initGuidedFlow(ctx) {
       el.style.backgroundImage = dataUrl ? `url(${dataUrl})` : '';
       el.style.setProperty('background-size', dataUrl ? 'contain' : '', dataUrl ? 'important' : '');
       el.style.backgroundPosition = dataUrl ? 'center' : '';
+      if (dataUrl && el.matches('.brand-mark')) decorateImage(el, { slot: 'logo', showToast, apply: data => {
+        paintLogoTargets(data);
+        showLogoResult(data, logoFilename?.textContent || 'Business logo');
+        markDirty?.();
+      } });
       if (!dataUrl) el.textContent = (flow.bizName || '').split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase() || '?';
     });
   }
@@ -861,6 +868,7 @@ export function initGuidedFlow(ctx) {
     if (logoResult) logoResult.style.display = '';
     if (logoZone) logoZone.style.display = 'none';
     if (logoControls) logoControls.hidden = false;
+    syncImageInput(logoFile);
   }
 
   function clearLogoResult() {
@@ -875,19 +883,15 @@ export function initGuidedFlow(ctx) {
 
   function readLogoFile(file) {
     if (!file) return;
-    if (!/^image\/(png|jpeg|jpg|webp|svg\+xml)/i.test(file.type)) { showToast?.('Only PNG, JPG, WebP or SVG supported', { variant: 'error' }); return; }
-    if (file.size > 5 * 1024 * 1024) { showToast?.('File too big — max 5MB', { variant: 'error' }); return; }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const dataUrl = e.target.result;
+    readImageUpload(file, dataUrl => {
       paintLogoTargets(dataUrl);
       showLogoResult(dataUrl, file.name);
       revealPhonePreview();
       markDirty?.();
       showToast?.('Logo uploaded', { variant: 'success' });
-    };
-    reader.readAsDataURL(file);
+    }, { slot: 'logo', showToast });
   }
+  bindImageInput(logoFile, { slot: 'logo', showToast, source: () => logoResult?.style.display !== 'none' ? logoThumb?.getAttribute('src') || '' : '' });
 
   if (logoZone && logoFile) {
     logoZone.addEventListener('click', () => logoFile.click());

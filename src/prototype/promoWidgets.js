@@ -1,5 +1,6 @@
 import { openWebsitePreview, websiteUrl } from './websiteScreen.js';
 import { bindMemberField, memberCopy, memberRenderer } from './multiLanguage.js';
+import { readImageUpload, decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
 
 export function initPromoWidgets(ctx) {
   const {
@@ -57,6 +58,13 @@ export function initPromoWidgets(ctx) {
         if (c.imgData) {
           img.classList.add('has-upload');
           img.style.backgroundImage = 'url(' + c.imgData + ')';
+          decorateImage(img, { slot: 'photo', showToast, apply: data => {
+            if (!pcCards.includes(c)) return;
+            c.imgData = data;
+            if (pcCards[pcEditIdx] === c) pcPaintImageState(data);
+            pcRenderPhone();
+            markDirty();
+          } });
         } else if (c.img) {
           img.classList.add(c.img);
         } else {
@@ -176,6 +184,7 @@ export function initPromoWidgets(ctx) {
     }
 
     function pcPaintImageState(imgData) {
+      syncImageInput(gid('-edit-image-file'));
       const preview = gid('-edit-image-preview');
       const empty = gid('-edit-image-empty');
       const removeBtn = gid('-edit-image-remove');
@@ -331,6 +340,10 @@ export function initPromoWidgets(ctx) {
     // Card image upload
     const pcEditImageFile = gid('-edit-image-file');
     const pcEditImageZone = gid('-edit-image-zone');
+    bindImageInput(pcEditImageFile, { slot: 'photo', showToast,
+      source: () => pcCards[pcEditIdx]?.imgData || '',
+      target: () => pcCarousel?.querySelector(`[data-pc-card="${pcCards[pcEditIdx]?.id}"] .pc-card-img`),
+    });
     if (pcEditImageZone) {
       pcEditImageZone.addEventListener('click', () => pcEditImageFile.click());
       pcEditImageZone.addEventListener('dragover', (e) => { e.preventDefault(); pcEditImageZone.style.borderColor = 'var(--como)'; });
@@ -348,14 +361,16 @@ export function initPromoWidgets(ctx) {
       });
     }
     function pcHandleCardImage(file) {
+      const card = pcCards[pcEditIdx];
+      if (!card) return;
       readImageFile(file, (dataUrl) => {
-        if (pcEditIdx === null) return;
-        pcCards[pcEditIdx].imgData = dataUrl;
-        pcCards[pcEditIdx].img = null; // clear preset gradient class
-        pcPaintImageState(dataUrl);
+        if (!pcCards.includes(card)) return;
+        card.imgData = dataUrl;
+        card.img = null; // clear preset gradient class
+        if (pcCards[pcEditIdx] === card) pcPaintImageState(dataUrl);
         pcRenderPhone();
         markDirty();
-      });
+      }, { slot: 'photo', target: () => pcCarousel?.querySelector(`[data-pc-card="${card.id}"] .pc-card-img`) });
     }
     const pcEditImageRemove = gid('-edit-image-remove');
     if (pcEditImageRemove) {
@@ -431,12 +446,8 @@ export function initPromoWidgets(ctx) {
   }
 
   // Shared image-file reader for every uploader in the config panel
-  function readImageFile(file, onLoad) {
-    if (!/^image\/(png|jpeg|jpg|webp)/i.test(file.type)) { showToast('Only png, jpg, or webp', { variant: 'error' }); return; }
-    if (file.size > 5 * 1024 * 1024) { showToast('Max 5 MB', { variant: 'error' }); return; }
-    const reader = new FileReader();
-    reader.onload = (ev) => onLoad(ev.target.result);
-    reader.readAsDataURL(file);
+  function readImageFile(file, onLoad, options = {}) {
+    return readImageUpload(file, onLoad, { ...options, showToast });
   }
 
   // Google-Docs-style size picker: hover a cell to highlight the top-left block, click to pick cols × rows
@@ -621,7 +632,6 @@ export function initPromoWidgets(ctx) {
       +       '</div>'
       +       '<input type="file" id="' + idp + '-edit-image-file" accept="image/png,image/jpeg,image/jpg,image/webp" style="display:none;" />'
       +       '<button class="pc-edit-image-remove" id="' + idp + '-edit-image-remove" style="display:none;">✕ Remove image</button>'
-      +       '<div class="cp-upload-note">Recommended 1200 × 800 px (3:2) · shown crisp on all screens</div>'
       +     '</div>'
       +     '<div class="cp-field"><label>Tap action</label><select class="cp-select" id="' + idp + '-edit-action"><option value="none">None</option><option value="home">Go to: Home</option><option value="rewards">Go to: Rewards</option><option value="locations">Go to: Locations</option><option value="menu">Go to: Menu</option><option value="more">Go to: More</option><option value="webview">Open web link</option></select></div>'
       +     '<div class="cp-field"><label>Button text</label><input class="cp-input-text" id="' + idp + '-edit-btn-text" placeholder="e.g. View Menu →" /></div>'
@@ -1004,6 +1014,19 @@ export function initPromoWidgets(ctx) {
     const preview = drillNode.querySelector('.hb-preview');
     const empty = drillNode.querySelector('.hb-empty');
     const bannerImg = el.querySelector('.hb-img');
+    const applyBannerImage = data => {
+      if (!el.isConnected) return;
+      preview.src = data;
+      preview.style.display = '';
+      empty.style.display = 'none';
+      bannerImg.style.backgroundImage = 'url(' + data + ')';
+      bannerImg.classList.remove('is-empty');
+      decorateImage(bannerImg, { slot: 'banner', showToast, apply: applyBannerImage });
+      syncImageInput(file);
+      markDirty();
+    };
+    bindImageInput(file, { slot: 'banner', showToast, target: () => bannerImg,
+      source: () => /url\(["']?(.*?)["']?\)/.exec(bannerImg.style.backgroundImage)?.[1] || '' });
     const bannerCta = el.querySelector('.hb-cta');
     let bannerAction = 'none';
     const bannerWvCfg = drillNode.querySelector('.hb-webview-cfg');
@@ -1018,14 +1041,13 @@ export function initPromoWidgets(ctx) {
     file.addEventListener('change', () => {
       const chosen = file.files && file.files[0];
       if (!chosen) return;
-      readImageFile(chosen, (data) => {
-        preview.src = data;
-        preview.style.display = '';
-        empty.style.display = 'none';
-        bannerImg.style.backgroundImage = 'url(' + data + ')';
-        bannerImg.classList.remove('is-empty');
-        markDirty();
-      });
+      readImageFile(chosen, applyBannerImage, { slot: 'banner', target: () => bannerImg });
+    });
+    zone.addEventListener('dragover', event => event.preventDefault());
+    zone.addEventListener('drop', event => {
+      event.preventDefault();
+      const chosen = event.dataTransfer.files?.[0];
+      if (chosen) readImageFile(chosen, applyBannerImage, { slot: 'banner', target: () => bannerImg });
     });
 
     // "Leave empty to hide" — the Rewards convention, so an unfilled field

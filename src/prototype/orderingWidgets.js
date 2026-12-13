@@ -14,6 +14,7 @@
 
 import { LAST_ORDER, PAST_ORDERS, TOP_ITEMS, MENU_CATEGORIES, MENU_REELS, REELS_CHIP_DEFAULTS } from '../data/orderingMock.js';
 import { bindMemberField, memberCopy, memberRenderer } from './multiLanguage.js';
+import { readImageUpload, decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
 
 // Keys of every widget that requires online ordering to work. Menu Reels is
 // absent on purpose: the merchant supplies its media, so it needs no provider.
@@ -534,6 +535,12 @@ export function initOrderingWidgets(ctx) {
           : '<button class="reels-cta" data-reel-cta="' + escHtml(reel.ctaTarget) + '">' + escHtml(reel.ctaLabel) + '</button>')
         + '</div>';
       reelsStack.appendChild(frame);
+      if (reel.mediaType === 'image') decorateImage(frame.querySelector('.reels-image'), {
+        slot: 'reel', showToast, apply: data => {
+          if (!state.menuReels.items.includes(reel)) return;
+          setReelMedia(reel, data, 'image', reel.mediaName);
+        },
+      });
     });
     reelsStack.style.setProperty('--reels-count', activeReels().length);
     setReelsActiveIndex(state.menuReels.activeIdx || 0);
@@ -751,6 +758,7 @@ export function initOrderingWidgets(ctx) {
     if (document.activeElement !== url) url.value = /^(data:|blob:)/.test(src) ? '' : src;
     url.placeholder = isImage ? 'https://…/reel.jpg' : 'https://…/reel.mp4';
     if (posterField) posterField.hidden = isImage;
+    syncImageInput(document.getElementById('mr-item-media-file'));
   }
 
   function setReelMedia(reel, src, kind, name = '') {
@@ -758,7 +766,7 @@ export function initOrderingWidgets(ctx) {
     if (kind === 'image') reel.image = src;
     else reel.video = src;
     reel.mediaName = name;
-    paintReelMedia(reel);
+    if (editingReel() === reel) paintReelMedia(reel);
     renderReelsStack();
     markDirty?.();
   }
@@ -771,6 +779,9 @@ export function initOrderingWidgets(ctx) {
     const remove = document.getElementById('mr-item-media-remove');
     const url = document.getElementById('mr-item-media-url');
     if (!zone || !file) return;
+    bindImageInput(file, { slot: 'reel', showToast,
+      source: () => editingReel()?.mediaType === 'image' ? editingReel().image || '' : '',
+      target: () => reelsStack.querySelector(`[data-reel-id="${editingReel()?.id}"] .reels-image`) });
 
     // A clip can run to tens of megabytes, which no draft in localStorage will
     // survive — so videos become object URLs and only stills are inlined.
@@ -782,13 +793,12 @@ export function initOrderingWidgets(ctx) {
         showToast('Reel video added', { variant: 'success' });
         return;
       }
-      if (!chosen.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        setReelMedia(reel, String(reader.result), 'image', chosen.name);
-        showToast('Reel image added · press and hold it in the preview to reframe', { variant: 'success' });
-      };
-      reader.readAsDataURL(chosen);
+      readImageUpload(chosen, data => {
+        if (!state.menuReels.items.includes(reel)) return;
+        setReelMedia(reel, data, 'image', chosen.name);
+        showToast('Reel image added', { variant: 'success' });
+      }, { slot: 'reel', showToast,
+        target: () => reelsStack.querySelector(`[data-reel-id="${reel.id}"] .reels-image`) });
     }
 
     zone.addEventListener('click', () => file.click());

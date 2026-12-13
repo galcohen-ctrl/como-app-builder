@@ -2798,9 +2798,9 @@ export function initFullJourney(ctx) {
     if (!file) return;
     if (inputElement.dataset.jFile === 'logo') {
       if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type) || file.size > 5*1024*1024) throw new Error('Choose a PNG, JPG, WebP or SVG no larger than 5 MB. Your previous logo is unchanged.');
-      const reader = new FileReader();
-      const data = await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('The logo could not be read.'));reader.readAsDataURL(file);});
-      await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve();image.onerror=()=>reject(new Error('This image could not be decoded. The previous logo is unchanged.'));image.src=data;});
+      const result = await window.ComoImageTools.prepare(file, { slot: 'logo' });
+      if (!result) return;
+      const data = result.dataUrl;
       ctx.applySetupLogo(data, file.name);
       document.querySelectorAll('.brand-mark.has-logo').forEach(mark => { mark.style.setProperty('background-size','contain','important');mark.style.backgroundRepeat='no-repeat'; });
       s.logo = true;
@@ -3110,8 +3110,21 @@ export function initFullJourney(ctx) {
       // A first app continues into the store launch page (public/submit/). Review goes into this page's URL first, so
       // coming back lands on Review even when the browser reloads the page instead of restoring it.
       if(s.origin!=='existing'){
-        history.replaceState(history.state,'',`${location.pathname}?flow=review`);
-        location.assign(`${import.meta.env.BASE_URL}submit/index.html?from=review&app=${encodeURIComponent(s.business.name.trim()||'Velvet Bistro')}`);
+        const name = s.business.name.trim() || 'Velvet Bistro';
+        const logo = document.querySelector('.app-page .app-top-header .brand-mark.has-logo');
+        const logoUrl = /url\(["']?(.*?)["']?\)/.exec(logo?.style.backgroundImage || '')?.[1] || '';
+        const styles = getComputedStyle(document.body);
+        const launch = ctx.exportLaunchScreen?.();
+        window.ComoImageTools.saveDesign(name, {
+          logo: logoUrl,
+          launch: launch?.kind === 'image' && !launch.animated ? launch.url : '',
+          colors: { dark: styles.getPropertyValue('--p-card').trim() || '#292232',
+            cream: styles.getPropertyValue('--p-text').trim() || '#ffffff',
+            wine: styles.getPropertyValue('--p-accent').trim() || '#6d1f2a' },
+        }).then(() => {
+          history.replaceState(history.state,'',`${location.pathname}?flow=review`);
+          location.assign(`${import.meta.env.BASE_URL}submit/index.html?from=review&app=${encodeURIComponent(name)}`);
+        }).catch(error => ctx.showToast?.(error.message, { variant: 'error' }));
         return;
       }
       drawer.hidden=false;

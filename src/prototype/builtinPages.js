@@ -1,6 +1,7 @@
 import builtinPagesHtml from '../templates/config/builtin-pages.html?raw';
 import { bindMemberField, memberCopy, memberRenderer } from './multiLanguage.js';
 import { ACCOUNT_SWITCHES } from './myAccount.js';
+import { readImageUpload, decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
 
 /*
  * Built-in page editors. Each built-in screen with fixed content (My Account,
@@ -30,7 +31,6 @@ const ABOUT_COPY = {
   story: { title: 'Our Story', desc: 'Tell Members who you are and why you started.', cta1Hint: 'Opens your Locations screen.' },
   about: { title: 'About Us', desc: 'Share what makes your business special.', cta1Hint: 'Opens your Rewards screen.' },
 };
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const ICON = {
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 17v3a2 2 0 0 1-2 2C10 22 2 14 2 4a2 2 0 0 1 2-2h3l2 6-3 2a16 16 0 0 0 8 8l2-3z"/></svg>',
@@ -193,19 +193,17 @@ export function initBuiltInPages(ctx = {}) {
     const file = node.querySelector('[data-bp-image-file]');
     const remove = node.querySelector('[data-bp-image-remove]');
     file.id = `bp-${key}-image-file`;
+    bindImageInput(file, { slot: 'photo', showToast, source: () => state[key].image || '',
+      target: () => phonePage(key)?.querySelector('.bp-photo') });
 
     const accept = (picked) => {
       if (!picked) return;
-      if (!/^image\/(png|jpeg|jpg|webp)$/i.test(picked.type)) { showToast?.('Upload a PNG, JPG, or WebP file.', { variant: 'error' }); return; }
-      if (picked.size > MAX_IMAGE_BYTES) { showToast?.('This file exceeds the 5 MB limit.', { variant: 'error' }); return; }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        state[key].image = event.target.result;
+      readImageUpload(picked, data => {
+        state[key].image = data;
         syncImage(key);
         markDirty?.();
         renderPhone(key);
-      };
-      reader.readAsDataURL(picked);
+      }, { slot: 'photo', showToast, target: () => phonePage(key)?.querySelector('.bp-photo') });
     };
     zone.addEventListener('click', () => file.click());
     file.addEventListener('change', () => { accept(file.files?.[0]); file.value = ''; });
@@ -225,6 +223,7 @@ export function initBuiltInPages(ctx = {}) {
     const node = panels[key];
     const zone = node?.querySelector('[data-bp-image-zone]');
     if (!zone) return;
+    syncImageInput(node.querySelector('[data-bp-image-file]'));
     const image = state[key].image;
     zone.classList.toggle('has-image', !!image);
     const preview = node.querySelector('[data-bp-image-preview]');
@@ -388,6 +387,13 @@ export function initBuiltInPages(ctx = {}) {
     else if (key === 'referral') renderReferral();
     else if (key === 'story' || key === 'about') renderAbout(key);
     else if (key === 'contact') renderContact();
+    const image = phonePage(key)?.querySelector('.bp-photo');
+    if (image) decorateImage(image, { slot: 'photo', showToast, apply: data => {
+      state[key].image = data;
+      syncImage(key);
+      renderPhone(key);
+      markDirty?.();
+    } });
   }
 
   /* ------------------------------------------------------------- public */

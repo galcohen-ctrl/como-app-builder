@@ -1,5 +1,7 @@
 // The configurable opening experience is demonstrated here. Native OS launch
 // assets remain the responsibility of the mobile build pipeline.
+import { decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
+
 export function initLaunchScreen(ctx) {
   const section = document.getElementById('branding-launch-section');
   const preview = document.getElementById('preview-area');
@@ -40,6 +42,7 @@ export function initLaunchScreen(ctx) {
       element.setAttribute('role', 'img');
       element.setAttribute('aria-label', 'Custom launch screen');
       element.style.backgroundImage = `url("${media.url}")`;
+      element.dataset.imageAnimated = String(Boolean(media.animated));
       return element;
     }
     const element = document.createElement('video');
@@ -87,11 +90,21 @@ export function initLaunchScreen(ctx) {
   function render() {
     stopPlayback();
     canvas.replaceChildren(content());
+    if (media?.kind === 'image' && !media.animated) decorateImage(canvas.querySelector('.launch-screen-image'), {
+      slot: 'launch', showToast: ctx.showToast, apply: data => {
+        if (!media) return;
+        uploads.add(data);
+        media = { ...media, url: data };
+        render();
+        ctx.markDirty?.();
+      },
+    });
     document.getElementById('launch-summary').textContent = media ? 'Custom' : 'Brand default';
     document.getElementById('launch-upload-label').textContent = media ? 'Replace image, GIF, or video' : 'Upload image, GIF, or video';
     document.getElementById('launch-upload-result').hidden = !media;
     document.getElementById('launch-file-name').textContent = media?.name || '';
     document.getElementById('launch-upload-thumb').replaceChildren(...(media ? [content()] : []));
+    syncImageInput(input);
   }
 
   function syncVisibility() {
@@ -110,6 +123,17 @@ export function initLaunchScreen(ctx) {
       : /^image\/(png|jpeg|webp|gif)$/.test(file.type) ? 'image' : null;
     if (!kind) return showError('Choose a PNG, JPG, WebP, GIF, MP4 or WebM file.');
     if (file.size > 10 * 1024 * 1024) return showError('This file is over 10 MB. Choose a smaller file.');
+    if (kind === 'image') {
+      try {
+        const result = await window.ComoImageTools.prepare(file, { slot: 'launch', target: canvas });
+        if (!result || version !== uploadVersion) return;
+        uploads.add(result.dataUrl);
+        media = { url: result.dataUrl, kind, name: file.name, animated: result.animated };
+        render();
+        ctx.markDirty?.();
+      } catch (error) { showError(error.message || 'This image could not be opened.'); }
+      return;
+    }
     const url = URL.createObjectURL(file);
     const probe = document.createElement(kind === 'video' ? 'video' : 'img');
     if (kind === 'video') { probe.muted = true; probe.preload = 'auto'; }
@@ -139,6 +163,8 @@ export function initLaunchScreen(ctx) {
   }
 
   upload.addEventListener('click', () => input.click());
+  bindImageInput(input, { slot: 'launch', showToast: ctx.showToast, source: () => media?.kind === 'image' ? media.url : '',
+    target: () => canvas.querySelector('.launch-screen-image') || canvas });
   input.addEventListener('change', () => { acceptFile(input.files?.[0]); input.value = ''; });
   upload.addEventListener('dragover', (event) => { event.preventDefault(); upload.classList.add('drag-over'); });
   upload.addEventListener('dragleave', () => upload.classList.remove('drag-over'));
@@ -195,7 +221,7 @@ export function initLaunchScreen(ctx) {
   return {
     exportLaunchScreen: () => media ? { ...media } : {},
     importLaunchScreen: (saved = {}) => {
-      media = uploads.has(saved?.url) ? { url: saved.url, kind: saved.kind, name: saved.name } : null;
+      media = uploads.has(saved?.url) ? { url: saved.url, kind: saved.kind, name: saved.name, animated: Boolean(saved.animated) } : null;
       render();
     },
   };

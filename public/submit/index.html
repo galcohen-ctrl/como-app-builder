@@ -8,6 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23262aff'/%3E%3Cpath d='M22 10a8 8 0 1 0 0 12' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./launch.css?rev=launch-plan">
   <link rel="stylesheet" href="./review-tools/comments.css">
+  <script src="../image-tools.js"></script>
   <script defer src="./review-tools/comments.js"></script>
 </head>
 <body>
@@ -284,6 +285,10 @@ function storeMark(store) {
 function appIcon(cls = 'app-icon') {
   const box = h('span', { class: cls, 'aria-hidden': 'true' });
   if (state.icon) box.append(h('img', { src: state.icon.thumb, alt: '' }));
+  else if (appArtwork?.app === state.app && appArtwork.logo) {
+    box.append(h('img', { src: appArtwork.logo, alt: '' }));
+    box.style.backgroundColor = appArtwork.colors.dark;
+  }
   else box.textContent = (state.fields.iconName.trim() || state.fields.name.trim() || 'V').charAt(0).toUpperCase();
   return box;
 }
@@ -331,6 +336,7 @@ let state = fresh();
 let saveFailed = false;
 let savedTimer = 0;
 let iconFull = null;
+let appArtwork = null;
 let iconDraft = null;
 let opsEdit = null;
 let mailDraft = null;
@@ -1194,6 +1200,7 @@ function iconOverview() {
     h('p', { class: 'fine' }, own ? (ICON_WARN[state.icon.small] || 'Your own picture, ready for both stores.') : 'From your app design, ready for both stores.'),
     h('div', { class: 'icon-actions' },
       h('button', { type: 'button', class: 'btn', onclick: () => file.click() }, icon('upload', 'sm'), own ? 'Upload a different picture' : 'Upload your own picture'), file,
+      h('button', { type: 'button', class: 'link-btn', onclick: () => adjustStoreImage('icon') }, 'Adjust image'),
       own ? h('button', { type: 'button', class: 'link-btn', onclick: useDesignIcon }, 'Use the icon from my app design') : null));
 }
 function hasAlpha(img) {
@@ -1203,13 +1210,67 @@ function hasAlpha(img) {
   for (let i = 3; i < px.length; i += 4) if (px[i] < 250) return true;
   return false;
 }
-function startCrop(input, kind = 'icon') {
+async function startCrop(input, kind = 'icon') {
   const file = input.files[0];
   input.value = '';
   if (!file) return;
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { showAlert('Choose a PNG or JPEG picture.'); return; }
-  if (file.size > 20_000_000) { showAlert('Choose a picture under 20 MB.'); return; }
-  loadCrop(file, file.name, kind);
+  await fitStoreImage(file, kind);
+}
+async function fitStoreImage(file, kind, options = {}) {
+  try {
+    const result = await window.ComoImageTools.prepare(file, { ...options, slot: kind === 'banner' ? 'storeBanner' : 'icon' });
+    if (!result || state.step !== 'listing' || state.mode !== 'merchant') return;
+    if (kind === 'banner') {
+      await fileStore.set(`banner:${LOC_ID}:${state.app}`, { file: result.original, position: result });
+      commit(n => { n.banner = { name: result.original.name, image: result.dataUrl, small: result.small }; });
+      madeCache.clear(); bundleCache = null;
+      render({ keepScroll: true });
+      announce('Google Play banner updated.');
+    } else {
+      const image = await loadImage(result.dataUrl);
+      const small = makeCanvas(192);
+      small.ctx.drawImage(image, 0, 0, 192, 192);
+      await fileStore.set(`icon-source:${LOC_ID}:${state.app}`, { file: result.original, position: result });
+      await fileStore.set(iconStorageKey, result.file);
+      iconFull = result.file;
+      commit(n => { n.icon = { thumb: small.c.toDataURL('image/png'), name: result.original.name, bg: result.bg, small: result.small ? 2 : 0 }; });
+      madeCache.clear(); bundleCache = null;
+      refreshPreview();
+      drawPanel({ keepScroll: true });
+      announce(result.small ? 'Icon saved. A larger original will look sharper.' : 'Icon saved. Ready for both stores.');
+    }
+    clearAlert();
+  } catch (error) { showAlert(error.message || 'This image could not be saved. Try again.'); }
+}
+async function adjustStoreImage(kind) {
+  try {
+    const key = kind === 'banner' ? `banner:${LOC_ID}:${state.app}` : `icon-source:${LOC_ID}:${state.app}`;
+    const original = await fileStore.get(key);
+    const own = kind === 'banner' ? state.banner : state.icon;
+    if (own && original?.file) {
+      await fitStoreImage(original.file, kind, { manual: true, previous: original.position });
+      return;
+    }
+    if (own) {
+      showAlert('The original picture is no longer in this browser. Upload it again to adjust without losing detail.');
+      return;
+    }
+    if (kind === 'icon') {
+      const design = await window.ComoImageTools.loadDesign(state.app);
+      if (design?.logo) {
+        const record = await window.ComoImageTools.originalOf(design.logo);
+        if (!record) {
+          showAlert('The original logo is no longer in this browser. Upload it again to adjust without losing detail.');
+          return;
+        }
+        await fitStoreImage(record.original, kind, { manual: true, previous: { ...record, slot: 'icon', bg: design.colors.dark } });
+        return;
+      }
+    }
+    const canvas = kind === 'icon' ? await iconImage() : await makeAsset(kind);
+    const blob = await toBlob(canvas);
+    await fitStoreImage(new File([blob], `App design ${kind}.png`, { type: 'image/png' }), kind, { manual: true });
+  } catch (error) { showAlert(error.message || 'This image could not be opened. Upload the original to try again.'); }
 }
 function loadCrop(file, name, kind, previous) {
   const url = URL.createObjectURL(file), img = new Image();
@@ -1365,9 +1426,12 @@ async function applyCrop(btn) {
   }
 }
 async function useDesignIcon() {
+  try {
+    await Promise.all([fileStore.set(iconStorageKey, null), fileStore.set(`icon-source:${LOC_ID}:${state.app}`, null)]);
+  } catch (error) { showAlert(error.message || 'The stored icon could not be cleared. Try again.'); return; }
   iconFull = null;
-  try { await fileStore.set(iconStorageKey, null); } catch { /* nothing was stored */ }
   commit(n => { n.icon = null; });
+  madeCache.clear(); bundleCache = null;
   refreshPreview();
   drawPanel({ keepScroll: true });
   byId('rv-icon')?.querySelector('.icon-actions .btn')?.focus({ preventScroll: true });
@@ -1376,7 +1440,7 @@ async function useDesignIcon() {
 function comoMade() {
   const grid = h('div', { class: 'made-grid' });
   const d = h('details', { class: 'more' }, h('summary', null, icon('chevron', 'sm'), 'Pictures Como makes for you'),
-    h('div', null, h('p', null, 'Made from your app design. You don’t need to do anything.'), grid));
+    h('div', null, h('p', null, 'Artwork comes from your app design. Store screenshots are demo examples, not live captures of your app.'), grid));
   d.addEventListener('toggle', async () => {
     if (!d.open || grid.childElementCount) return;
     grid.append(h('p', { class: 'fine' }, 'Making previews'));
@@ -1394,16 +1458,11 @@ function bannerPreview() {
 function bannerField() {
   if (iconDraft?.kind === 'banner') return cropEditor();
   const upload = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: e => startCrop(e.currentTarget, 'banner') });
-  const adjust = async () => {
-    try {
-      if (!state.banner) { loadCrop(await toBlob(await makeAsset('banner')), 'App design banner', 'banner'); return; }
-      const original = await fileStore.get(`banner:${LOC_ID}:${state.app}`);
-      if (!original?.file) { showAlert('The original picture is no longer in this browser. Choose Replace picture to adjust it again.'); return; }
-      loadCrop(original.file, state.banner.name, 'banner', original.position);
-    } catch { showAlert('Could not open this banner. Choose Replace picture to try another image.'); }
-  };
+  const adjust = () => adjustStoreImage('banner');
   return h('section', { class: 'block' }, h('h2', { class: 'block-title' }, 'Google Play banner'), bannerPreview(),
     h('p', { class: 'fine' }, state.banner ? 'Your adjusted picture, ready for Google Play.' : 'Made from your app design. Keep it as it is, or adjust it.'),
+    h('p', { class: 'fine' }, 'Required output: 1024 × 500 px. Your original stays available.'),
+    state.banner?.small ? h('p', { class: 'crop-warn' }, 'This banner may look soft. A larger original will look sharper.') : null,
     h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', id: 'banner-adjust', onclick: adjust }, 'Adjust image'),
       h('button', { type: 'button', class: 'link-btn', onclick: () => upload.click() }, 'Replace picture'), upload,
       state.banner ? h('button', { type: 'button', class: 'link-btn', onclick: () => { commit(n => { n.banner = null; }); madeCache.clear(); bundleCache = null; render({ keepScroll: true }); } }, 'Use app design') : null));
@@ -1745,7 +1804,7 @@ function summaryData() {
       { title: 'Store page', rows: [['App name', f.name], ['Name on the phone', f.iconName], ['One-line description', f.short], ['Description', clip(f.description.trim().replace(/\n{2,}/g, '\n'), 300)], ['Search words', f.keywords], ['Website', f.website], ['Support email', f.support.trim() || 'Not added yet'], ['Privacy policy', f.privacy === 'como' ? `Como standard: ${COMO_PRIVACY_URL}` : f.privacyUrl]] },
       { title: 'Apple access', rows: [['Key ID', k?.keyId || 'Not uploaded yet'], ['Issuer ID', k?.issuer || 'Not uploaded yet'], ['Key file', k ? `${k.file}. Sensitive: kept in SmallTool, not in the ZIP or email.` : 'Not uploaded yet'], ['Team ID and company', 'Como reads them at developer.apple.com/account after accepting the invite.']] },
       { title: 'Google access', rows: [['Project ID', f.projectId || 'Not added yet'], ['Como admin user', COMO_EMAIL], ['Google password', 'Not collected. Como was invited instead.']] },
-      { title: 'Pictures', rows: [['App icon', `${state.icon ? 'The merchant’s own picture, fitted in App Builder' : 'From the app design'}. 1024 × 1024 PNG with no see-through parts.`], ['Google Play banner', state.banner ? 'Adjusted by the merchant' : 'From the app design'], ['Made by Como', 'Store screenshots, notification icon and start screens. All in the ZIP.']] },
+      { title: 'Pictures', rows: [['App icon', `${state.icon ? 'The merchant’s own picture, fitted in App Builder' : 'From the app design'}. 1024 × 1024 PNG with no see-through parts.`], ['Google Play banner', state.banner ? 'Adjusted by the merchant' : 'From the app design'], ['Made by Como', 'Notification icon and start screens, plus demo store screenshots (not live app captures). All in the ZIP.']] },
     ],
     footer: `Private: for Como’s submission team. Made ${when(new Date().toISOString())} by App Builder (mockup).`,
   };
@@ -1776,6 +1835,8 @@ async function iconImage() {
     if (!iconFull) { try { iconFull = await fileStore.get(iconStorageKey); } catch { iconFull = null; } }
     return iconFull ? createImageBitmap(iconFull) : loadImage(state.icon.thumb);
   }
+  const design = await window.ComoImageTools.loadDesign(state.app);
+  if (design?.logo) return window.ComoImageTools.renderImage(design.logo, 1024, 1024, { contain: true, transparent: false, bg: design.colors.dark });
   const { c, ctx } = makeCanvas(1024);
   ctx.fillStyle = BRAND.dark;
   ctx.fillRect(0, 0, 1024, 1024);
@@ -1815,20 +1876,22 @@ function canvasLines(ctx, text, maxW, maxLines) {
 }
 async function makeAsset(kind, scale = 1) {
   await brandFonts();
+  const design = await window.ComoImageTools.loadDesign(state.app);
+  const palette = design?.colors || BRAND;
   const art = await iconImage(), name = appName();
   if (kind === 'banner') {
     const W = Math.round(1024 * scale), H = Math.round(500 * scale), u = W / 1024, { c, ctx } = makeCanvas(W, H);
     if (state.banner) { ctx.drawImage(await loadImage(state.banner.image), 0, 0, W, H); return c; }
     const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, BRAND.dark);
-    g.addColorStop(1, BRAND.wine);
+    g.addColorStop(0, palette.dark);
+    g.addColorStop(1, palette.wine);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
     roundedDraw(ctx, art, 96 * u, 130 * u, 240 * u, 240 * u, 54 * u);
     ctx.fillStyle = '#ffffff';
     ctx.font = `700 ${58 * u}px Inter, sans-serif`;
     ctx.fillText(canvasLines(ctx, name, 540 * u, 1)[0] ?? '', 392 * u, 222 * u);
-    ctx.fillStyle = BRAND.cream;
+    ctx.fillStyle = palette.cream;
     ctx.font = `400 ${30 * u}px Inter, sans-serif`;
     canvasLines(ctx, state.fields.short.trim() || 'Rewards on every visit', 540 * u, 3).forEach((ln, i) => ctx.fillText(ln, 392 * u, (282 + i * 42) * u));
     return c;
@@ -1845,10 +1908,11 @@ async function makeAsset(kind, scale = 1) {
   if (kind.startsWith('start')) {
     const [bw, bh] = kind === 'start-iphone' ? [1200, 2130] : [886, 1920];
     const W = Math.round(bw * scale), H = Math.round(bh * scale), S = W * 0.3, { c, ctx } = makeCanvas(W, H);
-    ctx.fillStyle = BRAND.dark;
+    if (design?.launch) return window.ComoImageTools.renderImage(design.launch, W, H, { bg: palette.dark });
+    ctx.fillStyle = palette.dark;
     ctx.fillRect(0, 0, W, H);
     roundedDraw(ctx, art, (W - S) / 2, H * 0.42 - S / 2, S, S, S * 0.2237);
-    ctx.fillStyle = BRAND.cream;
+    ctx.fillStyle = palette.cream;
     ctx.textAlign = 'center';
     ctx.font = `600 ${W * 0.056}px Inter, sans-serif`;
     ctx.fillText(canvasLines(ctx, name, W * 0.8, 1)[0] ?? '', W / 2, H * 0.42 + S / 2 + W * 0.11);
@@ -1882,7 +1946,7 @@ async function madePreviews() {
   const key = JSON.stringify([state.icon?.thumb.slice(-32) ?? '', state.fields.name, state.fields.short, state.fields.iconName]);
   if (madeCache.has(key)) return madeCache.get(key);
   const out = [];
-  for (const [label, kind, scale, cls] of [['Store screenshots', 'shot-65-1', 0.16, 'shot'], ['Notification icon', 'notification', 0.5, 'notify'], ['Start screen', 'start-iphone', 0.14, 'start']]) {
+  for (const [label, kind, scale, cls] of [['Demo store screenshots', 'shot-65-1', 0.16, 'shot'], ['Notification icon', 'notification', 0.5, 'notify'], ['Start screen', 'start-iphone', 0.14, 'start']]) {
     out.push([label, (await makeAsset(kind, scale)).toDataURL('image/png'), cls]);
   }
   madeCache.clear();
@@ -1896,10 +1960,10 @@ const MADE_FILES = [
   ['notification', 'notification-icon-96.png', 'Notification icon, Android', 'image/png'],
   ['start-iphone', 'start-screen-iphone-1200x2130.png', 'Start screen, iPhone', 'image/png'],
   ['start-android', 'start-screen-android-886x1920.png', 'Start screen, Android', 'image/png'],
-  ['shot-65-1', 'screenshots/phone-6.5in-1.jpg', 'Screenshot 1, both stores', 'image/jpeg'],
-  ['shot-65-2', 'screenshots/phone-6.5in-2.jpg', 'Screenshot 2, both stores', 'image/jpeg'],
-  ['shot-55-1', 'screenshots/iphone-5.5in-1.jpg', 'Screenshot 1, older iPhones', 'image/jpeg'],
-  ['shot-55-2', 'screenshots/iphone-5.5in-2.jpg', 'Screenshot 2, older iPhones', 'image/jpeg'],
+  ['shot-65-1', 'screenshots/phone-6.5in-1.jpg', 'Demo screenshot 1, both stores', 'image/jpeg'],
+  ['shot-65-2', 'screenshots/phone-6.5in-2.jpg', 'Demo screenshot 2, both stores', 'image/jpeg'],
+  ['shot-55-1', 'screenshots/iphone-5.5in-1.jpg', 'Demo screenshot 1, older iPhones', 'image/jpeg'],
+  ['shot-55-2', 'screenshots/iphone-5.5in-2.jpg', 'Demo screenshot 2, older iPhones', 'image/jpeg'],
 ];
 const slug = () => appName().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app';
 function thumbOf(c, height = 72) {
@@ -1917,7 +1981,8 @@ function readmeText() {
     'launch-summary.pdf   Everything the merchant completed, on one page',
     'store-page.txt       App name, descriptions, search words, website, support email, privacy policy',
     'app-icon-1024.png    The store icon: 1024 x 1024 PNG with no see-through parts',
-    'como-made/           Google Play banner, notification icon, start screens and store screenshots',
+    'como-made/           Google Play banner, notification icon, start screens and demo store screenshots',
+    'Store screenshots are illustrative examples, not live captures of this app.',
     '',
     'Not in this ZIP',
     '- The Apple key file (.p8). It stays protected and is never included in an email or ZIP.',
@@ -2785,7 +2850,7 @@ async function resetDemo() {
   const mode = state.mode;
   try { localStorage.removeItem(KEY); localStorage.removeItem(keyFor(LOC_ID, 5)); if (LOC_ID === PRIMARY_ID) localStorage.removeItem(OLD_KEY); }
   catch (error) { if (!(error instanceof DOMException)) throw error; }
-  try { await Promise.all([fileStore.set(iconStorageKey, null), fileStore.set(`banner:${LOC_ID}:${state.app}`, null)]); }
+  try { await Promise.all([fileStore.set(iconStorageKey, null), fileStore.set(`icon-source:${LOC_ID}:${state.app}`, null), fileStore.set(`banner:${LOC_ID}:${state.app}`, null)]); }
   catch (error) { if (!(error instanceof DOMException)) throw error; showAlert('Could not clear this business’s stored artwork.'); return; }
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   stopPlayer();
@@ -2845,6 +2910,13 @@ if (loaded === 'invalid') showAlert('The saved demo could not be opened, so it s
 if (loaded === 'nostorage') showAlert('This browser blocks storage. The demo works, but progress is not saved.');
 if (state.icon) fileStore.get(iconStorageKey).then(b => { iconFull = b; }).catch(() => { iconFull = null; });
 if (state.mode === 'merchant' && !state.introSeen && arrived.get('intro') !== '0') openIntro(byId('p-title'));
+window.ComoImageTools.loadDesign(state.app).then(design => {
+  if (!design) return;
+  appArtwork = { ...design, app: state.app };
+  madeCache.clear(); bundleCache = null;
+  refreshPreview();
+  drawPanel({ keepScroll: true });
+}).catch(error => showAlert(error.message));
   </script>
 </body>
 </html>

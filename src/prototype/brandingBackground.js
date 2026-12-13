@@ -1,3 +1,5 @@
+import { decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
+
 export function backgroundValue({ mode, start, end, strength = 100, direction = 135 }, smooth = true) {
   const amount = Math.max(0, Math.min(100, Number(strength) || 0));
   const color = (hex) => {
@@ -9,8 +11,6 @@ export function backgroundValue({ mode, start, end, strength = 100, direction = 
   const angle = [45, 90, 135, 180].includes(Number(direction)) ? Number(direction) : 135;
   return `linear-gradient(${angle}deg${smooth ? ' in oklch shorter hue' : ''}, ${color(start)}, ${color(end)})`;
 }
-
-const MAX_IMAGE_EDGE = 1280;
 
 export function initBrandingBackground({ wireColorControl, markDirty, showToast }) {
   const start = document.getElementById('appbg-color1');
@@ -63,6 +63,10 @@ export function initBrandingBackground({ wireColorControl, markDirty, showToast 
     document.body.style.setProperty('--p-bg', texture.checked && !imageMode ? `${grainImage()}, ${background}` : background);
     // The phone frame paints the photo once; the inner scroll area would otherwise repeat it with a seam.
     document.body.dataset.appbg = hasImage ? 'image' : 'colour';
+    if (hasImage) decorateImage(document.querySelector('.device-screen'), {
+      slot: 'background', showToast, silent: true, source: () => imageData.value,
+      apply: data => document.dispatchEvent(new CustomEvent('como:appbg-adjusted', { detail: { dataUrl: data } })),
+    });
     paintImageControls(imageMode);
     document.querySelectorAll('#appbg-mode [data-mode]').forEach((button) => {
       const active = button.dataset.mode === mode.value;
@@ -100,24 +104,17 @@ export function initBrandingBackground({ wireColorControl, markDirty, showToast 
     imageResult.hidden = !hasImage;
     if (hasImage) imageThumb.src = imageData.value;
     imageFilename.textContent = imageName.value || 'Background image';
+    syncImageInput(imageFile);
   }
 
-  // Kept as a scaled-down JPEG so a phone-sized copy fits in the saved draft; also yields the average colour.
+  // Sample the already fitted file without resizing or compressing it a second time.
   async function prepareImage(file) {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext('2d');
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const sample = document.createElement('canvas');
     sample.width = 16;
     sample.height = 16;
     const sampleContext = sample.getContext('2d');
-    sampleContext.drawImage(canvas, 0, 0, 16, 16);
+    sampleContext.drawImage(bitmap, 0, 0, 16, 16);
     const pixels = sampleContext.getImageData(0, 0, 16, 16).data;
     const total = [0, 0, 0];
     for (let offset = 0; offset < pixels.length; offset += 4) {
@@ -126,18 +123,24 @@ export function initBrandingBackground({ wireColorControl, markDirty, showToast 
       total[2] += pixels[offset + 2];
     }
     bitmap.close?.();
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('The background image could not be read.'));
+      reader.readAsDataURL(file);
+    });
     return {
-      dataUrl: canvas.toDataURL('image/jpeg', 0.82),
+      dataUrl,
       average: '#' + total.map((sum) => Math.round(sum / 256).toString(16).padStart(2, '0')).join(''),
     };
   }
 
   async function useImageFile(file) {
     if (!file) return;
-    if (!/^image\/(png|jpeg|jpg|webp)/i.test(file.type)) { showToast?.('Only png, jpg, or webp supported', { variant: 'error' }); return; }
-    if (file.size > 5 * 1024 * 1024) { showToast?.('File too big — max 5MB', { variant: 'error' }); return; }
     try {
-      const { dataUrl, average } = await prepareImage(file);
+      const result = await window.ComoImageTools.prepare(file, { slot: 'background', target: document.querySelector('.device-screen') });
+      if (!result) return;
+      const { dataUrl, average } = await prepareImage(result.file);
       imageData.value = dataUrl;
       imageAverage.value = average;
       imageName.value = file.name;
@@ -145,8 +148,8 @@ export function initBrandingBackground({ wireColorControl, markDirty, showToast 
       apply();
       markDirty();
       showToast?.('Background image added', { variant: 'success' });
-    } catch {
-      showToast?.('That image could not be read', { variant: 'error' });
+    } catch (error) {
+      showToast?.(error.message || 'That image could not be read', { variant: 'error' });
     }
   }
 
@@ -160,6 +163,8 @@ export function initBrandingBackground({ wireColorControl, markDirty, showToast 
   }
 
   if (imageZone && imageFile) {
+    bindImageInput(imageFile, { slot: 'background', showToast, source: () => imageData.value,
+      target: () => document.querySelector('.device-screen') });
     imageZone.addEventListener('click', () => imageFile.click());
     imageZone.addEventListener('dragover', (event) => { event.preventDefault(); imageZone.classList.add('drag-over'); });
     imageZone.addEventListener('dragleave', () => imageZone.classList.remove('drag-over'));

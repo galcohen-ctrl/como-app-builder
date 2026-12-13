@@ -12,7 +12,7 @@ export function phoneSnapshot(ctx) {
   frame.style.removeProperty('transform');
   frame.style.removeProperty('width');
   frame.style.removeProperty('height');
-  frame.querySelectorAll('script, .ia-tools, .ia-crop-overlay, .tap-preview-exit').forEach((element) => element.remove());
+  frame.querySelectorAll('script, .ia-tools, .ia-crop-overlay, .tap-preview-exit, .image-slot-adjust, .image-slot-warning').forEach((element) => element.remove());
   frame.querySelectorAll('*').forEach((element) => {
     const handler = element.getAttribute('onclick')?.trim();
     const navigation = handler?.match(/^(showPhonePage|goToPage|openModal)\('([a-z-]+)'\);?$/);

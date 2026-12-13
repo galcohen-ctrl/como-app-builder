@@ -137,10 +137,9 @@ export function initSetupWizard(ctx) {
     }
 
     function readLogo(f) {
-      if (!f || !/^image\//.test(f.type)) return;
-      const r = new FileReader();
-      r.onload = e => { wiz.logo = e.target.result; applyLogoLive(); render(); };
-      r.readAsDataURL(f);
+      if (!f) return;
+      window.ComoImageTools.read(f, data => { wiz.logo = data; applyLogoLive(); render(); },
+        { slot: 'logo', onError: message => ctx.showToast?.(message, { variant: 'error' }) });
     }
     function bindStep() {
       stepsEl.querySelectorAll('[data-goal]').forEach(el => {

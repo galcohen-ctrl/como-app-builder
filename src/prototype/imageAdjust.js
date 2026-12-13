@@ -21,6 +21,7 @@ const TARGET_SELECTOR = [
   '.app-top-header .brand-mark.has-logo',
   '.rw-block-banner',
   '.reels-image',
+  '.bp-photo',
   // Only the launch canvas: the same node is cloned into the config-panel
   // thumbnail and the playback overlay, and neither is editable.
   '#launch-screen-content .launch-screen-image',
@@ -264,6 +265,15 @@ export function initImageAdjust(ctx) {
 
   function open(target, { background = false } = {}) {
     if (session) return;
+    if (target.dataset.imageAnimated === 'true') {
+      showToast?.('Animation kept as uploaded. Cropping would remove its motion.');
+      return;
+    }
+    if (window.ComoImageTools.hasTarget(target)) {
+      clearHint();
+      window.ComoImageTools.editTarget(target);
+      return;
+    }
     clearHint();
     const src = backgroundUrlOf(target);
     if (!src) return;
@@ -637,7 +647,7 @@ export function initImageAdjust(ctx) {
       target = shell;
       background = true;
     }
-    if (!target || !backgroundUrlOf(target)) return;
+    if (!target || (!backgroundUrlOf(target) && !window.ComoImageTools.hasTarget(target))) return;
     clearHint();
     holding = true;
     const rect = target.getBoundingClientRect();

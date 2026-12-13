@@ -1,6 +1,6 @@
 # Como App Builder prototype
 
-A clickable prototype of the Como App Builder, the tool restaurant merchants use to build their loyalty app. It covers three use cases, each with its own link. All merchant and Member data is made up. App Builder saves nothing, so a reload starts over. The store launch page remembers progress in your browser until you press **Reset**.
+A clickable prototype of the Como App Builder, the tool restaurant merchants use to build their loyalty app. It covers three use cases, each with its own link. All merchant and Member data is made up. The editor draft starts over on reload; uploaded image originals and the first-app artwork handoff are retained locally in your browser. The store launch page remembers progress in your browser until you press **Reset**.
 
 ## The three use cases
 
@@ -13,6 +13,17 @@ A clickable prototype of the Como App Builder, the tool restaurant merchants use
 In use case 1, "Continue to app submission" on Review & submit opens the same launch page with your app's name. `?flow=review` opens a complete first app at Review & submit. The old `?existing=1` link still opens use case 2.
 
 Whether you arrive from **Review & submit** or the [direct submission link](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit), **Build my checklist** uses three answers (Apple, Google Play and D-U-N-S) to choose a starting point and show the relevant guides. An existing account still needs confirmation and an invite. **See all 6 steps** uses the standard checklist. Neither action submits the app. Choose **Demo views → Operations** to look up a business or open a recent submission. Try **Alder Table**: Apple is verifying the business, while Google Play is ready for Ops. **Application data** shows the merchant's project ID and store artwork. **Process status** separates store progress from the internal job. Firebase checks and technical process updates are simulated in this browser; they never call a provider, run a build, or publish an app.
+
+## Fit images in the Builder
+
+Still-image uploads open a preview before changing the app. Use the centered fit or choose **Adjust manually** to drag and zoom inside the final frame. Cards, image banners, Rewards images, reels, content-page photos, Branding and app-opening images share this tool. The store page uses it for the app icon and Google Play banner too.
+
+- Recommendations follow the rendered image slot. Small originals remain usable with a softness warning; fitting cannot restore missing detail.
+- App images are resized without upscaling and exported as compressed JPEGs; logos retain transparency as PNGs. Store icons are opaque 1024 × 1024 PNGs and Google Play banners are 1024 × 500 JPEGs.
+- Originals are kept separately in browser IndexedDB, not in the public repository. Reopening an adjustment uses the original rather than repeatedly cropping the last export. Browser storage must be available; failed saves leave the preview open with an error.
+- Reel videos and animated app-opening GIFs keep their motion. Ordering-provider images, help attachments and review-comment screenshots are not merchant artwork and are not cropped.
+- The selected artwork reaches the existing draft, review and submission paths. Editor adjustment controls and warning badges are removed from Member review snapshots. This is a local prototype workflow, not a production asset-storage service.
+- The first-app handoff carries its logo, colours and still app-opening artwork into generated store assets. Store screenshots are still illustrative demo pictures, not captures of the selected app.
 
 ## Leave a comment
 

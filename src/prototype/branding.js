@@ -2,6 +2,7 @@ import { initBrandingBackground } from './brandingBackground.js';
 import { initBrandingContrast } from './brandingContrast.js';
 import { initBrandingFonts } from './brandingFonts.js';
 import { initBrandingThemes } from './brandingThemes.js';
+import { readImageUpload, decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
 
 export function initBranding(ctx) {
   const { markDirty, showToast, wireColorControl } = ctx;
@@ -258,6 +259,7 @@ export function initBranding(ctx) {
     document.querySelectorAll('.app-page .app-top-header .brand-mark').forEach(m => {
       m.classList.add('has-logo');
       m.style.backgroundImage = 'url(' + dataUrl + ')';
+      decorateImage(m, { slot: 'logo', showToast, apply: applyLogo });
     });
 
     // Auto-enable Logo Widget so the change is visible on Home
@@ -265,6 +267,7 @@ export function initBranding(ctx) {
     if (logoToggle && !logoToggle.classList.contains('on')) logoToggle.click();
 
     markDirty();
+    syncImageInput(logoFile);
     showToast('Logo uploaded · rendered live on the phone', { variant: 'success' });
   }
 
@@ -283,18 +286,9 @@ export function initBranding(ctx) {
 
   function handleLogoFile(file) {
     if (!file) return;
-    if (!/^image\/(png|jpeg|jpg|webp)/i.test(file.type)) {
-      showToast('Only png, jpg, or webp supported', { variant: 'error' });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('File too big — max 5MB', { variant: 'error' });
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (ev) => applyLogo(ev.target.result);
-    reader.readAsDataURL(file);
+    readImageUpload(file, applyLogo, { slot: 'logo', showToast });
   }
+  bindImageInput(logoFile, { slot: 'logo', showToast, source: () => logoPreviewImg?.style.display !== 'none' ? logoPreviewImg?.getAttribute('src') || '' : '' });
 
   if (logoFile) {
     logoFile.addEventListener('change', (e) => handleLogoFile(e.target.files && e.target.files[0]));

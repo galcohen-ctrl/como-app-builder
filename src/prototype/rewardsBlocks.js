@@ -8,6 +8,7 @@
 
 import { openWebsitePreview, websiteUrl } from './websiteScreen.js';
 import { bindMemberField, memberCopy, memberRenderer } from './multiLanguage.js';
+import { readImageUpload, decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
 
 const BLOCK_DEFS = {
   text: {
@@ -109,6 +110,12 @@ export function initRewardsBlocks(ctx) {
           <div class="rw-block-banner"${bgStyle}>${placeholder}</div>
           ${cap}
         </div>`;
+      if (b.imgData) decorateImage(el.querySelector('.rw-block-banner'), { slot: 'banner', showToast, apply: data => {
+        source.imgData = data;
+        if (editingId === source.id) paintImage(source);
+        renderPhone();
+        markDirty?.();
+      } });
       const action = b.action || 'none';
       el.dataset.rwAction = action;
       if (action !== 'none') {
@@ -199,6 +206,7 @@ export function initRewardsBlocks(ctx) {
   }
 
   function paintImage(b) {
+    syncImageInput(gid('rw-block-image-file'));
     const preview = gid('rw-block-image-preview');
     const empty = gid('rw-block-image-empty');
     const remove = gid('rw-block-image-remove');
@@ -410,21 +418,21 @@ export function initRewardsBlocks(ctx) {
   });
 
   const imgFile = gid('rw-block-image-file');
+  bindImageInput(imgFile, { slot: 'banner', showToast, source: () => byId(editingId)?.imgData || '',
+    target: () => stage.querySelector(`[data-widget="rw-block-${editingId}"] .rw-block-banner`) });
   gid('rw-block-image-zone')?.addEventListener('click', () => imgFile?.click());
   imgFile?.addEventListener('change', () => {
     const file = imgFile.files?.[0];
     const b = byId(editingId);
     if (!file || !b) return;
-    if (file.size > 5 * 1024 * 1024) { showToast?.('File too big — max 5MB', { variant: 'error' }); return; }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      b.imgData = e.target.result;
-      paintImage(b);
+    readImageUpload(file, data => {
+      if (!blocks.includes(b)) return;
+      b.imgData = data;
+      if (editingId === b.id) paintImage(b);
       renderPhone();
       showToast?.('Image uploaded', { variant: 'success' });
       markDirty?.();
-    };
-    reader.readAsDataURL(file);
+    }, { slot: 'banner', showToast, target: () => stage.querySelector(`[data-widget="rw-block-${b.id}"] .rw-block-banner`) });
   });
   gid('rw-block-image-remove')?.addEventListener('click', () => {
     const b = byId(editingId);

@@ -1,8 +1,9 @@
 import { bindMemberField, memberCopy, memberRenderer } from './multiLanguage.js';
 import { SAMPLE_GIFTS, SAMPLE_SHOP, giftCardHtml, shopCardHtml } from './hubSamples.js';
+import { decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
 
 export function initRewards(ctx) {
-  const { markDirty, openDrill, readImageFile } = ctx;
+  const { markDirty, openDrill, readImageFile, showToast } = ctx;
 
   // ====================================================================
   // REWARDS CARDS — the three Rewards tiles get a promo-card-style editor
@@ -30,6 +31,12 @@ export function initRewards(ctx) {
     if (img) {
       img.style.display = t.imgData ? '' : 'none';
       img.style.backgroundImage = t.imgData ? 'url(' + t.imgData + ')' : '';
+      if (t.imgData) decorateImage(img, { slot: 'photo', showToast, apply: data => {
+        t.imgData = data;
+        if (rwEditKey === key) rwPaintImageState(data);
+        rwRenderPhone(key);
+        markDirty();
+      } });
     }
     if (btn) {
       btn.style.display = t.btnText.trim() ? '' : 'none';
@@ -74,6 +81,7 @@ export function initRewards(ctx) {
   }
 
   function rwPaintImageState(imgData) {
+    syncImageInput(document.getElementById('rw-edit-image-file'));
     const preview = document.getElementById('rw-edit-image-preview');
     const empty = document.getElementById('rw-edit-image-empty');
     const removeBtn = document.getElementById('rw-edit-image-remove');
@@ -180,14 +188,17 @@ export function initRewards(ctx) {
     });
   }
   function rwApplyImage(file) {
+    const key = rwEditKey;
+    if (!key) return;
     readImageFile(file, (dataUrl) => {
-      if (!rwEditKey) return;
-      rwTiles[rwEditKey].imgData = dataUrl;
-      rwPaintImageState(dataUrl);
-      rwRenderPhone(rwEditKey);
+      rwTiles[key].imgData = dataUrl;
+      if (rwEditKey === key) rwPaintImageState(dataUrl);
+      rwRenderPhone(key);
       markDirty();
-    });
+    }, { slot: 'photo', target: () => document.querySelector(`[data-rw-tile="${key}"] .rw-img`) });
   }
+  bindImageInput(rwImageFile, { slot: 'photo', showToast, source: () => rwTiles[rwEditKey]?.imgData || '',
+    target: () => document.querySelector(`[data-rw-tile="${rwEditKey}"] .rw-img`) });
   const rwImageRemove = document.getElementById('rw-edit-image-remove');
   if (rwImageRemove) {
     rwImageRemove.addEventListener('click', (e) => {
