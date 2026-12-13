@@ -16,11 +16,11 @@ Whether you arrive from **Review & submit** or the [direct submission link](http
 
 ## Fit images in the Builder
 
-Still-image uploads open a preview before changing the app. Use the centered fit or choose **Adjust manually** to drag and zoom inside the final frame. Cards, image banners, Rewards images, reels, content-page photos, Branding and app-opening images share this tool. The store page uses it for the app icon and Google Play banner too.
+Still-image uploads apply an optimized centered fit immediately. Choose **Adjust** on the phone image, or **Auto-fit** / **Adjust on phone** beside the image field, to work directly on the real preview frame with nearby controls. There is no blocking image modal. Drag and zoom, then save; Cancel leaves the current image unchanged. Cards, image banners, Rewards images, reels, content-page photos, Branding and app-opening images share this tool. The store page uses it for the app icon and Google Play banner too, with controls alongside its artwork preview.
 
 - Recommendations follow the rendered image slot. Small originals remain usable with a softness warning; fitting cannot restore missing detail.
 - App images are resized without upscaling and exported as compressed JPEGs; logos retain transparency as PNGs. Store icons are opaque 1024 × 1024 PNGs and Google Play banners are 1024 × 500 JPEGs.
-- Originals are kept separately in browser IndexedDB, not in the public repository. Reopening an adjustment uses the original rather than repeatedly cropping the last export. Browser storage must be available; failed saves leave the preview open with an error.
+- Originals are kept separately in browser IndexedDB, not in the public repository. Reopening an adjustment uses the original rather than repeatedly cropping the last export. Browser storage must be available; failed uploads show an error, and failed adjustments keep their controls open with an error.
 - Reel videos and animated app-opening GIFs keep their motion. Ordering-provider images, help attachments and review-comment screenshots are not merchant artwork and are not cropped.
 - The selected artwork reaches the existing draft, review and submission paths. Editor adjustment controls and warning badges are removed from Member review snapshots. This is a local prototype workflow, not a production asset-storage service.
 - The first-app handoff carries its logo, colours and still app-opening artwork into generated store assets. Store screenshots are still illustrative demo pictures, not captures of the selected app.

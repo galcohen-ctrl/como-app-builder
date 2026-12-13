@@ -125,6 +125,40 @@
     });
   }
 
+  async function saveImage(img, original, slot, options, { zoom = 1, x = 0, y = 0, bg = '#ffffff' } = {}) {
+    const animated = original.type === 'image/gif';
+    const factor = (slot.contain ? Math.min : Math.max)(slot.width / img.naturalWidth, slot.height / img.naturalHeight) * zoom;
+    const small = original.type !== 'image/svg+xml' && factor > 1.01;
+    let output = original, width = img.naturalWidth, height = img.naturalHeight;
+    if (!animated) {
+      const resolution = slot.exact || original.type === 'image/svg+xml' ? 1 : Math.min(1, 1 / factor);
+      width = Math.max(1, Math.round(slot.width * resolution));
+      height = Math.max(1, Math.round(slot.height * resolution));
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Image export is not available in this browser.');
+      drawFitted(context, img, width, height, { ...slot, bg, zoom, x, y });
+      const type = slot.contain ? 'image/png' : 'image/jpeg';
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, type, 0.88));
+      if (!blob) throw new Error('This image could not be exported. Try another image.');
+      output = new File([blob], original.name.replace(/\.[^.]+$/, '') + (type === 'image/png' ? '.png' : '.jpg'), { type });
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('The fitted image could not be read.'));
+      reader.readAsDataURL(output);
+    });
+    const record = { original, slot: options.slot || 'photo', zoom, x, y, bg, width, height,
+      sourceWidth: img.naturalWidth, sourceHeight: img.naturalHeight, small, animated };
+    await stored(dataUrl, record);
+    records.set(dataUrl, record);
+    const result = { ...record, dataUrl, file: output };
+    preparedFiles.set(output, result);
+    return result;
+  }
+
   async function prepare(file, options = {}) {
     if (!file) return null;
     if (preparedFiles.has(file)) {
@@ -147,6 +181,7 @@
     const url = URL.createObjectURL(file);
     try {
       const img = await loadImage(url);
+      if (options.manual === undefined) return await saveImage(img, file, slot, options);
       return await showPreview(img, file, url, slot, options);
     } finally {
       URL.revokeObjectURL(url);
@@ -167,9 +202,18 @@
   function showPreview(img, original, url, slot, options) {
     return new Promise(resolve => {
       const opener = document.activeElement;
-      const dialog = document.createElement('dialog');
-      dialog.className = 'image-fit-dialog';
+      const dialog = document.createElement('section');
+      dialog.className = 'image-fit-panel';
+      dialog.setAttribute('role', 'region');
       dialog.setAttribute('aria-labelledby', 'image-fit-title');
+      let target = typeof options.target === 'function' ? options.target() : options.target;
+      if (!target?.getBoundingClientRect().width) {
+        const selector = { logo: '.app-top-header .brand-mark', icon: '#rv-icon .shapes .app-icon',
+          storeBanner: '.play-banner-preview' }[options.slot];
+        target = selector && [...document.querySelectorAll(selector)].find(node => node.getBoundingClientRect().width);
+      }
+      const targetRoot = target?.closest('[data-widget], .app-page, #device-frame, #launch-device-stage');
+      const targetSource = target && (targets.get(target)?.source?.() || backgroundOf(target));
       const animated = original.type === 'image/gif';
       let manual = Boolean(options.manual);
       let zoom = options.previous?.zoom || 1;
@@ -196,6 +240,28 @@
       const layer = q('img');
       layer.src = url;
       frame.style.aspectRatio = `${slot.width} / ${slot.height}`;
+      const controller = new AbortController();
+      const stage = target?.closest('#device-stage');
+      const stageStyle = stage && { transform: stage.style.transform, transformOrigin: stage.style.transformOrigin };
+      const wasAdjusting = document.body.classList.contains('ia-adjusting');
+      document.body.classList.add('ia-adjusting');
+      if (target) {
+        frame.classList.add('image-fit-live-frame');
+        document.body.append(frame);
+        q('.image-fit-stage').hidden = true;
+        const area = document.getElementById('preview-area')?.getBoundingClientRect();
+        const rect = target.getBoundingClientRect();
+        if (stage && area) {
+          const width = area.width - 56, height = area.height - 56;
+          const k = Math.min(Math.sqrt(width * height) * 0.46 / Math.sqrt(rect.width * rect.height),
+            width / rect.width, height / rect.height, 4.6);
+          if (k >= 1.08) {
+            const base = stage.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+            stage.style.transformOrigin = `${(cx - base.left) / base.width * 100}% ${(cy - base.top) / base.height * 100}%`;
+            stage.style.transform = `translate(${area.left + area.width / 2 - cx}px, ${area.top + area.height / 2 - cy}px) scale(${k})`;
+          }
+        }
+      }
       const small = () => {
         const factor = (slot.contain ? Math.min : Math.max)(slot.width / img.naturalWidth, slot.height / img.naturalHeight) * zoom;
         return original.type !== 'image/svg+xml' && factor > 1.01;
@@ -214,10 +280,10 @@
         layer.style.height = `${drawH}px`;
         layer.style.transform = `translate(-50%, -50%) translate(${x * width}px, ${y * height}px)`;
         frame.style.backgroundColor = slot.transparent ? '' : bg;
-        q('#image-fit-title').textContent = `${manual ? 'Adjust' : 'Preview auto-fit'}: ${slot.label}`;
+        q('#image-fit-title').textContent = manual ? 'Adjust image' : 'Auto-fit image';
         q('[data-fit-intro]').textContent = animated ? 'Keep this animation as uploaded. Cropping would remove its motion.'
           : slot.contain ? 'Your whole logo stays in view. Adjust its size and position if needed.'
-            : manual ? 'Drag to position your image. Zoom to choose what Members see.' : 'A centered fit for this image slot. Nothing changes until you use it.';
+            : manual ? 'Drag on the phone to position your image.' : 'A centered fit on your preview. Use it or adjust manually.';
         q('[data-fit-dimensions]').textContent = `Original: ${img.naturalWidth} × ${img.naturalHeight} px. ${slot.exact ? 'Required output' : 'Recommended'}: ${slot.width} × ${slot.height} px.`;
         q('[data-fit-warning]').textContent = small() ? 'This image may look soft at this size. A larger original will look sharper.' : '';
         q('[data-fit-warning]').hidden = !small();
@@ -231,22 +297,49 @@
         frame.classList.toggle('is-manual', manual && !animated);
       }
       const sizeFrame = () => {
-        frame.style.width = `${Math.min(460, q('.image-fit-stage').clientWidth - 32, innerHeight * 0.38 * slot.width / slot.height)}px`;
+        if (target) {
+          if (!target.isConnected) {
+            target = [...(targetRoot?.isConnected ? targetRoot : document).querySelectorAll('[data-image-editable]')]
+              .find(node => node.getBoundingClientRect().width && targets.get(node)?.slot === options.slot
+                && (targets.get(node)?.source?.() || backgroundOf(node)) === targetSource);
+            if (!target) { finish(null); return; }
+            resize.observe(target);
+          }
+          const rect = target.getBoundingClientRect();
+          Object.assign(frame.style, { left: `${rect.left}px`, top: `${rect.top}px`,
+            width: `${rect.width}px`, height: `${rect.height}px`, borderRadius: getComputedStyle(target).borderRadius });
+          const width = dialog.offsetWidth, height = dialog.offsetHeight, gap = 16;
+          const left = innerWidth - rect.right >= width + gap ? rect.right + gap : rect.left - width - gap;
+          dialog.style.left = `${clamp(left, 12, Math.max(12, innerWidth - width - 12))}px`;
+          dialog.style.top = `${clamp(rect.top, 12, Math.max(12, innerHeight - height - 12))}px`;
+        } else {
+          frame.style.width = `${Math.min(300, innerHeight * 0.3 * slot.width / slot.height)}px`;
+        }
         paint();
       };
       const resize = new ResizeObserver(sizeFrame);
       let finished = false;
+      let pumpFrame;
       function finish(value) {
         if (finished) return;
         finished = true;
         resize.disconnect();
-        dialog.close();
+        controller.abort();
+        cancelAnimationFrame(pumpFrame);
+        if (stage) Object.assign(stage.style, stageStyle);
+        if (!wasAdjusting) document.body.classList.remove('ia-adjusting');
+        frame.remove();
         dialog.remove();
         opener?.isConnected && opener.focus({ preventScroll: true });
         resolve(value);
       }
       q('[data-fit-close]').onclick = q('[data-fit-cancel]').onclick = () => finish(null);
-      dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
+      window.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); finish(null); }
+      }, { signal: controller.signal });
+      ['como:stepchange', 'como:navchange'].forEach(type => document.addEventListener(type, () => finish(null), { signal: controller.signal }));
+      window.addEventListener('resize', sizeFrame, { signal: controller.signal });
+      document.getElementById('preview-area')?.addEventListener('scroll', sizeFrame, { signal: controller.signal, passive: true });
       q('[data-fit-manual]').onclick = () => { manual = true; paint(); frame.focus(); };
       q('[data-fit-reset]').onclick = () => { zoom = 1; x = y = 0; paint(); };
       q('[data-fit-zoom]').oninput = event => { zoom = Number(event.target.value) / 100; paint(); };
@@ -276,47 +369,21 @@
         button.disabled = true;
         q('[data-fit-error]').hidden = true;
         try {
-          let output = original;
-          let width = img.naturalWidth;
-          let height = img.naturalHeight;
-          if (!animated) {
-            const scale = (slot.contain ? Math.min : Math.max)(slot.width / width, slot.height / height) * zoom;
-            const resolution = slot.exact || original.type === 'image/svg+xml' ? 1 : Math.min(1, 1 / scale);
-            width = Math.max(1, Math.round(slot.width * resolution));
-            height = Math.max(1, Math.round(slot.height * resolution));
-            const canvas = document.createElement('canvas');
-            canvas.width = width; canvas.height = height;
-            const context = canvas.getContext('2d');
-            if (!context) throw new Error('Image export is not available in this browser.');
-            drawFitted(context, img, width, height, { ...slot, bg, zoom, x, y });
-            const type = slot.contain ? 'image/png' : 'image/jpeg';
-            const blob = await new Promise(resolveBlob => canvas.toBlob(resolveBlob, type, 0.88));
-            if (!blob) throw new Error('This image could not be exported. Try another image.');
-            output = new File([blob], original.name.replace(/\.[^.]+$/, '') + (type === 'image/png' ? '.png' : '.jpg'), { type });
-          }
-          const dataUrl = await new Promise((resolveData, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolveData(reader.result);
-            reader.onerror = () => reject(new Error('The fitted image could not be read.'));
-            reader.readAsDataURL(output);
-          });
-          const record = { original, slot: options.slot || 'photo', zoom, x, y, bg, width, height,
-            sourceWidth: img.naturalWidth, sourceHeight: img.naturalHeight, small: small(), animated };
-          await stored(dataUrl, record);
-          records.set(dataUrl, record);
-          const result = { ...record, dataUrl, file: output };
-          preparedFiles.set(output, result);
-          finish(result);
+          finish(await saveImage(img, original, slot, options, { zoom, x, y, bg }));
         } catch (error) {
           q('[data-fit-error]').textContent = error.message || 'This image could not be saved. Try again.';
           q('[data-fit-error]').hidden = false;
           button.disabled = false;
         }
       };
-      dialog.showModal();
-      resize.observe(q('.image-fit-stage'));
+      resize.observe(target || q('.image-fit-stage'));
       sizeFrame();
-      paint();
+      if (stage) {
+        const until = performance.now() + 500;
+        const pump = () => { sizeFrame(); if (!finished && performance.now() < until) pumpFrame = requestAnimationFrame(pump); };
+        pumpFrame = requestAnimationFrame(pump);
+      }
+      frame.focus({ preventScroll: true });
     });
   }
 
@@ -356,7 +423,7 @@
     adjust.className = 'image-slot-adjust';
     adjust.textContent = 'Adjust';
     adjust.setAttribute('aria-label', `Adjust ${policy(binding).label}`);
-    adjust.addEventListener('pointerdown', event => event.stopPropagation());
+    adjust.addEventListener('pointerdown', event => { event.preventDefault(); event.stopPropagation(); });
     adjust.addEventListener('click', event => { event.stopPropagation(); editTarget(target); });
     target.querySelector('.image-slot-adjust')?.remove();
     target.append(adjust);
@@ -369,6 +436,7 @@
       warning.textContent = '!';
       warning.title = 'This image may look soft. Use a larger original for a sharper result.';
       warning.setAttribute('aria-label', warning.title);
+      warning.addEventListener('pointerdown', event => { event.preventDefault(); event.stopPropagation(); });
       warning.addEventListener('click', event => { event.stopPropagation(); editTarget(target, false); });
       target.append(warning);
     }
@@ -378,7 +446,7 @@
     if (!input || bindings.has(input)) return;
     const guidance = document.createElement('div');
     guidance.className = 'image-upload-guidance';
-    guidance.innerHTML = '<p data-image-recommendation></p><p data-image-current role="status"></p><div><button type="button" data-image-fit>Preview auto-fit</button><button type="button" data-image-adjust>Adjust image</button></div>';
+    guidance.innerHTML = '<p data-image-recommendation></p><p data-image-current role="status"></p><div><button type="button" data-image-fit>Auto-fit</button><button type="button" data-image-adjust>Adjust on phone</button></div>';
     const zone = input.closest('.pc-edit-image-zone, .gf-logo-zone, .sw-logo-drop');
     const host = zone?.parentElement || input.parentElement;
     host.append(guidance);
@@ -407,7 +475,8 @@
     });
     guidance.addEventListener('pointerdown', event => event.stopPropagation());
     bindings.set(input, { sync });
-    input.addEventListener('change', () => queueMicrotask(() => { input.value = ''; }));
+    // Native events can run microtasks between listeners; let upload handlers capture the file first.
+    input.addEventListener('change', () => setTimeout(() => { input.value = ''; }, 0));
     sync();
   }
 
