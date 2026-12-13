@@ -1172,7 +1172,7 @@ function privacyEditor() {
 const BG_SWATCHES = [['#ffffff', 'White'], ['#292232', 'Plum'], ['#f1dca4', 'Cream'], ['#6d1f2a', 'Wine']];
 const ICON_WARN = [
   '',
-  'This picture is a little small, so your icon may look soft in the store. A bigger file works best.',
+  'This picture is too small, so your icon will look blurry in the store. Upload a bigger picture.',
   'This picture is too small for a sharp icon. Upload a bigger one if you can, at least 1024 pixels wide.',
 ];
 // How many of the picture's own pixels end up across the 1024-pixel icon.
@@ -1418,7 +1418,7 @@ async function applyCrop(btn) {
     refreshPreview();
     drawPanel({ keepScroll: true });
     byId('rv-icon')?.querySelector('.icon-actions .btn')?.focus({ preventScroll: true });
-    announce(level ? 'Icon saved. It may look a little soft in the store.' : 'Icon saved. It is ready for both stores.');
+    announce(level ? 'Icon saved. The picture is small, so it may look blurry in the store.' : 'Icon saved. It is ready for both stores.');
   } catch {
     btn.disabled = false;
     btn.textContent = `Use this ${d.kind}`;
@@ -1462,7 +1462,7 @@ function bannerField() {
   return h('section', { class: 'block' }, h('h2', { class: 'block-title' }, 'Google Play banner'), bannerPreview(),
     h('p', { class: 'fine' }, state.banner ? 'Your adjusted picture, ready for Google Play.' : 'Made from your app design. Keep it as it is, or adjust it.'),
     h('p', { class: 'fine' }, 'Required output: 1024 × 500 px. Your original stays available.'),
-    state.banner?.small ? h('p', { class: 'crop-warn' }, 'This banner may look soft. A larger original will look sharper.') : null,
+    state.banner?.small ? h('p', { class: 'crop-warn' }, 'This picture is too small and the banner will look blurry. Upload a bigger picture.') : null,
     h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', id: 'banner-adjust', onclick: adjust }, 'Adjust image'),
       h('button', { type: 'button', class: 'link-btn', onclick: () => upload.click() }, 'Replace picture'), upload,
       state.banner ? h('button', { type: 'button', class: 'link-btn', onclick: () => { commit(n => { n.banner = null; }); madeCache.clear(); bundleCache = null; render({ keepScroll: true }); } }, 'Use app design') : null));

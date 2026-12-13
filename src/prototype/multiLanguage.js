@@ -277,7 +277,8 @@ export function initMultiLanguage(ctx) {
     } finally { refreshing = false; }
   }
   function schedule() {
-    if (disposed || queued || refreshing) return;
+    // While the phone image editor is open, a re-render would pull the image out from under it.
+    if (disposed || queued || refreshing || document.body.classList.contains('ia-adjusting')) return;
     queued = true;
     queueMicrotask(() => { queued = false; refresh(); });
   }
@@ -289,7 +290,7 @@ export function initMultiLanguage(ctx) {
     finally { suspended = previous; if (!suspended) refresh(); }
   }
   const capture = event => {
-    if (suspended || event.target.closest('.ml-business')) return;
+    if (suspended || event.target.closest('.ml-business, .ia-tools, .image-fit-panel')) return;
     const field = fields.get(event.target);
     if (field && !neutral(field.key) && ['input', 'change'].includes(event.type) && state.locale() !== (ctx.getMemberSourceLocale?.(field.key) || 'en')) {
       event.stopImmediatePropagation();

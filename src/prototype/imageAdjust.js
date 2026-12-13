@@ -106,6 +106,10 @@ export function initImageAdjust(ctx) {
         <label class="ia-slider">Rotate <span data-ia-rot-value>0°</span>
           <input type="range" data-ia-rot min="-180" max="180" value="0" />
         </label>
+        <label class="ia-fill" data-ia-fill-row hidden>Fill colour
+          <input type="color" data-ia-fill value="#ffffff" />
+        </label>
+        <p class="ia-soft" data-ia-soft role="status" hidden></p>
         <div class="ia-btns">
           <button class="ia-btn" type="button" data-ia-undo disabled>Undo</button>
           <button class="ia-btn" type="button" data-ia-redo disabled>Redo</button>
@@ -263,19 +267,26 @@ export function initImageAdjust(ctx) {
 
   /* -------------------------------------------------------------- session */
 
-  function open(target, { background = false } = {}) {
-    if (session) return;
+  let opening = false;
+
+  async function open(target, { background = false, fit = false } = {}) {
+    if (session || opening) return;
     if (target.dataset.imageAnimated === 'true') {
       showToast?.('Animation kept as uploaded. Cropping would remove its motion.');
       return;
     }
-    if (window.ComoImageTools.hasTarget(target)) {
-      clearHint();
-      window.ComoImageTools.editTarget(target);
-      return;
-    }
     clearHint();
-    const src = backgroundUrlOf(target);
+    const tools = window.ComoImageTools;
+    let source = null;
+    let src = backgroundUrlOf(target);
+    // Registered slots open on the full-size original, so zooming in and the saved export stay sharp.
+    if (tools?.hasTarget(target)) {
+      opening = true;
+      try { source = await tools.sourceFor(target); } catch { source = null; } finally { opening = false; }
+      if (!target.isConnected) target = tools.replacementFor(target) || target;
+      if (session || !target.isConnected) { if (source?.fromOriginal) URL.revokeObjectURL(source.url); return; }
+      if (source) src = source.url;
+    }
     if (!src) return;
 
     const layer = document.createElement('img');
@@ -315,11 +326,15 @@ export function initImageAdjust(ctx) {
     // The launch screen has its own device, already scaled by responsive.js, so
     // it skips the phone-stage zoom rather than compose a second transform.
     const stage = target.closest('#launch-device-stage') ? null : document.getElementById('device-stage');
+    const saved = !fit && source?.adjust;
+    const fill = source?.bg || (background ? document.getElementById('appbg-image-average')?.value : null) || '#ffffff';
     session = {
-      target, layer, cropBox, cropBtn, panel, src, stage, background,
+      target, layer, cropBox, cropBtn, panel, src, stage, background, source, fill,
       // Listeners on the target outlive the session unless they are scoped to it.
       controller: new AbortController(),
-      state: { x: 0, y: 0, scale: 1, rot: 0, src },
+      state: saved
+        ? { x: saved.x * target.clientWidth, y: saved.y * target.clientHeight, scale: saved.scale, rot: saved.rot, src }
+        : { x: 0, y: 0, scale: 1, rot: 0, src },
       history: [], index: -1, cropping: false, crop: null, fitTimer: null,
       zoom: 1, pumpFrame: 0,
       // Untransformed geometry, captured once — every zoom calculation reads
@@ -329,6 +344,10 @@ export function initImageAdjust(ctx) {
         stage: stage ? stage.getBoundingClientRect() : null,
       },
     };
+    const fillRow = panel.querySelector('[data-ia-fill-row]');
+    fillRow.hidden = Boolean(source?.spec.transparent && !background);
+    panel.querySelector('[data-ia-fill]').value = fill;
+    setFill(fill);
     commit();
     render();
     syncOverlays();
@@ -354,6 +373,8 @@ export function initImageAdjust(ctx) {
     session.cropBtn.remove();
     session.panel.remove();
     session.target.classList.remove('ia-active', 'ia-cropping');
+    session.target.style.removeProperty('--ia-fill');
+    if (session.source?.fromOriginal) URL.revokeObjectURL(session.source.url);
     clearZoom();
     document.body.classList.remove('ia-adjusting', 'ia-bg-adjusting');
     document.documentElement.style.removeProperty('--ia-fill');
@@ -370,6 +391,31 @@ export function initImageAdjust(ctx) {
     panel.querySelector('[data-ia-rot]').value = Math.round(state.rot);
     panel.querySelector('[data-ia-zoom-value]').textContent = `${Math.round(state.scale * 100)}%`;
     panel.querySelector('[data-ia-rot-value]').textContent = `${Math.round(state.rot)}°`;
+    if (session.source) {
+      const { small, smallFile } = output();
+      const note = panel.querySelector('[data-ia-soft]');
+      note.hidden = !small;
+      note.textContent = smallFile ? 'This photo is too small and will look blurry. Upload a bigger photo.'
+        : 'Zoomed in too far, it will look blurry. Zoom out a little.';
+    }
+  }
+
+  function setFill(color) {
+    session.fill = color;
+    if (session.background) document.documentElement.style.setProperty('--ia-fill', color);
+    else session.target.style.setProperty('--ia-fill', color);
+  }
+
+  // Pixels per frame pixel the slot wants, against what the original can give without being stretched.
+  function output() {
+    const { target, layer, state, source } = session;
+    const width = target.clientWidth || 1;
+    const height = target.clientHeight || 1;
+    const cover = Math.max(width / (layer.naturalWidth || width), height / (layer.naturalHeight || height));
+    const native = 1 / (cover * state.scale);
+    const wanted = Math.max(source.spec.width / width, source.spec.height / height);
+    const ratio = Math.min(wanted, Math.max(native, Math.min(window.devicePixelRatio || 1, 2)), 4096 / Math.max(width, height));
+    return { ratio, small: wanted > native * 1.01, smallFile: wanted > native * state.scale * 1.01 };
   }
 
   function commit() {
@@ -392,13 +438,22 @@ export function initImageAdjust(ctx) {
 
   /* ------------------------------------------------------------ rasterize */
 
-  function rasterize(region) {
+  function rasterize(region, scaleTo) {
+    const canvas = draw(region, scaleTo);
+    try {
+      return canvas.toDataURL(session.background || session.source ? 'image/jpeg' : 'image/png', 0.88);
+    } catch {
+      return null;
+    }
+  }
+
+  function draw(region, scaleTo) {
     const { target, layer, state } = session;
     const width = region ? region.x2 - region.x1 : target.clientWidth;
     const height = region ? region.y2 - region.y1 : target.clientHeight;
     const offsetX = region ? region.x1 : 0;
     const offsetY = region ? region.y1 : 0;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = scaleTo || Math.min(window.devicePixelRatio || 1, 2);
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * ratio));
     canvas.height = Math.max(1, Math.round(height * ratio));
@@ -406,10 +461,12 @@ export function initImageAdjust(ctx) {
     context.scale(ratio, ratio);
     context.translate(-offsetX, -offsetY);
     // A background photo is stored as a JPEG, so any gap left by zooming out or rotating gets its average colour.
-    if (session.background) {
-      context.fillStyle = document.getElementById('appbg-image-average')?.value || '#888888';
+    const transparent = session.source ? session.source.spec.transparent && !session.background : !session.background;
+    if (!transparent) {
+      context.fillStyle = session.fill || '#888888';
       context.fillRect(offsetX, offsetY, width, height);
     }
+    context.imageSmoothingQuality = 'high';
     context.translate(target.clientWidth / 2 + state.x, target.clientHeight / 2 + state.y);
     context.scale(state.scale, state.scale);
     context.rotate((state.rot * Math.PI) / 180);
@@ -419,15 +476,29 @@ export function initImageAdjust(ctx) {
     const drawW = naturalW * cover;
     const drawH = naturalH * cover;
     context.drawImage(layer, -drawW / 2, -drawH / 2, drawW, drawH);
-    try {
-      return canvas.toDataURL(session.background ? 'image/jpeg' : 'image/png', 0.88);
-    } catch {
-      return null;
-    }
+    return canvas;
   }
 
   function finish() {
     if (!session) return;
+    if (session.source) {
+      const { target, source, state, layer, background } = session;
+      const { ratio, small } = output();
+      const canvas = draw(null, ratio);
+      const cropped = state.src !== source.url;
+      const meta = {
+        original: source.record?.original, src: source.src, bg: session.fill, small, cropped,
+        sourceWidth: source.record?.sourceWidth || layer.naturalWidth, sourceHeight: source.record?.sourceHeight || layer.naturalHeight,
+        adjust: cropped ? null : { x: state.x / (target.clientWidth || 1), y: state.y / (target.clientHeight || 1), scale: state.scale, rot: state.rot },
+      };
+      close();
+      window.ComoImageTools.commitTarget(target, canvas, meta).then((result) => {
+        if (!result) return;
+        if (!background) markDirty?.();
+        showToast?.(background ? 'Background updated' : 'Image updated', { variant: 'success' });
+      });
+      return;
+    }
     const baked = rasterize(null);
     const { target, background } = session;
     if (baked && background) {
@@ -499,7 +570,12 @@ export function initImageAdjust(ctx) {
   }
 
   function applyCrop() {
-    const cropped = rasterize(session.crop);
+    // Crop at the original's own resolution so the kept region is not downsampled before export.
+    const cover = Math.max(session.target.clientWidth / (session.layer.naturalWidth || 1), session.target.clientHeight / (session.layer.naturalHeight || 1));
+    const side = Math.max(session.crop.x2 - session.crop.x1, session.crop.y2 - session.crop.y1);
+    const scaleTo = session.source ? Math.min(Math.max(1 / (cover * session.state.scale), 2), 4096 / side) : undefined;
+    let cropped = null;
+    try { cropped = draw(session.crop, scaleTo).toDataURL('image/png'); } catch { cropped = null; }
     if (cropped) {
       session.state = { x: 0, y: 0, scale: 1, rot: 0, src: cropped };
       render();
@@ -542,6 +618,7 @@ export function initImageAdjust(ctx) {
     const zoom = panel.querySelector('[data-ia-zoom]');
     zoom.addEventListener('input', () => { session.state.scale = Number(zoom.value) / 100; render(); });
     zoom.addEventListener('change', commit);
+    panel.querySelector('[data-ia-fill]').addEventListener('input', (event) => setFill(event.target.value));
     const rotate = panel.querySelector('[data-ia-rot]');
     rotate.addEventListener('input', () => { session.state.rot = Number(rotate.value); render(); });
     rotate.addEventListener('change', commit);
@@ -551,8 +628,23 @@ export function initImageAdjust(ctx) {
     let startY = 0;
     let originX = 0;
     let originY = 0;
+    // Two fingers pinch to zoom and twist to rotate, as in Photos.
+    const pointers = new Map();
+    let pinch = null;
+    const span = () => {
+      const [a, b] = [...pointers.values()];
+      return { dist: Math.hypot(b.x - a.x, b.y - a.y) || 1, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+    };
     target.addEventListener('pointerdown', (event) => {
       if (session.cropping || event.target.closest('.ia-crop-fab')) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      target.setPointerCapture(event.pointerId);
+      if (pointers.size === 2) {
+        panning = false;
+        pinch = { ...span(), scale: session.state.scale, rot: session.state.rot };
+        return;
+      }
+      if (pointers.size > 2) return;
       panning = true;
       startX = event.clientX;
       startY = event.clientY;
@@ -562,13 +654,27 @@ export function initImageAdjust(ctx) {
       target.setPointerCapture(event.pointerId);
     }, { signal });
     target.addEventListener('pointermove', (event) => {
+      if (pointers.has(event.pointerId)) pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch && pointers.size >= 2) {
+        const now = span();
+        session.state.scale = clamp(pinch.scale * (now.dist / pinch.dist), 0.5, 4);
+        session.state.rot = clamp(pinch.rot + ((now.angle - pinch.angle) * 180) / Math.PI, -180, 180);
+        render();
+        return;
+      }
       if (!panning) return;
       const s = session._panScale || 1;
       session.state.x = originX + (event.clientX - startX) / s;
       session.state.y = originY + (event.clientY - startY) / s;
       render();
     }, { signal });
-    target.addEventListener('pointerup', () => { if (panning) { panning = false; commit(); } }, { signal });
+    const release = (event) => {
+      pointers.delete(event.pointerId);
+      if (pinch && pointers.size < 2) { pinch = null; commit(); return; }
+      if (panning) { panning = false; commit(); }
+    };
+    target.addEventListener('pointerup', release, { signal });
+    target.addEventListener('pointercancel', release, { signal });
 
     let wheelTimer = null;
     target.addEventListener('wheel', (event) => {
@@ -576,6 +682,9 @@ export function initImageAdjust(ctx) {
       event.preventDefault();
       if (event.shiftKey) {
         session.state.rot = clamp(session.state.rot + (event.deltaY > 0 ? -4 : 4), -180, 180);
+      } else if (event.ctrlKey) {
+        // Trackpad pinch arrives as ctrl+wheel with small, continuous deltas.
+        session.state.scale = clamp(session.state.scale * Math.exp(-event.deltaY * 0.01), 0.5, 4);
       } else {
         const direction = event.deltaY > 0 ? -1 : 1;
         session.state.scale = clamp(session.state.scale * (1 + direction * 0.045), 0.5, 4);
@@ -722,6 +831,13 @@ export function initImageAdjust(ctx) {
   ['como:stepchange', 'como:navchange'].forEach((type) => document.addEventListener(type, clearHint));
   window.addEventListener('resize', clearHint);
   observer.observe(shell, { attributes: true, attributeFilter: ['style', 'class'], subtree: true });
+
+  // Every Adjust entry point (phone pill, blurry-photo warning, Adjust on phone) lands in this editor.
+  window.ComoImageTools?.setPhoneEditor((target, { fit } = {}) => {
+    const background = target === shell;
+    if (background && document.body.dataset.appbg !== 'image') return;
+    open(target, { background, fit });
+  });
 
   return { openImageAdjust: open, closeImageAdjust: close };
 }

@@ -102,7 +102,8 @@
 
   async function renderImage(src, width, height, options = {}) {
     const record = await originalOf(src);
-    const url = record?.original ? URL.createObjectURL(record.original) : src;
+    // A phone-edited image carries rotation or a crop the fit maths cannot replay, so it is drawn as baked.
+    const url = record?.original && !record.baked ? URL.createObjectURL(record.original) : src;
     try {
       const img = await loadImage(url);
       const canvas = document.createElement('canvas');
@@ -285,7 +286,7 @@
           : slot.contain ? 'Your whole logo stays in view. Adjust its size and position if needed.'
             : manual ? 'Drag on the phone to position your image.' : 'A centered fit on your preview. Use it or adjust manually.';
         q('[data-fit-dimensions]').textContent = `Original: ${img.naturalWidth} × ${img.naturalHeight} px. ${slot.exact ? 'Required output' : 'Recommended'}: ${slot.width} × ${slot.height} px.`;
-        q('[data-fit-warning]').textContent = small() ? 'This image may look soft at this size. A larger original will look sharper.' : '';
+        q('[data-fit-warning]').textContent = small() ? 'This photo is too small and will look blurry. Upload a bigger photo.' : '';
         q('[data-fit-warning]').hidden = !small();
         q('.image-fit-manual').hidden = !manual || animated;
         q('[data-fit-background]').hidden = slot.transparent || !slot.contain;
@@ -399,9 +400,77 @@
     }
   }
 
+  // The Builder's phone editor (crop, pinch, rotate) registers here; the submission page has none and keeps the panel.
+  let phoneEditor = null;
+
+  async function sourceFor(target) {
+    const binding = targets.get(target);
+    if (!binding) return null;
+    const src = binding.source?.() || backgroundOf(target);
+    if (!src) return null;
+    const record = await originalOf(src).catch(() => null);
+    const fromOriginal = Boolean(record?.original && !record.cropped && !record.animated);
+    return { src, record, spec: policy({ ...binding, target }), fromOriginal,
+      url: fromOriginal ? URL.createObjectURL(record.original) : src,
+      adjust: fromOriginal ? record.adjust || null : null, bg: record?.bg || null };
+  }
+
+  async function commitTarget(target, canvas, meta = {}) {
+    const binding = targets.get(target);
+    if (!binding) return null;
+    try {
+      const spec = policy({ ...binding, target });
+      const type = spec.contain || spec.transparent ? 'image/png' : 'image/jpeg';
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, type, 0.88));
+      if (!blob) throw new Error('This image could not be exported. Try another image.');
+      let original = meta.original;
+      if (!original) {
+        const response = await fetch(meta.src);
+        if (!response.ok) throw new Error('The current image could not be kept as the original.');
+        original = await response.blob();
+      }
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('The adjusted image could not be read.'));
+        reader.readAsDataURL(blob);
+      });
+      const record = { original, slot: binding.slot || 'photo', zoom: 1, x: 0, y: 0, bg: meta.bg || '#ffffff',
+        width: canvas.width, height: canvas.height, sourceWidth: meta.sourceWidth, sourceHeight: meta.sourceHeight,
+        small: Boolean(meta.small), animated: false, baked: true, cropped: Boolean(meta.cropped), adjust: meta.adjust || null };
+      await stored(dataUrl, record);
+      records.set(dataUrl, record);
+      const file = new File([blob], `adjusted.${type === 'image/png' ? 'png' : 'jpg'}`, { type });
+      const result = { ...record, dataUrl, file };
+      preparedFiles.set(file, result);
+      binding.apply(dataUrl, result);
+      return result;
+    } catch (error) {
+      binding.onError(error.message);
+      return null;
+    }
+  }
+
+  function targetFor(options) {
+    const direct = typeof options.target === 'function' ? options.target() : options.target;
+    if (direct && targets.has(direct) && direct.getBoundingClientRect().width) return direct;
+    const src = options.source?.();
+    return [...document.querySelectorAll('[data-image-editable="true"]')].find(node => node.getBoundingClientRect().width
+      && targets.get(node)?.slot === options.slot && (targets.get(node).source?.() || backgroundOf(node)) === src) || null;
+  }
+
+  function replacementFor(old) {
+    const binding = targets.get(old);
+    if (!binding) return null;
+    const src = binding.source?.() || backgroundOf(old);
+    return [...document.querySelectorAll('[data-image-editable="true"]')].find(node => node !== old && node.getBoundingClientRect().width
+      && targets.get(node)?.slot === binding.slot && (targets.get(node).source?.() || backgroundOf(node)) === src) || null;
+  }
+
   async function editTarget(target, manual = true) {
     const binding = targets.get(target);
     if (!binding) return false;
+    if (phoneEditor) { phoneEditor(target, { fit: manual === false }); return true; }
     try {
       const src = binding.source?.() || backgroundOf(target);
       if (!src) return true;
@@ -434,7 +503,7 @@
       warning.type = 'button';
       warning.className = 'image-slot-warning';
       warning.textContent = '!';
-      warning.title = 'This image may look soft. Use a larger original for a sharper result.';
+      warning.title = 'Photo too small, it will look blurry. Upload a bigger photo.';
       warning.setAttribute('aria-label', warning.title);
       warning.addEventListener('pointerdown', event => { event.preventDefault(); event.stopPropagation(); });
       warning.addEventListener('click', event => { event.stopPropagation(); editTarget(target, false); });
@@ -456,7 +525,7 @@
       const src = options.source();
       const record = records.get(src);
       const current = guidance.querySelector('[data-image-current]');
-      current.textContent = record ? `Original: ${record.sourceWidth} × ${record.sourceHeight} px${record.small ? '. May look soft; use a larger original.' : ''}` : '';
+      current.textContent = record ? `Original: ${record.sourceWidth} × ${record.sourceHeight} px${record.small ? '. Too small, it will look blurry. Upload a bigger photo.' : ''}` : '';
       current.classList.toggle('is-small', Boolean(record?.small));
       guidance.querySelectorAll('button').forEach(button => { button.hidden = !src; });
     }
@@ -464,7 +533,11 @@
       button.addEventListener('click', async event => {
         event.stopPropagation();
         try {
-          const result = await edit(options.source(), { ...options, manual: button.hasAttribute('data-image-adjust') });
+          const adjust = button.hasAttribute('data-image-adjust');
+          const target = adjust && phoneEditor && targetFor(options);
+          if (target) { phoneEditor(target, {}); return; }
+          // Auto-fit re-centres straight from the original; there is nothing to look at until it is applied.
+          const result = await edit(options.source(), { ...options, manual: adjust ? true : undefined });
           if (!result || !input.isConnected) return;
           const transfer = new DataTransfer();
           transfer.items.add(result.file);
@@ -481,6 +554,7 @@
   }
 
   window.ComoImageTools = { slots, prepare, edit, read, decorate, editTarget, hasTarget: target => targets.has(target),
+    sourceFor, commitTarget, replacementFor, setPhoneEditor: fn => { phoneEditor = fn; },
     bindInput, syncInput: input => bindings.get(input)?.sync(), policy, originalOf, renderImage,
     saveDesign: (app, value) => designRecord(app, value), loadDesign: app => designRecord(app) };
   // Handle edit controls before the phone's capture-phase tap-to-navigate handlers.
