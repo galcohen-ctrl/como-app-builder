@@ -1,6 +1,12 @@
 // One icon set for the menu bar (Gal, 2026-11-26): the question 6 tiles and the phone's menu bar draw the same icon for
 // each page, so About Us no longer borrows More's icon on the phone. Home and Rewards keep Vision's own icons.
 export const NAV_ICON_PATHS = {
+  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z"/>',
+  rewards: '<path d="M4 4h16v4a8 8 0 0 1-16 0ZM12 16v5M8 21h8M4 6H1q0 6 5 6M20 6h3q0 6-5 6"/>',
+  setup: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2h6v4H9ZM9 13l2 2 4-5"/>',
+  branding: '<path d="M12 21a9 9 0 1 1 9-9c0 2-1 3-3 3h-3a2 2 0 0 0-2 3c1 2 0 3-1 3Z"/><path stroke-width="3" d="M7 12h.01M10 8h.01M15 8h.01M17 12h.01"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M10 3h4l.6 2.5 2 .9L19 5l2 3.5-2 2v3l2 2-2 3.5-2.4-1.4-2 .9L14 21h-4l-.6-2.5-2-.9L5 19l-2-3.5 2-2v-3l-2-2L5 5l2.4 1.4 2-.9Z"/>',
+  review: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   locations: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
   menu: '<path d="M3 5h6a4 4 0 0 1 3 1 4 4 0 0 1 3-1h6v15h-6a4 4 0 0 0-3 1 4 4 0 0 0-3-1H3Z"/><path d="M12 6v15M6 9h3M15 9h3M6 13h3M15 13h3"/>',
   more: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',

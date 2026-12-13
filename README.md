@@ -7,10 +7,12 @@ A clickable prototype of the Como App Builder, the tool restaurant merchants use
 | Use case | Link | Where it stands |
 |---|---|---|
 | **1. Create my app for the first time** | [Open](https://galcohen-ctrl.github.io/como-app-builder/) | Almost done. Setup questions, a private draft, then a guided walk through each screen to Review & submit. |
-| **2. Edit an existing app** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=edit) | Starting point: the full editor on a complete app. Review & submit ends in "Continue to update". The editing experience is the next design focus. |
+| **2. Edit an existing app** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=edit) | Opens the complete Velvet Bistro example in Full editor. Review & submit ends in "Continue to update". |
 | **3. Submit to the App Store and Google Play** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit) | The store launch page for a first app: store accounts, store page and icon, access for Como, then Send to Como and the status tracker. The **Operations** switch shows Como's SmallTool side. |
 
 In use case 1, "Continue to app submission" on Review & submit opens the same launch page with your app's name. `?flow=review` opens a complete first app at Review & submit. The old `?existing=1` link still opens use case 2.
+
+To edit the app you just created, choose **Full editor** in the same tab. Guided setup and Full editor share the draft, Branding and the screen controls. Full editor lets you go straight to any screen without the walkthrough. **Menu bar** changes the tabs. **My account** stays editable even without a tab. On Home, use **Change Home layout in Branding** to switch headers and return to your sections.
 
 Whether you arrive from **Review & submit** or the [direct submission link](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit), **Build my checklist** uses three answers (Apple, Google Play and D-U-N-S) to choose a starting point and show the relevant guides. An existing account still needs confirmation and an invite. **See all 6 steps** uses the standard checklist. Neither action submits the app. Choose **Demo views → Operations** to look up a business or open a recent submission. Try **Alder Table**: Apple is verifying the business, while Google Play is ready for Ops. **Application data** shows the merchant's project ID and store artwork. **Process status** separates store progress from the internal job. Firebase checks and technical process updates are simulated in this browser; they never call a provider, run a build, or publish an app.
 

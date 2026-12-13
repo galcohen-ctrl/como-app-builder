@@ -425,7 +425,7 @@ body.bridge-experiment[data-bridge-stage="wizard"][data-j-step="logo"] #bottom-n
 .jf-navigation-tile[data-j-action="offering"][aria-checked="true"] .jf-navigation-icon { color: var(--como); background: var(--como-soft); }
 .workspace > .config-column .cp-widget-row.jf-folded { display: none !important; }
 /* Guided Home: App focus was answered in the wizard, and the blue note repeats the panel hint. Full editor keeps both. */
-body.jf-guided:not(.jf-show-focus-card) #cp-home #cp-focus-recap, body.jf-guided #cp-home .cp-master > .cp-info { display: none !important; }
+body.jf-guided #cp-home #cp-focus-recap, body.jf-guided #cp-home .cp-master > .cp-info { display: none !important; }
 /* Guided Menu: go straight to Vision's real source chooser (website / PDF / manual). Full editor keeps the simple panel. */
 body.jf-guided #cp-menu > .px-menu-simple { display: none !important; }
 body.jf-guided #cp-menu > .ms-screen.active { display: block !important; }
@@ -523,6 +523,22 @@ body.bridge-experiment.jf-side.jf-review .workspace { grid-template-columns: 216
 .jf-side-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .jf-side-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
 .jf-side-row:hover { background: #f1f0fb; }
+.jf-editor-group { display: grid; gap: 2px; }
+.jf-editor-group + .jf-editor-group { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.jf-full .jf-side-row { min-height: 42px; padding-inline: 12px; }
+.jf-full .jf-side-row > svg { flex: none; width: 18px; height: 18px; }
+.jf-full .jf-side-row[aria-current] { background: var(--como-soft); color: var(--como); }
+.jf-full .jf-side-name { overflow-wrap: anywhere; }
+.jf-full .jf-lc-body > .jf-qhead, .jf-full .cp-crumb-level { display: none; }
+.jf-full.jf-qmode #cp-breadcrumb:not(:has(.cp-crumb-sep)) { display: none; }
+.jf-full .jf-lc-body > .jf-qtitle { margin-top: 0; }
+.jf-full #l3-body [data-detail="brand-header"] .brand-tune-row { display: none; }
+.jf-shape-settings { margin: 12px 0; }
+.jf-shape-settings summary { cursor: pointer; color: var(--como); font-size: 13px; font-weight: 600; padding-block: 6px; }
+.confirm-box.jf-remove-tab { margin: auto; border: 0; transform: none; width: min(420px, calc(100vw - 32px)); color: var(--ink); overflow-wrap: anywhere; }
+.jf-remove-tab::backdrop { background: rgb(18 17 34 / 32%); }
+.jf-remove-tab .confirm-actions { flex-wrap: wrap; }
+#jf-change-layout { display: block; margin-top: 4px; text-align: left; }
 .jf-side-row:focus-visible, .jf-side-setup:focus-visible, .jf-side-help:focus-visible, .jf-side-link:focus-visible { outline: 2px solid var(--como); outline-offset: 2px; }
 .jf-side-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #cfcde0; background: white; color: var(--muted); font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .jf-side-item.done .jf-side-mark, .jf-side-mark.done { border-color: #17613c; background: #17613c; color: white; }
@@ -840,7 +856,9 @@ body.jf-deep-edit.l4-open #jf-cl { display: none; }
    when the app has more than one language. The full editor keeps all of it. Header: one clear way forward. */
 body.jf-guided #jf-preview-controls > span { display: none !important; }
 body.jf-guided:not(.jf-multilang) #jf-preview-controls { display: none !important; }
-body.jf-guided #preview-area > .px-preview-state { display: none !important; }
+body.jf-guided:not(.jf-full) #preview-area > .px-preview-state { display: none !important; }
+body.jf-full #preview-area > .px-preview-state { align-self: center; margin: 12px 0; }
+body.jf-full .px-preview-label { display: none; }
 body.jf-guided #bridge-header nav [data-j-action="plan"],
 body.jf-guided #bridge-header nav [data-j-action="editor"] { border-color: transparent; background: none; box-shadow: none; color: var(--muted); font-weight: 600; }
 body.jf-guided #bridge-header nav [data-j-action="plan"]:hover,

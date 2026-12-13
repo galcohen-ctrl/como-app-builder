@@ -66,6 +66,8 @@ export function initOrderingSetup(ctx = {}) {
   let hoverSnapshot = null;
 
   function applyMode(target, { preview = false } = {}) {
+    // The bridge previews the merchant's live Home. Even a silent preset edits it.
+    if (preview && ctx.bridgeExperiment) return;
     const focus = MODE_FOCUS[target] || 'loyalty';
     if (target === 'webview') window.ensureWebviewPromoInstance?.({ dirty: !preview });
     document.body.classList.toggle('oo-mode-native', target === 'native');
@@ -321,7 +323,7 @@ export function initOrderingSetup(ctx = {}) {
   window.getOrderingMode = () => mode;
 
   document.addEventListener('como:stepchange', (event) => {
-    if (mode) return;
+    if (mode || ctx.bridgeExperiment) return;
     if (event.detail?.step === 'online-ordering') showDefaultPreview();
     else document.body.classList.remove('oo-mode-skip');
   });

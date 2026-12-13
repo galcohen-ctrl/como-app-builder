@@ -11,7 +11,7 @@ const MORE_ICONS = {
 };
 export const PAGES = {
   home: 'Home', rewards: 'Rewards', order: 'Online ordering', locations: 'Locations',
-  menu: 'Menu', more: 'More', about: 'About Us', contact: 'Contact Us', qr: 'My QR Code', account: 'Account',
+  menu: 'Menu', more: 'More', about: 'About Us', contact: 'Contact Us', qr: 'My QR Code', account: 'My account',
   story: 'Our Story', referral: 'Refer a Friend', activity: 'Activity',
   gifts: 'My Gifts', 'point-shop': 'Point Shop', 'share-credit': 'Share Credit',
 };
@@ -153,7 +153,7 @@ export function createJourney(ctx, changed) {
     const core = hasOrdering() ? ['home', 'order', 'rewards'] : ['home', 'rewards'];
     // With online ordering the Order tab is the menu, so there is no Menu tab (Gal, Dec 1).
     const extras = [...new Set(state.extras)].filter(key => !core.includes(key) && !(key === 'menu' && hasOrdering()));
-    const needMore = extras.includes('more') || state.more.some(key => key.startsWith('cpage-')) || core.length + extras.length > 5;
+    const needMore = extras.includes('more') || core.length + extras.length > 5;
     const slots = 5 - core.length - (needMore ? 1 : 0);
     const candidates = extras.filter(key => key !== 'more');
     return { tabs: [...core, ...candidates.slice(0, slots), ...(needMore ? ['more'] : [])], overflow: candidates.slice(slots) };
@@ -301,7 +301,8 @@ export function createJourney(ctx, changed) {
     return custom ? ctx.multiLanguage.get(`page:${custom.id}:name`) || custom.name : HUB_MORE[key] ? PAGES[key] : PAGES[key] ? (t(key) === key ? PAGES[key] : t(key)) : key;
   }
   function screens() {
-    const keys = [...new Set([...navigation().tabs, ...morePages(), 'account'])];
+    const { tabs } = navigation();
+    const keys = [...new Set([...tabs, ...(tabs.includes('more') ? morePages() : []), 'account'])];
     return keys.filter(key => phone(target(key))).map(key => ({ key, label: displayLabel(key) }));
   }
   function target(key) { return key === 'order' && state.order.kind === 'native' ? 'menu' : key; }
@@ -657,12 +658,14 @@ export function createJourney(ctx, changed) {
     if (page.startsWith('cpage-')) return 'Add a photo or write a few lines in the Top banner.';
     return 'Finish the linked page content.';
   }
+  // Members can always open My account from their picture, even without a tab.
+  const taskPages = () => [...new Set([...navigation().tabs, 'account'])];
   function tasks() {
     return [
       { key: 'branding', label: 'Branding', done: !!state.logo && !!state.color && state.confirmed.includes('branding'), valid: !!state.logo && !!state.color },
       ...(!state.main ? [{ key: 'languages', label: 'Choose app languages', done: false }] : []),
       // My QR Code's code comes from Hub; its one guided question is whether the Member code shows under it (Gal, Nov 29).
-      ...navigation().tabs.map(key => ({ key, label: label(key), done: valid(key) && state.confirmed.includes(key), valid: valid(key) })),
+      ...taskPages().map(key => ({ key, label: label(key), done: valid(key) && state.confirmed.includes(key), valid: valid(key) })),
       ...(ctx.multiLanguage.locales().length > 1 || missingMain().length ? [{ key: 'translation', label: 'Review translations', done: state.translationAccepted && !missingMain().length }] : []),
     ];
   }
@@ -862,7 +865,8 @@ export function createJourney(ctx, changed) {
     syncMoreList();
     paintSystemCopy();
     if (state.translationAccepted && fields().some(field => state.translationSources[field.key] !== field.source)) state.translationAccepted = false;
-    state.confirmed = state.confirmed.filter(page => valid(page) && (page === 'branding' || navigation().tabs.includes(page)));
+    const available = taskPages();
+    state.confirmed = state.confirmed.filter(page => (page === 'branding' || available.includes(page)) && valid(page));
     document.body.classList.toggle('jf-rtl', ['he', 'ar'].includes(locale()));
     ctx.refreshReviewGallery?.();
     // My account follows ordering, languages and Credit (prototype/myAccount.js).
@@ -977,7 +981,10 @@ export function createJourney(ctx, changed) {
     state.more = state.more.filter(key => !key.startsWith('cpage-') || available.has(key));
     state.custom = state.custom.filter(page => available.has(page.key));
     document.querySelectorAll('.app-page[data-page="more"] .more-grid .more-tile[data-member-page^="cpage-"]:not(.hidden-slot)').forEach(tile => {
-      if (!state.more.includes(tile.dataset.memberPage)) state.more.push(tile.dataset.memberPage);
+      // Placing a custom page in More adds the tab once. Keeping its content must not undo a later Hide tab.
+      if (state.more.includes(tile.dataset.memberPage)) return;
+      state.more.push(tile.dataset.memberPage);
+      if (!state.extras.includes('more')) state.extras.push('more');
     });
     paintMoreControls();
   });
@@ -1128,7 +1135,7 @@ export function createJourney(ctx, changed) {
           contact: { direct: [{ value: '+1 (212) 555-0147' }, { value: 'hello@velvetbistro.com' }] },
         } });
         ctx.importMenuSource({ ...menuOriginal, approach: 'manual', screen: 'build-method', manual: { ...menuOriginal.manual, started: true } });
-        state.confirmed = ['branding', ...navigation().tabs];
+        state.confirmed = ['branding', ...taskPages()];
       });
     },
   };
