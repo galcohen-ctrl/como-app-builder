@@ -439,6 +439,7 @@ dialog.dlg::backdrop { background: rgba(16, 17, 42, .44); }
   .dlg-intro .dlg-foot { padding: 10px 16px; }
 }
 .dlg-share { width: min(620px, calc(100vw - 32px)); }
+.dlg-share .dlg-foot { flex-wrap: wrap; }
 .share-pre { max-height: 300px; margin: 12px 0 0; padding: 12px 14px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: .78rem/1.6 Inter, sans-serif; white-space: pre-wrap; }
 .dlg-sheet { width: min(440px, 100vw); height: 100dvh; margin: 0 0 0 auto; border-radius: 18px 0 0 18px; }
 .dlg-sheet[open] { display: flex; flex-direction: column; }
