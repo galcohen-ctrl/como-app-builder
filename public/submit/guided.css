@@ -255,13 +255,15 @@ input[type=checkbox] {accent-color:var(--blue); width:17px; height:17px; vertica
 .feature .playbutton {width:56px; height:56px; transition:transform .18s var(--ease)}
 .welcome h4 {display:flex; align-items:baseline; justify-content:space-between; font-size:16px; letter-spacing:-.025em; text-align:left; margin:clamp(22px,3.5vh,34px) 0 12px}
 .welcome h4 small {font-size:12px; font-weight:400; letter-spacing:0; color:var(--muted)}
-.prep {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px}
+.prep {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px}
 .prep button {position:relative; display:flex; flex-direction:column; gap:9px; justify-content:flex-start; padding:10px 4px; border-radius:13px; line-height:1.32; font-size:13px; font-weight:700; letter-spacing:-.015em}
 .prep button>svg {width:44px; height:44px; color:#292bd6; stroke-width:2; transition:transform .18s var(--ease)}
 .prep button span {max-width:99px; text-wrap:balance}
 .prep button[aria-expanded=true] {background:#f0f1ff; color:#1f20b9}
 .prep button[aria-expanded=true] span:after {content:''; position:absolute; bottom:-12px; left:calc(50% - 7px); width:14px; height:14px; transform:rotate(45deg); background:#f0f1ff}
 .welcome .prep-info {margin-top:5px; text-align:left; font-size:13px; padding:14px 18px; border-radius:12px; background:#f0f1ff; line-height:1.5; color:#31334a}
+.prep-info span {display:block}
+.prep-info span+span {margin-top:6px}
 .prep-info a {display:inline-block; margin-left:4px}
 .welcome + .send {text-align:center; margin-top:clamp(18px,3.1vh,30px)}
 .welcome + .send .primary {min-width:202px}
@@ -434,7 +436,6 @@ input[type=checkbox] {accent-color:var(--blue); width:17px; height:17px; vertica
   .welcome h4 {font-size:15px; margin:17px 0 6px}
   .prep {grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px}
   .prep button {grid-column:span 2; padding:6px 0; gap:3px}
-  .prep button:nth-child(4) {grid-column:2 / span 2}
   .prep button>svg {width:34px; height:34px}
   .prep button[aria-expanded=true] span:after {display:none}
   .welcome + .send {margin-top:16px}

@@ -257,18 +257,21 @@ function overview(){
     ['number','D‑U‑N‑S number','A nine-digit number that identifies your business. For an organization, check that the name and address match your registration. <a href="https://developer.apple.com/enroll/duns-lookup/" target="_blank" rel="noopener noreferrer">Look up your number</a>'],
     ['contact','Work email &amp; phone','Use contact details you can access. The stores may send a verification code or call to confirm your details.'],
     ['website','Website access','Have your website address handy. If an agency manages it, they may need to approve Google’s verification request.'],
-    ['payment','Payment card','Only for new paid memberships. In the US, Apple charges US$99 a year and Google Play charges US$25 once. Check for an existing account before paying.']
+    ['payment','Payment card','Only for new paid memberships. In the US, Apple charges US$99 a year and Google Play charges US$25 once. Check for an existing account before paying.'],
+    ['materials','Store page materials',`<span><strong>Have ready:</strong> A short description of your business and app, a public support email, and links to your support page and privacy policy.</span>
+      <span><strong>From your design:</strong> App and notification icons, opening screen, screenshots and Google Play graphic. No artwork files needed.</span>
+      <span><strong>Optional uploads:</strong> Custom screenshots for either store, plus images or videos for the App Store header and search results.</span>`]
   ];
   append(`<h4>What to have handy <small>Select for details</small></h4>
     <div class="prep">${prep.map(([id,title])=>`<button aria-expanded="false" aria-controls="prep-info">${icon(id+'-icon')}<span>${title}</span></button>`).join('')}</div>
-    <p class="prep-info" id="prep-info" hidden></p>`);
+    <p class="prep-info" id="prep-info" aria-live="polite" hidden></p>`);
   const buttons=work.querySelectorAll('.prep button');
   buttons.forEach((button,i)=>button.onclick=()=>{
     const expand=button.getAttribute('aria-expanded')!=='true';
     buttons.forEach(b=>b.setAttribute('aria-expanded',String(expand&&b===button)));
     $('prep-info').innerHTML=expand?prep[i][2]:'';
     $('prep-info').hidden=!expand;
-    if(expand)$('prep-info').scrollIntoView({block:'nearest'});
+    if(expand)$('send').scrollIntoView({block:'nearest'});
   });
   if(initialCheck()){
     primary('Check my accounts',()=>showTask('accounts'),'You can start without everything.');
@@ -856,8 +859,14 @@ function storeTask(key){
       primary('Continue to Apple details',()=>moveStore('apple',''));
       return;
     }
-    intro(`Invite Como to ${name}`,`You’ve confirmed account approval. The account owner can now send the invitation from ${apple?'App Store Connect':'Play Console'}. Check the email address and permissions with your Como contact.`);
-    walkthrough(`${key}-invite`,'Show me how to invite Como');
+    intro(`Invite Como to ${name}`,apple?
+      'You’ve confirmed account approval. The account owner can now send the invitation from App Store Connect. Check the email address and permissions with your Como contact.':
+      'In Play Console, open <b>Manage account → Users and permissions → Invite new users</b>. Enter the email address and select only the permissions your Como contact confirmed.');
+    if(apple)walkthrough('apple-invite','Show me how to invite Como');
+    else{
+      append('<p class="hint">Only switch on <b>Make this user an account admin</b> if your Como contact confirms that full access is needed. Check the details, then select <b>Invite user</b>.</p>');
+      guide('google-invite','Show me how to invite Como');
+    }
     append(`<p><a target="_blank" rel="noopener noreferrer" href="${apple?'https://appstoreconnect.apple.com/':'https://play.google.com/console/'}">Open ${apple?'App Store Connect':'Play Console'}</a></p>`);
     primary('I sent the invitation',()=>{
       if(apple)return change('invited');
@@ -1597,6 +1606,9 @@ async function readListingMedia(slot,file){
   const video=/\.(mov|m4v|mp4)$/i.test(file.name);
   const optional=slot==='header'||slot==='search';
   const png=/\.png$/i.test(file.name);
+  if(optional&&/\.gif$/i.test(file.name)){
+    throw Error('The App Store doesn’t accept GIFs here. Export your animation as a 5–30 second MP4, M4V or MOV video.');
+  }
   if(video?!optional:!png&&(!/\.jpe?g$/i.test(file.name)||['icon','banner','header'].includes(slot))){
     throw Error(`Choose a supported file. ${storeArtRules[slot]?.[1]||'Use PNG or JPEG screenshots.'}`);
   }
@@ -1715,7 +1727,7 @@ function listingControls(step){
       if(!draft.art[other])fields.append(button('Use for both placements',()=>{draft.art[other]=file;replace(file)}));
     }
     requirements(storeArtRules[key][1]+' Use RGB images without transparency.'+(optional?
-      ' One 5244 × 2950 PNG can cover both placements. Keep important details centered. Use separate MP4, M4V or MOV videos, 5–30 seconds at 30 or 60 fps. Avoid price claims, web addresses and other store logos.':''));
+      ' One 5244 × 2950 PNG can cover both placements. Keep important details centered. For motion, use separate MP4, M4V or MOV videos, 5–30 seconds at 30 or 60 fps. The App Store doesn’t accept GIFs here. Avoid price claims, web addresses and other store logos.':''));
     if(!draft.editingReview){
       const label=file?'Continue':optional?'Skip for now':key==='icon'?'Use this icon':'Use this graphic';
       save.innerHTML=label+icon('arrow');
@@ -2035,6 +2047,16 @@ function sendTask(){
   append('<p id="archive-error" class="submission-error" role="alert" hidden></p>');
   primary('Send to Como for review',sendListings);
 }
+function submissionData(listing,at){
+  return {app:state.receipt?.design||app,listing,countries:[...state.countries].map(countryName),
+    project:state.project,at,requestId:state.receipt?.id};
+}
+function sampleSubmission(){
+  if(state.receipt&&!state.receipt.id)return submissionData(state.asSent||state.listing,state.receipt.at);
+}
+function showSubmittedFiles(event){
+  guidedArchive.show(state.receipt.id,event.currentTarget,sampleSubmission());
+}
 async function sendListings(event){
   const returning=!!state.actionAt;
   if(returning?!state.changes.length||state.reviewOriginal:!canSend())return;
@@ -2045,10 +2067,7 @@ async function sendListings(event){
   send.textContent='Saving submission…';
   page.inert=footer.inert=true;
   try{
-    const id=await guidedArchive.save({
-      app:state.receipt?.design||app,listing:state.listing,countries:[...state.countries].map(countryName),
-      project:state.project,at,requestId:state.receipt?.id
-    });
+    const id=await guidedArchive.save(submissionData(state.listing,at),sampleSubmission());
     if(returning)acceptChanges(at,id);
     else captureReceipt(at,id);
   }catch(problem){
@@ -2201,7 +2220,8 @@ function showTask(key){
   $('drawer-title').textContent=receipt?'Launch status':names[key];
   $('help').querySelector('b').textContent=$('drawer-title').textContent;
   const inReview=key==='listing'&&listingSteps()[state.listing.cursor].key==='review';
-  $('help').querySelector('p').textContent=receipt&&state.testedAt?
+  $('help').querySelector('p').textContent=key==='google'&&storePage(key)==='approved'?
+    'If you’re missing the invitation email address or permission list, ask your Como contact before sending. Don’t copy the example address or access settings.':receipt&&state.testedAt?
     'Your Como contact coordinates timing by email. Both store links will appear together when the app is available.':inReview&&state.actionAt?
     'Use a pencil to edit each detail. Save & return updates your draft only. When you’re done, choose Send changes to Como.':inReview?
     'Use a pencil to edit a detail. Choose Save & return to keep your changes, or Cancel to discard them. Confirming your store page doesn’t send anything.':help[key];
@@ -2255,15 +2275,17 @@ async function showArchive(record,current){
   }
   if(!body.isConnected)return;
   for(const item of files){
-    let row=body.rows[0];
-    if(item.id!==current.id){
-      row=body.insertRow();
-      row.innerHTML=`<th scope="row"><bdi>${esc(item.name)}</bdi><br><small>${esc(item.business)} · ${esc(item.id)}</small></th>
-        <td data-label="Sent to Como">${receiptTime('',new Date(item.at))}</td>
-        <td data-label="Stores">${item.ready.map(key=>storeNames[key]).join(', ')}</td>
-        <td data-label="Launch status">Archived</td><td data-label="Next action">Original files retained</td>
-        <td data-label="Assets"></td>`;
+    if(item.id===current.id){
+      body.rows[0].dataset.businessName=item.businessName;
+      body.rows[0].querySelector('.ops-file').textContent=`Files (${item.count})`;
+      continue;
     }
+    const row=body.insertRow();
+    row.innerHTML=`<th scope="row"><bdi>${esc(item.name)}</bdi><br><small>${esc(item.business)} · ${esc(item.id)}</small></th>
+      <td data-label="Sent to Como">${receiptTime('',new Date(item.at))}</td>
+      <td data-label="Stores">${item.ready.map(key=>storeNames[key]).join(', ')}</td>
+      <td data-label="Launch status">Archived</td><td data-label="Next action">Original files retained</td>
+      <td data-label="Assets"></td>`;
     row.dataset.businessName=item.businessName;
     const button=document.createElement('button');
     button.className='ops-file';
@@ -2327,9 +2349,10 @@ function openOperations(view='process'){
       <tbody><tr><th scope="row"><button class="ops-link" id="ops-open"><bdi>${esc(r.name)}</bdi>${icon('next')}</button><br><small>48213 · ${r.id?esc(r.id):'Sample'}</small></th>
       <td data-label="Sent to Como">${receiptTime('',state.revision?.at||r.at)}</td><td data-label="Stores">App Store and Google Play</td>
       <td data-label="Launch status"><span class="ops-tag ${bothStoresLive()?'done':''}">${label}</span></td><td data-label="Next action">${nextAction}</td>
-      <td data-label="Assets">${r.id?'':'Sample only'}</td></tr></tbody></table>
+      <td data-label="Assets"><button id="submitted-files" class="ops-file">${r.id?'Files':'Sample files'}</button></td></tr></tbody></table>
       <p>Files are saved in this browser only. <a href="./index.html?view=ops">Open the earlier Operations demo</a></p>`;
     $('ops-open').onclick=()=>openOperations();
+    $('submitted-files').onclick=showSubmittedFiles;
     showArchive(record,r);
     record.querySelector('h2').focus({preventScroll:true});
     return;
@@ -2338,7 +2361,7 @@ function openOperations(view='process'){
   const row=(label,val)=>`<div><dt>${label}</dt><dd dir="auto">${esc(val)}</dd></div>`;
   record.innerHTML=`<div class="ops-business">${r.icon}<div><h2 tabindex="-1"><bdi>${esc(r.name)}</bdi></h2>
     <small>Business 48213${r.id?' · '+esc(r.id):''}</small>${receiptTime(state.revision?'First sent to Como':'Sent to Como',r.at)}</div>
-    ${r.id?'<button id="submitted-files" class="ops-file">Submitted files</button>':''}</div>
+    <button id="submitted-files" class="ops-file">${r.id?'Submitted files':'Sample files'}</button></div>
     <div class="ops-columns">
       <section class="ops-panel">
         <div class="ops-between"><h3>Submitted listings</h3>
@@ -2352,7 +2375,7 @@ function openOperations(view='process'){
       <div class="ops-panel" id="ops-side"></div>
     </div>`;
   const side=$('ops-side');
-  if(r.id)$('submitted-files').onclick=event=>guidedArchive.show(r.id,event.currentTarget);
+  $('submitted-files').onclick=showSubmittedFiles;
   async function updateProcess(changes,sectionIndex){
     const next={...state,...changes};
     const live=changes.live&&stores.every(key=>next.live[key]);

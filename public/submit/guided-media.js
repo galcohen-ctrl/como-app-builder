@@ -34,10 +34,10 @@ const clips={
     ['outcomes',16,'Action needed · In review · Verified','Check your own status. These are examples.']
   ]},
   'google-invite':{title:'Play Console access',duration:16,cues:[
-    ['manage',0,'Manage account','Open Manage account in Play Console.'],
+    ['manage',0,'Manage account','From Home, use Manage account or the business icon on the left.'],
     ['permissions',4,'Users and permissions','Choose Users and permissions.'],
     ['newInvite',8,'Invite new users','Check the access list before inviting Como.'],
-    ['googleInvite',12,'Invite user','Confirm the address and permissions with Como first.']
+    ['googleInvite',12,'Invite user','Use only the email and permissions confirmed by Como.']
   ]},
   cloud:{title:'Google Cloud',duration:23.4,cues:[
     ['cloudPanel',0,'My First Project','Select the project name at the top of Google Cloud.'],
@@ -161,6 +161,7 @@ const guides={
     ['codes','Verify contact details','Confirm any outstanding email or phone details. Enter verification codes only with Google.'],
     ['outcomes','Check your status','If Google is reviewing your account, you can keep working here. Only confirm approval when Google says you’re verified and no checks remain.']
   ],
+  'google-invite':clips['google-invite'].cues.map(([art,,label,words])=>[art,label,words]),
   fire:[
     ['cloudPanel','Find your project','Open the project list in Google Cloud. Create a project only if your app doesn’t have one. Copy the project ID.'],
     ['firebase','Connect Firebase','Use Add Firebase to Google Cloud project. Choose your existing project rather than creating a second one.'],

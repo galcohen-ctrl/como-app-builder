@@ -147,8 +147,7 @@ const guidedArchive = (() => {
     return response.blob();
   }
 
-  async function save({ app, listing, countries, project, at, requestId }) {
-    const id = requestId || `SUB-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  async function buildSnapshot({ app, listing, countries, project, at }, id) {
     const { branding, home, rewards, locations, menu, more, about, contact, account } = app;
     const { primary, shortName, support, website, privacy, copy, shots, art } = listing;
     const snapshot = { id, at: at.toISOString(), business: '48213', businessName: branding,
@@ -211,6 +210,13 @@ const guidedArchive = (() => {
         image.close?.();
       }
     }
+    return snapshot;
+  }
+
+  async function save(submission, firstSample) {
+    const { requestId } = submission;
+    const id = requestId || `SUB-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const snapshot = await buildSnapshot(submission, id);
     const key = `submitted:${id}`;
     if (requestId) {
       // Keep one queue row, and retain the original file set across correction rounds.
@@ -219,6 +225,8 @@ const guidedArchive = (() => {
       snapshot.original = prior.original || { files: prior.files, at: prior.at, name: prior.name };
       await fileStore.set(key, snapshot);
     } else {
+      // A correction can be the first explicit send in a sample scenario.
+      if (firstSample) snapshot.original = await buildSnapshot(firstSample, id);
       await fileStore.run('readwrite', store => store.add(snapshot, key));
     }
     return id;
@@ -232,7 +240,7 @@ const guidedArchive = (() => {
       .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   }
 
-  async function show(id, trigger) {
+  async function show(id, trigger, sample) {
     const dialog = document.createElement('dialog');
     dialog.setAttribute('aria-labelledby', 'submitted-files-title');
     dialog.innerHTML = `<header class="between"><h2 id="submitted-files-title">Submitted files</h2>
@@ -248,12 +256,13 @@ const guidedArchive = (() => {
     dialog.showModal();
     const status = dialog.querySelector('[role="status"]');
     const alert = dialog.querySelector('[role="alert"]');
-    const snapshot = await fileStore.get(`submitted:${id}`).catch(error => {
+    const source = sample ? buildSnapshot(sample, 'Sample') : fileStore.get(`submitted:${id}`);
+    const snapshot = await source.catch(error => {
       alert.textContent = `Couldn’t open the submitted files. ${error.message}`;
     });
     if (!dialog.open) return;
     if (!snapshot) {
-      status.textContent = id;
+      status.textContent = sample ? 'Sample' : id;
       alert.textContent ||= 'The original files are no longer stored in this browser.';
       return;
     }
@@ -272,7 +281,8 @@ const guidedArchive = (() => {
     function display(version) {
       selected = version;
       status.textContent = `${version.name} · ${snapshot.id}`;
-      dialog.querySelector('small').textContent = `Files as sent · ${new Date(version.at).toLocaleString()} · This browser only`;
+      dialog.querySelector('small').textContent = sample ? 'Sample files only · Not saved to your archive'
+        : `Files as sent · ${new Date(version.at).toLocaleString()} · This browser only`;
       panel.replaceChildren();
       version.files.forEach(addFile);
     }
