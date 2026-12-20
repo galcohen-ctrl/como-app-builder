@@ -582,6 +582,14 @@ body.bridge-experiment.jf-existing-overview #bridge-header nav [data-j-action="p
   color: var(--como);
   border-color: transparent;
 }
+#bridge-header nav [data-j-action="plan"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#bridge-header nav [data-j-action="plan"] svg {
+  flex: none;
+}
 .jf-side-setup { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 8px; border: 1px solid var(--line); border-radius: 12px; background: white; color: var(--ink); font: inherit; font-size: 13px; font-weight: 650; text-align: left; cursor: pointer; }
 .jf-side-setup:hover { border-color: color-mix(in srgb, var(--como) 45%, var(--line)); }
 .jf-side-name { flex: 1; min-width: 0; }
