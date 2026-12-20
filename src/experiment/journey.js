@@ -805,11 +805,12 @@ export function initFullJourney(ctx, launch) {
     const html = setupFields(r);
     if (host.innerHTML !== html && host._last !== html) { host.innerHTML = html; host._last = html; }
   }
+  const QR_ICON = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="2.5" y="2.5" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.65"/><rect x="12" y="2.5" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.65"/><rect x="2.5" y="12" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.65"/><path d="M12.5 12.5h2v2h-2zM16.5 12.5h1M12.5 16.5h2M16.5 16.5h1" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg>';
   function editorSidebar(tasks) {
     const tabs = model.navigation().tabs;
     const current = ui.setupView ? (ui.setupOpen === 'navigation' ? 'navigation' : 'setup') : currentScreen();
     const row = (key, label, action = 'task') => {
-      const icon = key === 'navigation' ? PILL_BAR : navIcon(key);
+      const icon = key === 'navigation' ? PILL_BAR : key === 'qr' ? QR_ICON : navIcon(key);
       const badge = key === 'settings' ? window.getSubmissionBadge?.() : null;
       const badgeHtml = badge ? `<span class="jf-side-badge${badge.tone === 'in-review' ? ' in-review' : ''}" data-j-settings-badge>${esc(badge.text)}</span>` : '';
       return `<button type="button" class="jf-side-row" data-j-action="${action}" data-value="${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}" ${current === key ? 'aria-current="page"' : ''}>${icon}<span class="jf-side-name">${esc(label)}</span>${badgeHtml}</button>`;
@@ -835,7 +836,7 @@ export function initFullJourney(ctx, launch) {
         ${row('pages', 'Custom pages')}
         ${tasks.filter(t => t.key === 'translation').map(t => row(t.key, t.label)).join('')}
       </div>
-      <div class="jf-side-foot">${row('settings', 'Settings', 'editor-settings')}${s.origin === 'existing' ? '' : row('review', 'Review & submit', 'review')}</div>`;
+      <div class="jf-side-foot">${row('qr', 'Scan QR code', 'preview-qr')}${row('settings', 'Settings', 'editor-settings')}${s.origin === 'existing' ? '' : row('review', 'Review & submit', 'review')}</div>`;
   }
   function editTabName(button, key) {
     const row = button.closest('[data-rail-tab]');
@@ -3331,6 +3332,15 @@ export function initFullJourney(ctx, launch) {
       if(action==='edit-menu-bar'){model.show('home');openSetupPanel('navigation');ui.languageFocus='jf-l3-title';}
     }
     else if(action==='editor-settings'){window.openSettings();return;}
+    else if(action==='preview-qr'){
+      const btn = document.getElementById('top-qr-btn');
+      if (btn) btn.click();
+      else {
+        const overlay = document.getElementById('qr-preview-overlay');
+        if (overlay) { overlay.classList.add('open'); overlay.setAttribute('aria-hidden', 'false'); }
+      }
+      return;
+    }
     else if(action==='open-store-submission'){window.openSettings?.('app-submission');return;}
     else if(action==='open-live-update'){openLiveUpdateDialog();return;}
     else if(action==='rename-tab'){editTabName(node,value);return;}

@@ -987,11 +987,6 @@ export function initSettingsModal(ctx) {
         renderLiveSubmission();
       });
     });
-    liveWrap.querySelector('[data-live-edit-again]')?.addEventListener('click', () => {
-      liveState.view = 'review';
-      renderLiveSubmission();
-      liveWrap.querySelector('[data-live-edit="name"]')?.focus();
-    });
     if (isLiveAppMode()) renderLiveSubmission();
   }
 
