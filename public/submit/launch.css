@@ -377,6 +377,18 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 11px
 .sc-meta small { color: #7d8294; font-size: .64rem; }
 .sc-shots { display: flex; gap: 10px; }
 .sc-shots img { width: calc(50% - 5px); height: auto; border-radius: 14px; }
+.store-card > * { min-width: 0; }
+.sc-shots.custom { overflow-x: auto; align-items: flex-start; scroll-snap-type: x proximity; }
+.sc-shots.custom img { flex: none; scroll-snap-align: start; }
+.sc-creative :is(img, video) { display: block; width: 100%; border-radius: 10px; }
+#listing-media summary .fine { margin-left: auto; font-weight: 400; }
+.media-slot { display: grid; gap: 4px; min-width: 0; }
+.slot-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.slot-file { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
+.slot-file :is(img, video) { width: 40px; height: 54px; border-radius: 5px; object-fit: contain; background: var(--bg); }
+.slot-file > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-file small { display: block; }
+#media-feedback:empty { display: none; }
 .sc-desc { display: -webkit-box; overflow: hidden; color: var(--body); font-size: .78rem; line-height: 1.5; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: pre-line; }
 .device-col { display: grid; justify-items: center; gap: 12px; width: 256px; }
 .device { width: 256px; height: auto; border-radius: 34px; filter: drop-shadow(0 28px 36px rgba(16, 17, 42, .24)); }
@@ -733,6 +745,10 @@ body.is-ops .btn { border-radius: 5px; min-height: 34px; font-size: .8rem; }
 .st-lookup .field-err:empty { display: none; }
 .st-section, .st-sections { display: grid; gap: 12px; min-width: 0; }
 .st-section h2, .st-name { font-size: 1.08rem; }
+.st-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.st-filter input { padding: 8px 10px; width: min(100%, 320px); border: 1px solid var(--line-strong); border-radius: 6px; font-size: .83rem; }
+.st-table .btn { white-space: nowrap; }
+.st-table th[scope="row"] { overflow-wrap: anywhere; min-width: 135px; }
 .st-name small { margin-left: 10px; font-size: .76rem; font-weight: 500; color: var(--muted); }
 .st-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .st-table { width: 100%; border-collapse: collapse; font-size: .82rem; line-height: 1.35; }
