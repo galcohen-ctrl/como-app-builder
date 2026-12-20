@@ -18,7 +18,15 @@ export default function App() {
       .then(async ({ initPrototype }) => {
         const runtime = initPrototype({ bridgeExperiment: true, fullJourney: true });
         const { initFullJourney } = await import('./experiment/journey.js');
-        initFullJourney(runtime);
+        const params = new URLSearchParams(location.search);
+        const editing = params.get('flow') === 'edit' || (!params.has('flow') && params.get('existing') === '1');
+        let launch;
+        if (editing && window === window.top) {
+          launch = await window.ComoLaunchStore.enterEditor(params.get('launch') === 'demo').catch(error => {
+            runtime.showToast(`Couldn't load launch status: ${error.message}`, { variant: 'error' });
+          });
+        }
+        initFullJourney(runtime, launch);
       })
       .catch((error) => {
         console.error('Could not initialize the App Builder prototype', error);

@@ -1,0 +1,43 @@
+<dialog id="live-modal" aria-labelledby="live-title" aria-describedby="live-message">
+  <button class="close" id="live-close" aria-label="Close launch message"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <div class="launch-sky" aria-hidden="true">
+    <svg class="sky-base" viewBox="0 0 472 164" preserveAspectRatio="xMidYMax slice">
+      <circle cx="236" cy="154" r="140" fill="#dfe9ff"/>
+      <circle cx="236" cy="154" r="107" fill="#d2e1ff"/>
+      <path d="M60 114Q214 -18 403 93" fill="none" stroke="#adbfef" stroke-width="1.5" stroke-dasharray="3 7"/>
+      <path d="M140 30l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z M337 68l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#5a72f6"/>
+      <path d="M319 17l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z M167 82l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#ffa632"/>
+      <g fill="#829aff"><circle cx="205" cy="24" r="2.5"/><circle cx="97" cy="66" r="3"/><circle cx="363" cy="48" r="2.5"/></g>
+      <g fill="#fff"><circle cx="192" cy="61" r="4"/><circle cx="287" cy="84" r="5"/><circle cx="306" cy="46" r="3"/></g>
+    </svg>
+    <div id="launch-papers"></div>
+    <svg class="flight" viewBox="0 0 108 142">
+      <path fill="#ff7040" d="M42 99q-6 17 12 41 17-25 12-41Z"/>
+      <path fill="#ffdb59" d="M48 100q-3 13 6 27 9-14 6-27Z"/>
+      <path fill="#1b29b8" d="M36 57Q8 74 10 109l28-17Zm36 0q28 17 26 52L70 92Z"/>
+      <path fill="#435bff" d="M34 70q-13 9-17 27l21-14Zm40 0q13 9 17 27L70 83Z"/>
+      <path fill="#192578" d="M35 88h38l-6 15H41Z"/>
+      <path fill="#fff" stroke="#354bd3" stroke-width="2.5" d="M54 3Q16 33 35 92h38Q92 33 54 3Z"/>
+      <path fill="#cbd9ff" d="M54 5q35 30 18 86H57Q73 42 54 5Z"/>
+      <path fill="#263bdf" d="M54 3Q42 12 36 28h36Q66 12 54 3Z"/>
+      <circle cx="54" cy="50" r="14" fill="#182777"/>
+      <circle cx="54" cy="50" r="10.5" fill="#64dbff"/>
+      <path d="M48 49q1-5 6-5" stroke="white" stroke-width="3" fill="none"/>
+      <path d="M54 68q-8 12 0 43 8-31 0-43Z" fill="#3449eb"/>
+      <path d="M25 108v14m57-20v9M33 113v16" stroke="#7899fb" stroke-width="2.5"/>
+    </svg>
+    <svg class="sky-clouds" viewBox="0 0 472 164" preserveAspectRatio="none">
+      <path fill="#f6f9ff" d="M0 100Q30 78 58 112Q99 81 131 128Q180 114 205 145Q240 119 280 140Q309 105 345 119Q370 80 412 106Q449 73 472 94V164H0Z"/>
+      <path fill="white" d="M0 133Q33 109 74 142Q110 118 143 149Q179 123 201 152Q239 143 262 156Q308 137 336 148Q369 117 401 132Q445 103 472 128V164H0Z"/>
+    </svg>
+  </div>
+  <div class="live-content">
+    <div class="launch-identity" hidden></div>
+    <h2 id="live-title" tabindex="-1" autofocus></h2>
+    <p id="live-message"></p>
+    <div class="launch-history" hidden></div>
+    <div class="live-stores"></div>
+    <p class="feedback-copy">Try the app on your phone and share feedback by replying to your Como contact’s email.</p>
+    <button class="primary" id="live-done">Continue to editor</button>
+  </div>
+</dialog>

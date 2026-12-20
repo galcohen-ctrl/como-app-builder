@@ -1,30 +1,7 @@
 'use strict';
 
 // Shared by both submission views. Keep the classic database, keys and file records intact.
-const fileStore = {
-  db: null,
-  open() {
-    this.db ||= new Promise((resolve, reject) => {
-      const req = indexedDB.open('como-launch-mockup', 1);
-      req.onupgradeneeded = () => req.result.createObjectStore('files');
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    return this.db;
-  },
-  async run(mode, work) {
-    const db = await this.open();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('files', mode);
-      const req = work(tx.objectStore('files'));
-      tx.oncomplete = () => resolve(req.result ?? null);
-      tx.onerror = () => reject(req.error || tx.error);
-      tx.onabort = () => reject(tx.error || new Error('File storage was interrupted.'));
-    });
-  },
-  get(key) { return this.run('readonly', s => s.get(key)); },
-  set(key, value) { return this.run('readwrite', s => s.put(value, key)); },
-};
+const fileStore = window.ComoLaunchStore;
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -170,8 +147,8 @@ const guidedArchive = (() => {
     return response.blob();
   }
 
-  async function save({ app, listing, countries, project, at }) {
-    const id = `SUB-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  async function save({ app, listing, countries, project, at, requestId }) {
+    const id = requestId || `SUB-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const { branding, home, rewards, locations, menu, more, about, contact, account } = app;
     const { primary, shortName, support, website, privacy, copy, shots, art } = listing;
     const snapshot = { id, at: at.toISOString(), business: '48213', businessName: branding,
@@ -234,7 +211,16 @@ const guidedArchive = (() => {
         image.close?.();
       }
     }
-    await fileStore.run('readwrite', store => store.add(snapshot, `submitted:${id}`));
+    const key = `submitted:${id}`;
+    if (requestId) {
+      // Keep one queue row, and retain the original file set across correction rounds.
+      const prior = await fileStore.get(key);
+      if (!prior) throw new Error('The original submission is no longer available in this browser.');
+      snapshot.original = prior.original || { files: prior.files, at: prior.at, name: prior.name };
+      await fileStore.set(key, snapshot);
+    } else {
+      await fileStore.run('readwrite', store => store.add(snapshot, key));
+    }
     return id;
   }
 
@@ -271,12 +257,26 @@ const guidedArchive = (() => {
       alert.textContent ||= 'The original files are no longer stored in this browser.';
       return;
     }
-    status.textContent = `${snapshot.name} · ${snapshot.id}`;
-    dialog.querySelector('small').textContent = `Original files as sent · ${new Date(snapshot.at).toLocaleString()} · This browser only`;
     const panel = dialog.querySelector('.ops-panel');
     const zip = dialog.querySelector('.primary');
     panel.hidden = zip.hidden = false;
-    for (const file of snapshot.files) {
+    if (snapshot.original) {
+      const version = document.createElement('select');
+      version.setAttribute('aria-label', 'Submission version');
+      version.add(new Option('Latest changes', 'latest'));
+      version.add(new Option('First submission', 'original'));
+      version.onchange = () => display(version.value === 'original' ? snapshot.original : snapshot);
+      status.after(version);
+    }
+    let selected;
+    function display(version) {
+      selected = version;
+      status.textContent = `${version.name} · ${snapshot.id}`;
+      dialog.querySelector('small').textContent = `Files as sent · ${new Date(version.at).toLocaleString()} · This browser only`;
+      panel.replaceChildren();
+      version.files.forEach(addFile);
+    }
+    function addFile(file) {
       const name = file.name.split('/').pop();
       const row = document.createElement('section');
       row.className = 'ops-between';
@@ -289,12 +289,13 @@ const guidedArchive = (() => {
       button.onclick = () => download(file.blob, name);
       panel.append(row);
     }
+    display(snapshot);
     zip.onclick = async () => {
       zip.disabled = true;
       zip.textContent = 'Preparing ZIP…';
       alert.textContent = '';
       try {
-        await downloadSubmittedZip(snapshot);
+        await downloadSubmittedZip({ id: snapshot.id, files: selected.files });
       } catch (error) {
         if (!(error instanceof DOMException || error instanceof RangeError || error instanceof TypeError)) throw error;
         alert.textContent = `Couldn’t prepare the ZIP. ${error.message}`;

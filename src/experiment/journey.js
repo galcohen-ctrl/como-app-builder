@@ -1,6 +1,7 @@
 import { createJourney, HOME_CHOICES, PAGES, safeURL } from './journey-model.js';
 import { LANGUAGE_CATALOG } from '../prototype/languageState.js';
 import { phoneSnapshot, submissionFields } from '../prototype/reviewGallery.js';
+import { initLiveLaunch } from './live-launch.js';
 import { esc } from './journey-copy.js';
 import { templateKeys, homeTemplate, homeSectionInfo, homeNote, soloCardInfo, brandHeadInfo, homeLook, brightFallback, ORDER_CARD } from './home-templates.js';
 import { navIcon } from './nav-icons.js';
@@ -18,7 +19,7 @@ import { initSectionPanels, openSectionPanel, closeSectionPanels, currentPanel, 
 import { hexToHsl, hslToHex, nudgeColour, problems, TEXT_RATIO, UI_RATIO } from '../prototype/brandingContrast.js';
 import './home-templates.css';
 
-export function initFullJourney(ctx) {
+export function initFullJourney(ctx, launch) {
   const header = document.getElementById('bridge-header');
   const surface = document.getElementById('bridge-surface');
   const drawer = document.getElementById('bridge-drawer');
@@ -2838,9 +2839,12 @@ export function initFullJourney(ctx) {
     const building = ui.stage === 'building';
     const remaining = model.tasks().filter(item=>!item.done).length;
     const answering = wizardMode && ui.editingAnswers;
+    const appStatus = launch
+      ? '<button type="button" class="jf-private" data-live-details aria-haspopup="dialog"><i aria-hidden="true"></i>Live in both stores<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>'
+      : '<span class="jf-private"><i aria-hidden="true"></i>Private draft · nothing is live</span>';
     header.innerHTML = `<div class="br-identity"><span class="br-logo">C</span><div><b>Como App Builder</b><small>${s.origin === 'existing' ? 'Editing an existing app' : 'Building your first app'} · ${esc(s.business.name)}</small></div></div>
       <div class="br-header-status">${ui.stage === 'ready' ? '' : wizardMode ? (answering ? 'Editing your setup answers' : '') : ui.stage === 'saved' ? `${remaining} ${remaining === 1 ? 'screen' : 'screens'} left to set up` : ''}</div>
-      <nav aria-label="App building controls">${['editor','task','plan','review','generated'].includes(ui.stage) ? '<span class="jf-private"><i aria-hidden="true"></i>Private draft · nothing is live</span>' : ''}${answering ? button('answers-cancel', ui.answersFrom?.stage === 'ready' ? 'Back to my draft' : 'Back to my app') : ''}${!wizardMode && !building && !['saved', 'ready'].includes(ui.stage) ? `${button('plan','Overview')}${ui.full ? button('guided', ui.guidedFrom && ui.guidedFrom !== 'review' ? 'Back to guided setup' : 'Guided setup') : button('editor','Full editor')}` : ''}
+      <nav aria-label="App building controls">${['editor','task','plan','review','generated'].includes(ui.stage) ? appStatus : ''}${answering ? button('answers-cancel', ui.answersFrom?.stage === 'ready' ? 'Back to my draft' : 'Back to my app') : ''}${!wizardMode && !building && !['saved', 'ready'].includes(ui.stage) ? `${button('plan','Overview')}${ui.full ? button('guided', ui.guidedFrom && ui.guidedFrom !== 'review' ? 'Back to guided setup' : 'Guided setup') : button('editor','Full editor')}` : ''}
       ${!['saved', 'ready'].includes(ui.stage) && !building ? button('save-exit','Pause here') : ''}</nav>`;
     if (ui.stage === 'editor' && !deepMode) header.insertAdjacentHTML('beforeend',button('return-task',ui.returnTask ? 'Back to guided setup' : 'Back to overview'));
     let rail = document.getElementById('jf-task-collapsed');
@@ -3498,8 +3502,9 @@ export function initFullJourney(ctx) {
   const params = new URLSearchParams(location.search);
   const flow = params.get('flow') || (params.get('existing') === '1' ? 'edit' : 'create');
   if (flow === 'edit') {
-    model.existing();
+    model.existing({ app: launch?.app });
     enterFullEditor();
+    if (launch) initLiveLaunch(ctx, launch);
   } else if (flow === 'review' || flow === 'submit') {
     model.existing({ origin: 'new' });
     if (flow === 'review' && parent !== window && params.get('submit-sample') === '1') {

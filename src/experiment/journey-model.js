@@ -1157,7 +1157,7 @@ export function createJourney(ctx, changed) {
     // A complete app with real-looking content. It's the starting point for editing a live app (?flow=edit) and for
     // store submission (?flow=submit, origin 'new'). A live app has real contact details, not Vision's samples, so
     // Review & submit can continue.
-    existing({ origin = 'existing' } = {}) {
+    existing({ origin = 'existing', app } = {}) {
       mutate(() => {
         state.origin = origin; state.logo = state.color = true; state.main = 'en'; state.focus = 'loyalty';
         state.extras = ['locations', 'menu', 'more']; state.more = ['about', 'contact'];
@@ -1165,9 +1165,18 @@ export function createJourney(ctx, changed) {
         ctx.applyGoalPreset('loyalty');
         state.blocks.gifts.enabled = true;
         ctx.importBuiltInPages({ pages: {
-          about: { description: 'A neighborhood table for good food and good company. This is illustrative merchant copy.' },
-          contact: { direct: [{ value: '+1 (212) 555-0147' }, { value: 'hello@velvetbistro.com' }] },
+          about: { description: app?.about || 'A neighborhood table for good food and good company. This is illustrative merchant copy.' },
+          contact: { direct: [{ value: '+1 (212) 555-0147' }, { value: app?.contact || 'hello@velvetbistro.com' }] },
         } });
+        if (app) {
+          state.business.name = app.branding;
+          ctx.setBrand(app.branding, app.branding.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase(), '');
+          ctx.multiLanguage.set('business.name', app.branding);
+          ctx.multiLanguage.set('bound:.greet-row .hello', app.home);
+          for (const page of ['rewards', 'locations', 'more']) {
+            ctx.multiLanguage.set(`bound:.app-page[data-page='${page}'] .app-top-header .brand-text .sub`, app[page]);
+          }
+        }
         ctx.importMenuSource({ ...menuOriginal, approach: 'manual', screen: 'build-method', manual: { ...menuOriginal.manual, started: true } });
         state.confirmed = ['branding', ...taskPages()];
       });

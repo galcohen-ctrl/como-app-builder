@@ -113,6 +113,20 @@ export function phoneSnapshot(ctx) {
   };
 }
 
+export function makeReviewPhone(screen, wrapper, send) {
+  const frame = document.createElement('iframe');
+  const url = new URL(location.href);
+  url.search = '';
+  url.searchParams.set('review-screen', screen.key);
+  frame.src = url.href;
+  frame.title = `${screen.label} live preview`;
+  frame.className = 'review-phone-frame';
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+  frame.addEventListener('load', () => send(frame));
+  wrapper.appendChild(frame);
+  return frame;
+}
+
 export function initReviewGallery(ctx) {
   const gallery = document.getElementById('review-gallery');
   const dialog = document.getElementById('review-preview-dialog');
@@ -136,17 +150,7 @@ export function initReviewGallery(ctx) {
   }
 
   function makePhone(screen, wrapper) {
-    const frame = document.createElement('iframe');
-    const url = new URL(location.href);
-    url.search = '';
-    url.searchParams.set('review-screen', screen.key);
-    frame.src = url.href;
-    frame.title = `${screen.label} live preview`;
-    frame.className = 'review-phone-frame';
-    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
-    frame.addEventListener('load', () => send(frame));
-    wrapper.appendChild(frame);
-    return frame;
+    return makeReviewPhone(screen, wrapper, send);
   }
 
   function sizePhones() {

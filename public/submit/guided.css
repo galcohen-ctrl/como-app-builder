@@ -145,12 +145,9 @@ h3 {font-size:25px; line-height:1.2; letter-spacing:-.035em; text-wrap:balance}
 .send {margin-top:26px}
 .send .primary {width:auto; min-width:185px; padding:0 20px; gap:16px}
 .send small {display:block; color:var(--muted); margin-top:10px; font-size:12px}
-.lab {display:grid; grid-template-columns:1fr auto 1fr; border-top:1px solid var(--line); font-size:12px; color:var(--muted)}
+.lab {display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--line); font-size:12px; color:var(--muted)}
 .lab>button {justify-self:start; min-height:36px}
 .lab>span {justify-self:end}
-.lab nav {display:flex; gap:3px; border-radius:20px; align-items:center; background:#1e2037; padding:2px; color:white}
-.lab nav button {width:30px; height:30px; border-radius:50%}
-.lab nav output {width:143px; text-align:center; font-weight:700}
 .lab svg {width:16px}
 .prev svg {transform:rotate(180deg)}
 dialog {border:0; padding:14px 18px 19px; border-radius:22px; color:var(--ink); overflow:auto; max-height:98dvh; max-width:98vw}
@@ -163,7 +160,6 @@ dialog .tool {border-radius:50%}
 @media(hover:hover){
   .secondary:hover,.tool:hover,.close:hover,.design summary:hover,.step:hover,#back-design:hover,#back-step:hover,.drawer header button:hover,.task:not([aria-current],:disabled):hover {background:#f0f1f7}
   .primary:hover {background:#1d20d6}
-  .lab nav button:hover {background:#ffffff29}
   .lab>button:hover,figcaption .name:hover {color:var(--blue)}
 }
 @media(max-height:785px){
@@ -354,9 +350,6 @@ input[type=checkbox] {accent-color:var(--blue); width:17px; height:17px; vertica
 .clips details {margin-top:12px; padding-top:12px}
 .clips video {display:block; width:100%; border-radius:8px; margin-top:10px; background:#f5f6f9; max-height:245px}
 .send:empty {display:none}
-.lab nav {padding-inline:4px}
-.lab select {color:white; background:#1e2037; width:172px; text-align:center; border:0; padding:4px 2px; font-size:12px; font-weight:700; cursor:pointer}
-.lab select option {color:var(--ink); background:white}
 .lab .simulate {justify-self:end; color:#2529d4; border:1px dashed #888bee; padding:6px 10px; border-radius:8px; font-weight:700; font-size:12px}
 @media (hover:hover){
   .text:hover,.shortcut:hover {text-decoration:underline}
@@ -424,9 +417,8 @@ input[type=checkbox] {accent-color:var(--blue); width:17px; height:17px; vertica
   .feature small {font-size:11px}
   .send .primary {width:100%}
   #help {inset:auto 12px 55px auto}
-  .lab>button {width:33px}
-  .lab select {width:134px}
-  .lab .simulate {padding:4px; font-size:10px; width:auto; line-height:1.15; max-width:78px}
+  .lab #restart {width:36px}
+  .lab .simulate {padding:6px 10px; font-size:12px; width:auto; line-height:1.15}
 }
 @media(max-width:960px) {
   .welcome h3 {font-size:26px}
@@ -1076,11 +1068,10 @@ main:has(#open-status:not([hidden])) figcaption .status {visibility:hidden}
   #open-status span {display:flex; align-items:center; justify-content:space-between; gap:6px}
   #open-status small {font-size:12px}
   #open-status:not([hidden]) + .steps {padding-block:2px}
+  main:has(#open-status:not([hidden])) .rail .design summary {position:static; max-width:none}
   .receipt .sent-for {font-size:14px}
 }
 @media(max-width:390px){
-  .lab:has(.simulate:not([hidden])) {grid-template-columns:33px minmax(0,1fr) 78px; gap:4px; padding-inline:6px}
-  .lab:has(.simulate:not([hidden])) select {min-width:0; flex:1}
   .lab .simulate {min-height:38px}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -1200,3 +1191,50 @@ dialog[aria-labelledby=submitted-files-title] .ops-between>div {min-width:0}
 .app-output .opening img.launch-image {width:100%; height:100%; object-fit:cover; border-radius:inherit}
 .app-output .opening:has(.launch-image) {padding:0; overflow:hidden}
 @media(prefers-reduced-motion:reduce){button,.drawer,.drawer.open,.feature .playbutton,.prep button>svg {transition:none}}
+#ops .flag-request {background:white; color:#714000; border:1px solid #d1ae7c}
+#ops .correct-actions {display:flex; gap:10px; flex-wrap:wrap}
+#ops .ops-panel .public-address {margin-top:16px; display:flex; gap:8px 18px; justify-content:space-between; flex-wrap:wrap; padding:14px 0 4px; border-top:1px solid var(--line)}
+#ops .public-address span {color:var(--muted)}
+#open-status.needs-action {background:#fff3dc; color:#764300}
+#open-status.needs-action small {font-weight:700; color:#764300}
+#open-status.needs-action svg:first-child {border:1.5px solid currentColor; border-radius:50%}
+.receipt .mark.need {color:#814600; background:#ffdf9d}
+.receipt .mark.need svg {stroke-width:3}
+.receipt .follow-up+.correction-hint {font-size:14px; color:var(--muted)}
+.receipt+.send .text {display:flex; margin:10px auto 0; min-height:40px}
+.correction-summary {display:flex; align-items:flex-start; gap:12px; padding:18px; margin:22px auto; border:1px solid var(--line); border-radius:12px; text-align:left; max-width:430px}
+.correction-summary svg {margin-top:1px; color:#885008}
+.correction-summary span {display:grid; gap:4px; color:#42465c; font-size:13px}
+.correction-summary span b {color:var(--ink); font-size:14px}
+.reviewing .send .saved-copy {color:var(--green); font-weight:600; display:inline-flex; align-items:center; gap:6px}
+.reviewing .send .saved-copy svg {width:16px; height:16px}
+.reviewing .support-line.changed {background:#eaf6ef}
+.reviewing .support-line.changed [data-value] {color:#196142}
+.receipt .updated-details {margin:18px auto 0; text-wrap:balance; color:var(--muted); font-size:14px}
+.receipt .updated-details b {color:var(--ink)}
+.ops-panel .update-time {margin:7px 0 12px}
+.reviewing .send .saved-copy {text-wrap:balance; line-height:1.4}
+@media(max-width:960px){
+  .listing-mode .reviewing .send:has(.saved-copy) .email-shortcut {display:none}
+  .listing-mode .reviewing .send:has(.saved-copy) {justify-content:space-between}
+}
+@media(hover:hover) and (pointer:fine){
+  #ops .flag-request:hover,#open-status.needs-action:enabled:hover {background:#ffebc7}
+}
+.availability-row {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding:11px 0; border-bottom:1px solid #e9edf2}
+.availability-row>div {display:grid; gap:3px}
+.availability-row button {min-height:36px; border:1px solid #b5c0d2; color:#315187; background:white; font-weight:700; padding:5px 11px; border-radius:5px}
+.availability-row .ops-tag {display:flex; gap:4px; align-items:center}
+.availability-row .ops-tag svg {width:14px}
+.ops-panel .ops-time {margin-top:6px}
+.ops-panel .launch-next {margin-top:12px; display:flex; align-items:flex-start; gap:9px}
+.launch-next svg {margin-top:1px; color:#425f98}
+.launch-next span {display:grid; gap:3px}
+.receipt .progress-note {display:flex; text-align:left; gap:12px; padding:16px; max-width:440px; margin:22px auto; font-size:14px; background:#f5f6f9; border-radius:12px}
+.progress-note svg {margin-top:2px; color:#425f98}
+@media(hover:hover) and (pointer:fine){
+  .availability-row button:hover {background:#eff1fb}
+}
+@media(max-width:480px){
+  .availability-row button {min-height:44px}
+}

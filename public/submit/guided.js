@@ -12,7 +12,7 @@ const fromBuilder=launchParams.get('from')==='review';
 const builderName=fromBuilder?launchParams.get('app')?.trim():'';
 let builderDesign;
 const progressKey=`guided:v1:${builderName?'review:'+builderName:'sample'}`;
-let demoMode=launchParams.has('variant')||launchParams.has('view');
+const demoMode=launchParams.has('variant')||launchParams.has('view');
 const initialDesign={branding:'Velvet Bistro',home:'Welcome back!',rewards:'Your rewards',locations:'Velvet Bistro across Dubai',menu:'Curated by your head chef',more:'Everything else',about:'A neighborhood table for good food and good company.',contact:'',account:true};
 const fields={branding:'App name',home:'Greeting',rewards:'Rewards subtitle',locations:'Locations subtitle',menu:'Menu subtitle',more:'More subtitle',about:'About your business',contact:'Support email',account:'Show recent activity'};
 let app,state,active='',index=0,editing='',launched=false;
@@ -150,7 +150,9 @@ function rail(){
   const sent=sentToComo();
   $('back-design').hidden=!launched||sent;
   $('open-status').hidden=!sent;
-  $('open-status').disabled=launched;
+  $('open-status').disabled=launched&&active==='send';
+  $('open-status').classList.toggle('needs-action',!!state.actionAt);
+  $('open-status').querySelector('use').setAttribute('href',state.actionAt?'#warn':'#clock');
   $('launch-label').textContent=launchProgress().label;
   $('launch').hidden=sent;
   $('summary').innerHTML=sent?`<span>App screens</span>${icon('next')}`:
@@ -184,7 +186,7 @@ function rail(){
       ['apple','google','cloud','access','listing','plan','send'].map(taskRow).join('');
     action.replaceChildren();
   }
-  $('simulate').hidden=!sent&&!(launched&&prerequisites()&&state.requested&&!state.access);
+  $('simulate').hidden=sent?active==='listing':!(launched&&prerequisites()&&state.requested&&!state.access);
   $('simulate').textContent=sent?'Operations':'Demo: Como confirms access';
   $('demo-note').hidden=!$('simulate').hidden;
 }
@@ -407,6 +409,7 @@ function previousStep(){
       endReviewEdit();
       return visitListing(listingSteps().length-1);
     }
+    if(state.actionAt)return showTask('send');
     if(state.listing.returnToArtwork!=null)return visitListing(state.listing.returnToArtwork,state.listing.editingReview);
     if(state.listing.cursor===0)return showTask('access');
     return visitListing(state.listing.cursor-1);
@@ -433,8 +436,8 @@ function providerProgress(key){
     return;
   }
   if(key==='listing'){
-    if(state.listing.editingReview){
-      $('provider-title').textContent='Editing store page';
+    if(state.listing.editingReview||state.actionAt){
+      $('provider-title').textContent=state.listing.editingReview?'Editing store page':'Store page';
       $('provider-remaining').textContent='';
       $('provider-stages').replaceChildren();
       return;
@@ -1086,8 +1089,7 @@ function initialListing(){
 function iconText(branding){
   return esc(branding.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
 }
-function storeIcon(branding=app.branding){
-  const fields=state.listing;
+function storeIcon(branding=app.branding,fields=state.listing){
   if(!fields.art.icon&&builderDesign?.logo)return `<img class="store-icon brand-logo" alt="App icon" src="${esc(builderDesign.logo)}">`;
   return fields.art.icon?`<img class="store-icon" alt="App icon" src="${fields.art.icon.url}">`:`<span class="store-icon" aria-label="App icon">${iconText(branding)}</span>`;
 }
@@ -1168,6 +1170,31 @@ function visitListing(cursor,editingReview=false,returnToArtwork=null){
   Object.assign(state.listing,{cursor,editingReview,returnToArtwork});
   showTask('listing');
 }
+function changedDetails(current,previous){
+  const changes=[];
+  const codes=Object.keys(current.copy);
+  if(current.primary!==previous.primary||codes.length!==Object.keys(previous.copy).length||codes.some(code=>!previous.copy[code]))changes.push('Listing languages');
+  for(const code of codes){
+    if(!previous.copy[code])continue;
+    for(const key of localized){
+      if(current.copy[code][key]!==previous.copy[code][key]){
+        const label=key==='name'?'Store name':fieldSpecs[key][0];
+        changes.push(codes.length>1?`${label} (${languages[code]})`:label);
+      }
+    }
+  }
+  for(const key of ['shortName','support','website','privacy']){
+    if(current[key]!==previous[key])changes.push(fieldSpecs[key][0]);
+  }
+  for(const key of Object.keys(current.art)){
+    if(current.art[key]?.url!==previous.art[key]?.url)changes.push(storeArtRules[key][0]);
+  }
+  for(const key of stores){
+    const a=current.shots[key],b=previous.shots[key];
+    if(a.length!==b.length||a.some((item,i)=>(item.url??item)!==(b[i]?.url??b[i])))changes.push(`${storeNames[key]} screenshots`);
+  }
+  return changes;
+}
 function endReviewEdit(save=false){
   const original=state?.reviewOriginal;
   if(!original)return;
@@ -1175,9 +1202,8 @@ function endReviewEdit(save=false){
   if(save){
     draft.store=original.store;
     draft.locale=draft.copy[original.locale]?original.locale:draft.primary;
-    const answers=({primary,shortName,copy,shots,art,support,website,privacy})=>
-      JSON.stringify({primary,shortName,copy,shots,art,support,website,privacy});
-    if(state.confirmed&&answers(draft)!==answers(original))state.confirmed=false;
+    if(state.confirmed&&changedDetails(draft,original).length)state.confirmed=false;
+    if(state.actionAt)state.changes=changedDetails(draft,state.asSent);
   }else state.listing=original;
   state.reviewOriginal=null;
   releaseUnusedAssets(listingAssets(save?original:draft));
@@ -1212,16 +1238,21 @@ function listingTask(){
   if(!review)f.locale=locale||(f.editingReview?f.locale:f.primary);
   if(f.editingReview)$('step-head').hidden=true;
   work.classList.add('listing');
-  intro(question,tip);
+  if(review&&state.actionAt){
+    $('back-step').innerHTML=icon('next')+'Launch status';
+    intro('Update your store page',state.changes.length?'Keep editing or send all your changes to your Como contact for review.':'Use the pencil beside the detail your Como contact mentioned in their email.');
+  }else intro(question,tip);
   append(`<div id="store-fields"></div><p id="store-error" class="form-error" role="alert" hidden></p>`);
-  const action=()=>{
+  const action=event=>{
     if(review){
+      if(state.actionAt&&!state.changes.length)return showTask('send');
       const missing=listingSteps().findIndex(item=>questionError(item));
       if(missing>=0){
         visitListing(missing,true);
         return storeError(questionError(steps[missing]),work.querySelector('input:not([type=file]),textarea'));
       }
       if(!canList())return showTask('access');
+      if(state.actionAt)return sendListings(event);
       state.confirmed=true;
       return showTask(sentToComo()?'send':'plan');
     }
@@ -1238,8 +1269,13 @@ function listingTask(){
     }
     visitListing(f.cursor+1);
   };
-  primary(review?'Confirm store page':'Continue',action,
+  const reviewLabel=!state.actionAt?'Confirm store page':state.changes.length?'Send changes to Como':'Back to launch status';
+  primary(review?reviewLabel:'Continue',action,
     review&&!sentToComo()?'Next, choose where to launch. Nothing is sent yet.':'');
+  if(review&&state.actionAt&&state.changes.length){
+    const count=state.changes.length;
+    $('send').insertAdjacentHTML('beforeend',`<small class="saved-copy" role="status">${icon('check')}${count} ${count===1?'change':'changes'} saved in Builder. Not sent yet.</small>`);
+  }
   if(f.editingReview){
     if(key==='languages')append('<p class="hint" id="translation-note">You’ll add the text for each new language before saving.</p>');
     updateReviewAction();
@@ -1457,6 +1493,10 @@ function listingPreview(step){
   }else{
     sheet.scrollTop=0;
     reviewListing(page);
+    for(const field of sheet.querySelectorAll('.support-line')){
+      const k=field.dataset.focus;
+      field.classList.toggle('changed',!!state.actionAt&&f[k]!==state.asSent[k]);
+    }
   }
   resources.querySelectorAll('[data-store]').forEach(button=>button.onclick=()=>{
     if(phone)f.phonePreview=button.dataset.store;
@@ -1474,8 +1514,8 @@ function listingPreview(step){
     showPlacement(examples[example]||examples[selected+example],title+' · Como example',caption);
   };
 }
-function listingShots(store,shots){
-  const items=state.listing.shots[store];
+function listingShots(store,shots,listing=state.listing){
+  const items=listing.shots[store];
   // Keep the live phone frames mounted until the actual selection changes.
   const signature=JSON.stringify(items.map(item=>typeof item==='number'?item:item.url));
   if(shots.dataset.selection===signature)return;
@@ -1602,7 +1642,7 @@ function listingAssets(fields){
 }
 function releaseUnusedAssets(assets){
   // The draft and the original can refer to the same uploaded artwork.
-  const keep=new Set([state.listing,state.reviewOriginal].filter(Boolean).flatMap(listingAssets).map(item=>item.url));
+  const keep=new Set([state.listing,state.reviewOriginal,state.asSent].filter(Boolean).flatMap(listingAssets).map(item=>item.url));
   for(const item of assets)if(item?.url&&!keep.has(item.url))URL.revokeObjectURL(item.url);
 }
 function listingControls(step){
@@ -1872,27 +1912,97 @@ function captureReceipt(at,id=null){
     countries:[...state.countries].map(countryName).join(', '),
     languages:Object.keys(f.copy).map(code=>languages[code]).join(', ')};
 }
+function acceptChanges(at,id){
+  const prior=state.asSent;
+  const {design:submitted,at:firstSent}=state.receipt;
+  captureReceipt(firstSent,id);
+  state.receipt.design=submitted;
+  state.receipt.icon=storeIcon(submitted.branding);
+  state.revision={at,changes:state.changes};
+  state.asSent=null;
+  state.actionAt=null;
+  state.reviewStartedAt=null;
+  state.changes=[];
+  state.confirmed=true;
+  releaseUnusedAssets(listingAssets(prior));
+}
 function receiptTime(label,date){
   return `<time datetime="${date.toISOString()}">${label} ${esc(date.toLocaleString('en',{dateStyle:'medium',timeStyle:'short'}))}</time>`;
 }
+function bothStoresLive(){
+  return stores.every(key=>state.live[key]);
+}
+function liveAppRecord({receipt,live,listing}){
+  return {
+    live,app,name:receipt.name,countries:receipt.countries,
+    logo:listing.art.icon?.file||builderDesign?.logo,
+    copy:listing.copy[listing.primary],shots:listing.shots,design:receipt.design,
+    screens:screens.map(([key,label])=>({key,label})),
+  };
+}
+function enterEditor(){
+  location.assign(`../?flow=edit${demoMode?'&launch=demo':''}`);
+}
 function launchProgress(){
+  if(state.actionAt)return {label:'Action needed',title:'Your store page needs an update',update:'Update requested',at:state.actionAt};
+  if(bothStoresLive())return {label:'Live in both stores',title:'Your app is live!',update:'Confirmed live',at:new Date(Math.max(...Object.values(state.live)))};
+  if(state.testedAt)return {label:'Launch in progress',title:'Your launch is in progress',update:'Testing completed',at:state.testedAt};
   if(state.buildStartedAt)return {label:'In preparation',title:'Como is preparing your app',update:'Preparation started',at:state.buildStartedAt};
   if(state.approvedAt)return {label:'Como review complete',title:'Como has reviewed your app',update:'Review completed',at:state.approvedAt};
   if(state.reviewStartedAt)return {label:'In review with Como',title:'Como is reviewing your app',update:'Review started',at:state.reviewStartedAt};
+  if(state.revision)return {label:'Changes sent to Como',title:'Changes sent to Como',update:'Sent',at:state.revision.at};
   return {label:'Sent to Como',title:state.hasReturned?'Your app is with Como':'Sent to Como for review'};
 }
+function launchReceipt(progress){
+  const r=state.receipt;
+  append(`<div class="receipt-emblem" aria-hidden="true">${r.icon}${mark('clock','wait')}</div>
+    <h3>${progress.title}</h3>
+    <p class="sent-for"><bdi>${esc(r.name)}</bdi></p>
+    ${receiptTime(progress.update,progress.at)}
+    <p class="follow-up">Como has finished testing your app. We’ll share both download links here when your app is available in both stores.</p>
+    <p class="progress-note">${icon('mail-outline')}<span>Your Como contact will email you about the launch and training. There’s nothing to do in Builder right now.</span></p>
+    <details><summary>${icon('next')}View launch details</summary><dl>
+      <div><dt>First sent to Como</dt><dd>${receiptTime('',r.at)}</dd></div>
+      ${state.revision?`<div><dt>Last changes</dt><dd>${receiptTime('',state.revision.at)}</dd></div>`:''}
+      <div><dt>Countries and regions</dt><dd>${esc(r.countries)}</dd></div>
+    </dl></details>`);
+  work.querySelector('details').ontoggle=e=>{
+    if(e.target.open)e.target.scrollIntoView({block:'nearest'});
+  };
+  primary('Back to Builder',review);
+}
 function receiptTask(){
-  const r=state.receipt,{title,update,at}=launchProgress();
+  const r=state.receipt,progress=launchProgress(),{title,update,at}=progress;
   work.classList.add('receipt');
-  append(`<div class="receipt-emblem" aria-hidden="true">${r.icon}${state.hasReturned?mark('clock','wait'):mark('check')}</div>
+  if(state.testedAt)return launchReceipt(progress);
+  if(state.actionAt){
+    append(`<div class="receipt-emblem" aria-hidden="true">${r.icon}${mark('warn','need')}</div>
+      <h3>${title}</h3>
+      <p class="sent-for"><bdi>${esc(r.name)}</bdi> · App Store and Google Play</p>
+      ${receiptTime(update,at)}
+      <p class="follow-up">Your Como contact has paused the review. Nothing has been sent to Apple or Google.</p>
+      <div class="correction-summary">${icon('mail-outline')}<span><b>Check your email from Como</b>Open your store page and use the pencil beside the detail mentioned in the email.</span></div>
+      ${state.changes.length?'<p class="correction-hint">Your edits are saved in Builder. Open your store page to send them to Como.</p>':''}`);
+    primary(state.changes.length?'Review changes':'Open store page',()=>visitListing(listingSteps().length-1));
+    $('send').insertAdjacentHTML('beforeend','<button class="text" id="correction-back">Back to Builder</button>');
+    $('correction-back').onclick=review;
+    return;
+  }
+  const justReturned=state.revision&&!state.reviewStartedAt;
+  append(`<div class="receipt-emblem" aria-hidden="true">${r.icon}${state.hasReturned&&!justReturned?mark('clock','wait'):mark('check')}</div>
     <h3>${title}</h3>
     <p class="sent-for"><bdi>${esc(r.name)}</bdi> · App Store and Google Play</p>
-    ${receiptTime(state.hasReturned?'Sent to Como':'',r.at)}
+    ${state.revision?'':receiptTime(state.hasReturned?'Sent to Como':'',r.at)}
     ${at?receiptTime(update,at):''}
-    <p class="follow-up">${state.approvedAt?`${state.buildStartedAt?'Our team is building and testing your app.':'Next, our team will build and test your app.'} We’ll wait for you to confirm launch timing by email before we submit to Apple or Google.`:'You’re all set for now. Your Como contact will email you to plan training and confirm when to send your app to the stores.'}</p>
-    <p>We’ll let you know when your app is live.</p>
+    ${justReturned?`<p class="updated-details"><b>Updated:</b> ${esc(state.revision.changes.join(', '))}</p>
+      <p class="follow-up">Your Como contact will check the changes. There’s nothing else you need to do right now.</p>
+      <p>Nothing has been sent to Apple or Google.</p>`:
+    `<p class="follow-up">${state.approvedAt?`${state.buildStartedAt?'Our team is building and testing your app.':'Next, our team will build and test your app.'} We’ll wait for you to confirm launch timing by email before we submit to Apple or Google.`:'You’re all set for now. Your Como contact will email you to plan training and confirm when to send your app to the stores.'}</p>
+    <p>We’ll let you know when your app is live.</p>`}
     <details><summary>${icon('next')}View submission details</summary><dl>
       ${r.id?`<div><dt>Request</dt><dd>${esc(r.id)}</dd></div>`:''}
+      ${state.revision?`<div><dt>First sent</dt><dd>${receiptTime('',r.at)}</dd></div>
+        <div><dt>Last changes</dt><dd>${receiptTime('',state.revision.at)}</dd></div>`:''}
       <div><dt>Store name</dt><dd dir="auto">${esc(r.name)}</dd></div>
       <div><dt>Name on the phone</dt><dd dir="auto">${esc(r.shortName)}</dd></div>
       <div><dt>Listing languages</dt><dd>${esc(r.languages)}</dd></div>
@@ -1923,31 +2033,35 @@ function sendTask(){
   append(`<p class="note launch-email">${icon('mail-outline')}<span>Your Como contact will email you about launch timing. We’ll wait for your confirmation before submitting to either store.</span></p>`);
   $('edit-countries').onclick=()=>showTask('plan');
   append('<p id="archive-error" class="submission-error" role="alert" hidden></p>');
-  primary('Send to Como for review',async event=>{
-    if(!canSend())return;
-    const send=event.currentTarget,original=send.innerHTML,at=new Date();
-    const page=document.querySelector('main'),footer=document.querySelector('.lab');
-    const error=$('archive-error');
-    error.hidden=true;
-    send.textContent='Saving submission…';
-    page.inert=footer.inert=true;
-    try{
-      const id=await guidedArchive.save({
-        app,listing:state.listing,countries:[...state.countries].map(countryName),project:state.project,at
-      });
-      captureReceipt(at,id);
-    }catch(problem){
-      error.textContent=`Nothing was sent. Couldn’t save the files in this browser. ${problem.message}`;
-      error.hidden=false;
-      send.innerHTML=original;
-      return;
-    }finally{
-      page.inert=footer.inert=false;
-      if(!error.hidden)send.focus();
-    }
-    showTask('send');
-    if(event.detail)celebrateSend();
-  });
+  primary('Send to Como for review',sendListings);
+}
+async function sendListings(event){
+  const returning=!!state.actionAt;
+  if(returning?!state.changes.length||state.reviewOriginal:!canSend())return;
+  const send=event.currentTarget,original=send.innerHTML,at=new Date();
+  const page=document.querySelector('main'),footer=document.querySelector('.lab');
+  const error=$(returning?'store-error':'archive-error');
+  error.hidden=true;
+  send.textContent='Saving submission…';
+  page.inert=footer.inert=true;
+  try{
+    const id=await guidedArchive.save({
+      app:state.receipt?.design||app,listing:state.listing,countries:[...state.countries].map(countryName),
+      project:state.project,at,requestId:state.receipt?.id
+    });
+    if(returning)acceptChanges(at,id);
+    else captureReceipt(at,id);
+  }catch(problem){
+    error.textContent=`Nothing was sent. Couldn’t save the files in this browser. ${problem.message}`;
+    error.hidden=false;
+    send.innerHTML=original;
+    return;
+  }finally{
+    page.inert=footer.inert=false;
+    if(!error.hidden)error.scrollIntoView({block:'nearest'});
+  }
+  showTask('send');
+  if(!returning&&event.detail)celebrateSend();
 }
 const help={
   overview:'You can work on both developer accounts and Cloud & Firebase in parallel. Choose “Review my app” to check your screens at any time.',
@@ -2087,7 +2201,9 @@ function showTask(key){
   $('drawer-title').textContent=receipt?'Launch status':names[key];
   $('help').querySelector('b').textContent=$('drawer-title').textContent;
   const inReview=key==='listing'&&listingSteps()[state.listing.cursor].key==='review';
-  $('help').querySelector('p').textContent=inReview?
+  $('help').querySelector('p').textContent=receipt&&state.testedAt?
+    'Your Como contact coordinates timing by email. Both store links will appear together when the app is available.':inReview&&state.actionAt?
+    'Use a pencil to edit each detail. Save & return updates your draft only. When you’re done, choose Send changes to Como.':inReview?
     'Use a pencil to edit a detail. Choose Save & return to keep your changes, or Cancel to discard them. Confirming your store page doesn’t send anything.':help[key];
   const stage=resources.parentElement;
   stage.classList.remove('handoff-state');
@@ -2167,27 +2283,50 @@ async function showArchive(record,current){
   search.oninput=filter;
   filter();
 }
+function availabilityPanel(){
+  if(!state.testedAt)return `<section>
+    <div class="ops-between"><h3>Store availability</h3><span class="ops-tag hold">On hold</span></div>
+    <p>Confirm timing with the Merchant by email before submitting. Testing alone doesn’t make the app live.</p>
+  </section>`;
+  const ready=bothStoresLive();
+  return `<section id="availability">
+    <div class="ops-between" tabindex="-1"><h3>Store availability</h3><span class="ops-tag ${ready?'done':''}">${ready?'Both live':Object.keys(state.live).length?'1 of 2 live':'Not confirmed'}</span></div>
+    ${ready?'':'<p>Check timing with the CSM in the launch email thread. Mark a store live only after verifying that Members can download the app there.</p>'}
+    ${stores.map(key=>`<div class="availability-row"><div><b>${storeNames[key]}</b>${state.live[key]?receiptTime('Confirmed',state.live[key]):''}</div>
+      ${state.live[key]?`<span class="ops-tag done">${icon('check')}Live</span>`:`<button type="button" data-live="${key}" aria-label="Mark ${storeNames[key]} live">Mark live</button>`}</div>`).join('')}
+    <p class="launch-next" role="status">${icon(ready?'mail-outline':'clock')}<span>${ready?'<b>CSM: email the Merchant</b>Both links are visible in Builder. Share the launch news, invite feedback and coordinate training. No email was sent automatically.':'<b>Merchant view: Launch in progress</b>Builder keeps both links hidden until both stores are live.'}</span></p>
+  </section>`;
+}
 function openOperations(view='process'){
   $('help').hidePopover();
   toggleOperations(true);
+  $('simulate').hidden=false;
+  $('demo-note').hidden=true;
   $('simulate').textContent='Merchant view';
-  setMoment('csm',view);
-  const r=state.receipt,f=state.listing,record=$('ops-record');
+  const r=state.receipt,f=state.asSent||state.listing,record=$('ops-record');
   const progress=launchProgress();
+  const received=state.revision&&!state.reviewStartedAt&&!state.actionAt;
   for(const tab of $('ops').querySelectorAll('[data-view]')){
     if(tab.dataset.view===view)tab.setAttribute('aria-current','page');
     else tab.removeAttribute('aria-current');
     tab.onclick=()=>openOperations(tab.dataset.view);
   }
+  setMoment('csm',view);
   $('ops-page').scrollTop=0;
   if(view==='queue'){
-    const nextAction=state.buildStartedAt?'Submission team: Build and test both versions':state.approvedAt?'Submission team: Start preparation':state.reviewStartedAt?'CSM: Review both listings':'CSM: Start review';
+    const remaining=stores.filter(key=>!state.live[key]);
+    const nextAction=bothStoresLive()?'CSM: Email the Merchant':
+      state.testedAt?`Submission team: Verify ${remaining.map(k=>storeNames[k]).join(' and ')}`:
+      received?'CSM: Review changes':state.actionAt?'Merchant: Update store page':
+      state.buildStartedAt?'Submission team: Build and test both versions':state.approvedAt?'Submission team: Start preparation':
+      state.reviewStartedAt?'CSM: Review both listings':'CSM: Start review';
+    const label=received?'Changes received':remaining.length===1?'1 of 2 live':progress.label;
     record.innerHTML=`<h2 tabindex="-1">All submissions</h2>
       <div class="ops-filter"><input type="search" aria-label="Search by business, ID or request" placeholder="Search by business, ID or request"><small role="status">Loading submissions…</small></div>
       <table><thead><tr><th>Business</th><th>Sent to Como</th><th>Stores</th><th>Launch status</th><th>Next action</th><th>Assets</th></tr></thead>
       <tbody><tr><th scope="row"><button class="ops-link" id="ops-open"><bdi>${esc(r.name)}</bdi>${icon('next')}</button><br><small>48213 · ${r.id?esc(r.id):'Sample'}</small></th>
-      <td data-label="Sent to Como">${receiptTime('',r.at)}</td><td data-label="Stores">App Store and Google Play</td>
-      <td data-label="Launch status"><span class="ops-tag">${progress.label}</span></td><td data-label="Next action">${nextAction}</td>
+      <td data-label="Sent to Como">${receiptTime('',state.revision?.at||r.at)}</td><td data-label="Stores">App Store and Google Play</td>
+      <td data-label="Launch status"><span class="ops-tag ${bothStoresLive()?'done':''}">${label}</span></td><td data-label="Next action">${nextAction}</td>
       <td data-label="Assets">${r.id?'':'Sample only'}</td></tr></tbody></table>
       <p>Files are saved in this browser only. <a href="./index.html?view=ops">Open the earlier Operations demo</a></p>`;
     $('ops-open').onclick=()=>openOperations();
@@ -2198,7 +2337,7 @@ function openOperations(view='process'){
   const data=view==='data';
   const row=(label,val)=>`<div><dt>${label}</dt><dd dir="auto">${esc(val)}</dd></div>`;
   record.innerHTML=`<div class="ops-business">${r.icon}<div><h2 tabindex="-1"><bdi>${esc(r.name)}</bdi></h2>
-    <small>Business 48213${r.id?' · '+esc(r.id):''}</small>${receiptTime('Sent to Como',r.at)}</div>
+    <small>Business 48213${r.id?' · '+esc(r.id):''}</small>${receiptTime(state.revision?'First sent to Como':'Sent to Como',r.at)}</div>
     ${r.id?'<button id="submitted-files" class="ops-file">Submitted files</button>':''}</div>
     <div class="ops-columns">
       <section class="ops-panel">
@@ -2208,11 +2347,38 @@ function openOperations(view='process'){
         <div class="ops-stores">${stores.map(k=>`<button data-platform="${k}">${storeNames[k]} (${f.shots[k].length})</button>`).join('')}</div>
         <div class="ops-shots" role="group" aria-label="Submitted screenshots"></div>
         <div id="ops-copy"></div>
+        <div class="public-address"><span>Public support email</span><bdi>${esc(f.support)}</bdi></div>
       </section>
       <div class="ops-panel" id="ops-side"></div>
     </div>`;
   const side=$('ops-side');
   if(r.id)$('submitted-files').onclick=event=>guidedArchive.show(r.id,event.currentTarget);
+  async function updateProcess(changes,sectionIndex){
+    const next={...state,...changes};
+    const live=changes.live&&stores.every(key=>next.live[key]);
+    const footer=document.querySelector('.lab');
+    $('ops').inert=footer.inert=true;
+    try{
+      // Commit the editor handoff and the second store update together before showing success.
+      if(!demoMode||live)await fileStore.run('readwrite',store=>{
+        let request;
+        if(!demoMode)request=store.put({app,state:next,active,view},progressKey);
+        if(live)request=store.put(liveAppRecord(next),fileStore.liveKey(demoMode));
+        return request;
+      });
+    }catch(error){
+      storageError(error);
+      return;
+    }finally{
+      $('ops').inert=footer.inert=false;
+    }
+    $('progress-error').hidden=true;
+    state=next;
+    showProcess();
+    const section=side.children[sectionIndex];
+    section.querySelector('.ops-between').focus({preventScroll:true});
+    section.scrollIntoView({block:'nearest'});
+  }
   if(data){
     side.innerHTML=`<h3>Application data</h3><dl>
       ${row('Store name',r.name)}${row('Name on the phone',r.shortName)}
@@ -2225,35 +2391,33 @@ function openOperations(view='process'){
   function showProcess(){
     const reviewing=!!state.reviewStartedAt,approved=!!state.approvedAt,building=!!state.buildStartedAt;
     side.innerHTML=`<section>
-      <div class="ops-between" tabindex="-1"><h3>CSM review</h3><span class="ops-tag ${approved?'done':''}">${approved?'Approved for preparation':reviewing?'In review':'Awaiting review'}</span></div>
-      ${approved?receiptTime('Approved',state.approvedAt):`<p>Check both listings and the launch countries. Approval lets the submission team build and test, not submit to the stores.</p>
+      <div class="ops-between" tabindex="-1"><h3>CSM review</h3><span class="ops-tag ${state.actionAt?'hold':approved?'done':''}">${state.actionAt?'Action needed':approved?'Approved for preparation':reviewing?'In review':received?'Changes received':'Awaiting review'}</span></div>
+      ${state.revision&&!state.actionAt&&!approved?`<p><b>Updated:</b> ${esc(state.revision.changes.join(', '))}</p>
+        <div class="update-time">${receiptTime('Received',state.revision.at)}</div>`:''}
+      ${state.actionAt?`<p><b>Waiting for the Merchant</b></p>
+        <p>Send the details in your existing launch email thread. The Merchant sees “Action needed” in Builder. No email was sent automatically.</p>
+        ${receiptTime('Marked',state.actionAt)}`:approved?receiptTime('Approved',state.approvedAt):`<p>Check both listings and the launch countries. Approval lets the submission team build and test, not submit to the stores.</p>
         <p><b>Countries and regions:</b> ${esc(r.countries)}</p>
-        ${reviewing?'<p>If a detail needs fixing, email the Merchant before approving.</p>':''}
-        <button class="ops-action" id="ops-review">${reviewing?'Approve for preparation':'Start review'}</button>`}
+        ${reviewing?'<p>Need a correction? Mark the status here, then email the Merchant separately.</p>':''}
+        <div class="correct-actions"><button class="ops-action" id="ops-review">${reviewing?'Approve for preparation':received?'Review changes':'Start review'}</button>
+        ${reviewing?'<button class="ops-action flag-request" id="ops-flag">Mark action needed</button>':''}</div>`}
     </section>
     <section>
-      <div class="ops-between" tabindex="-1"><h3>Submission team</h3><span class="ops-tag ${approved?'done':''}">${building?'In preparation':approved?'Ready to prepare':'Waiting for CSM'}</span></div>
-      ${building?receiptTime('Build and testing started',state.buildStartedAt):approved?'<p>Prepare the iOS and Android builds and test them. You can start while the CSM confirms timing.</p><button class="ops-action" id="ops-build">Start build and testing</button>':'<p>Preparation starts after the CSM approves both listings.</p>'}
+      <div class="ops-between" tabindex="-1"><h3>Submission team</h3><span class="ops-tag ${state.testedAt?'done':''}">${state.actionAt?'Paused':state.testedAt?'Testing complete':building?'In preparation':approved?'Ready to prepare':'Waiting for CSM'}</span></div>
+      ${state.testedAt?receiptTime('Completed',state.testedAt):building?
+        `${receiptTime('Started',state.buildStartedAt)}<p>Once both builds pass testing, post the update for the CSM. Builder will show “Launch in progress”.</p><button class="ops-action" id="ops-tested">Mark testing complete</button>`:
+        approved?'<p>Prepare the iOS and Android builds and test them. You can start while the CSM confirms timing.</p><button class="ops-action" id="ops-build">Start build and testing</button>':'<p>Preparation starts after the CSM approves both listings.</p>'}
     </section>
-    <section>
-      <div class="ops-between"><h3>Store submission</h3><span class="ops-tag hold">On hold</span></div>
-      <p>The CSM must confirm launch timing with the Merchant by email before the team submits to either store.</p>
-    </section>`;
-    if(!approved)$('ops-review').onclick=()=>{
-      if(reviewing)state.approvedAt=new Date();
-      else state.reviewStartedAt=new Date();
-      showProcess();
-      saveProgress();
-      side.querySelector('.ops-between').focus({preventScroll:true});
-      side.scrollIntoView({block:'nearest'});
-    };
-    if(approved&&!building)$('ops-build').onclick=()=>{
-      state.buildStartedAt=new Date();
-      showProcess();
-      saveProgress();
-      side.querySelector('section:nth-child(2) .ops-between').focus({preventScroll:true});
-      side.scrollIntoView({block:'nearest'});
-    };
+    ${availabilityPanel()}`;
+    if($('ops-flag'))$('ops-flag').onclick=()=>updateProcess({actionAt:new Date(),asSent:structuredClone(state.listing)},0);
+    if(!approved&&!state.actionAt)$('ops-review').onclick=()=>updateProcess(reviewing?{approvedAt:new Date()}:{reviewStartedAt:new Date()},0);
+    if(approved&&!building)$('ops-build').onclick=()=>updateProcess({buildStartedAt:new Date()},1);
+    if($('ops-tested'))$('ops-tested').onclick=()=>updateProcess({testedAt:new Date()},2);
+    side.querySelectorAll('[data-live]').forEach(button=>button.onclick=()=>{
+      const key=button.dataset.live;
+      if(!state.testedAt||state.live[key])return;
+      updateProcess({live:{...state.live,[key]:new Date()}},2);
+    });
   }
   function showStore(store){
     state.opsStore=store;
@@ -2262,7 +2426,7 @@ function openOperations(view='process'){
       tab.setAttribute('aria-pressed',String(tab.dataset.platform===store));
       tab.onclick=()=>showStore(tab.dataset.platform);
     }
-    listingShots(store,record.querySelector('.ops-shots'));
+    listingShots(store,record.querySelector('.ops-shots'),f);
     const media=apple?['header','search'].filter(k=>art[k]).map(k=>`<b>${k==='header'?'Product page header':'Search artwork'}</b>${storeMedia(art[k])}`).join(''):
       art.banner?storeMedia(art.banner):bannerExample(copy,r.icon);
     $('ops-copy').innerHTML=`<h3 dir="auto">${esc(copy.name)}</h3>
@@ -2282,6 +2446,7 @@ $('ops-submissions').onclick=()=>openOperations('queue');
 $('simulate').onclick=()=>{
   if(sentToComo()){
     if($('ops').hidden)openOperations();
+    else if(bothStoresLive())enterEditor();
     else{
       toggleOperations(false);
       state.hasReturned=true;
@@ -2296,8 +2461,15 @@ $('simulate').onclick=()=>{
 const scenes={A:'Review · one fix',B:'Review · ready',C:'Welcome',check:'Account check',D:'Apple setup',handoff:'Apple handoff',play:'Google Play setup',verify:'Play verification',website:'Website ownership',E:'Waiting on agency',pending:'Google review',cloud:'Cloud & Firebase',firebase:'Add Firebase',permissions:'Project access',F:'Como access check',G:'Store page',storeReview:'Store page · review',H:'Plan your launch',reviewSend:'Review & send',I:'Sent to Como',return:'Back in Builder',launchStatus:'Launch status'};
 scenes.googleInvite='Google Play invitation';
 scenes.csm='Operations · CSM';
+scenes.correction='CSM · In review';
+scenes.actionNeeded='Action needed';
+scenes.changes='Review saved changes';
+scenes.testing='Build and testing';
+scenes.tested='Testing complete';
+scenes.oneLive='One store live';
+scenes.bothLive='Both stores live';
+scenes.liveApp='First login after launch';
 const keys=Object.keys(scenes);
-for(const key of keys)$('moment').add(new Option(scenes[key],key));
 function merchantScreen(){
   if(!launched)return 'review';
   if(active==='listing'){
@@ -2326,19 +2498,28 @@ function saveProgress(){
 }
 function resumeProgress(saved){
   app=saved.app;
-  state=saved.state;
-  for(const asset of new Set(listingAssets(state.listing)))asset.url=URL.createObjectURL(asset.file);
+  state={live:{},changes:[],...saved.state};
+  const urls=new Map();
+  for(const listing of [state.listing,state.asSent].filter(Boolean)){
+    for(const asset of new Set(listingAssets(listing))){
+      if(!urls.has(asset.url))urls.set(asset.url,URL.createObjectURL(asset.file));
+      asset.url=urls.get(asset.url);
+    }
+  }
   if(state.receipt){
-    state.receipt.icon=storeIcon(state.receipt.design.branding);
+    state.receipt.icon=storeIcon(state.receipt.design.branding,state.asSent||state.listing);
     state.hasReturned=true;
   }
   syncDesign();
+  if(saved.view&&state.receipt){
+    openOperations(saved.view);
+    return;
+  }
+  if(bothStoresLive())return enterEditor();
   if(saved.active)prepare(saved.active);
   else review();
-  if(saved.view&&state.receipt)openOperations(saved.view);
 }
 function setMoment(key,view){
-  $('moment').value=key;
   if(demoMode){
     const url=new URL(location.href);
     url.searchParams.set('variant',key);
@@ -2352,10 +2533,14 @@ function scene(key){
   toggleOperations(false);
   stopEditing();
   endReviewEdit();
-  if(state?.listing)for(const item of listingAssets(state.listing))URL.revokeObjectURL(item.url);
+  for(const listing of [state?.listing,state?.asSent].filter(Boolean)){
+    for(const item of listingAssets(listing))URL.revokeObjectURL(item.url);
+  }
   const playScene={play:'setup',verify:'existing',website:'existing',E:'agency',pending:'waiting',googleInvite:'approved'}[key];
   const cloudScene={cloud:'intro',firebase:'firebase',permissions:'access'}[key];
-  const returning=key==='return'||key==='launchStatus'||key==='csm';
+  const correction=['correction','actionNeeded','changes'].includes(key);
+  const launchScene=['testing','tested','oneLive','bothLive','liveApp'].includes(key);
+  const returning=key==='return'||key==='launchStatus'||key==='csm'||correction||launchScene;
   const i='ABCDEFGHI'.indexOf(returning?'I':cloudScene?'F':playScene?'E':key==='check'||key==='handoff'?'D':key==='storeReview'?'G':key==='reviewSend'?'H':key);
   const planned=key==='reviewSend'||i===8;
   app={...initialDesign,contact:i===0?'':initialDesign.contact||exampleEmail};
@@ -2364,7 +2549,8 @@ function scene(key){
     sharing:{file:i>=4,ids:i>=4,sent:i>=4},requests:new Map(),
     project:i>=5?'velvet-bistro-app':'',cloud:i>=5,cloudPage:i>=5?'done':'intro',cloudTrail:[],
     requested:i>=5,access:i>=6,confirmed:i>=7,
-    countries:new Set(planned?['CA','US']:[]),planReady:planned,
+    countries:new Set(correction||launchScene?['AE']:planned?['CA','US']:[]),planReady:planned,
+    live:{},changes:[],
     receipt:null,hasReturned:returning,reviewStartedAt:null,approvedAt:null,buildStartedAt:null,opsStore:'apple',
     listing:initialListing()};
   if(i===8){
@@ -2373,6 +2559,27 @@ function scene(key){
     captureReceipt(sentAt);
   }
   if(state.confirmed||key==='storeReview')state.listing.cursor=listingSteps().length-1;
+  if(correction||launchScene){
+    const ago=minutes=>new Date(Date.now()-minutes*60000);
+    state.reviewStartedAt=ago(240);
+    state.listing.hintShown=true;
+    if(key==='actionNeeded'||key==='changes'){
+      state.actionAt=ago(120);
+      state.asSent=structuredClone(state.listing);
+      if(key==='changes'){
+        state.listing.support='support@velvet.example';
+        state.changes=changedDetails(state.listing,state.asSent);
+        state.confirmed=false;
+      }
+    }
+    if(launchScene){
+      state.approvedAt=ago(210);
+      state.buildStartedAt=ago(180);
+      if(key!=='testing')state.testedAt=ago(90);
+      if(['oneLive','bothLive','liveApp'].includes(key))state.live.apple=ago(40);
+      if(key==='bothLive'||key==='liveApp')state.live.google=ago(5);
+    }
+  }
   resetPlayGuide();
   if(cloudScene){
     state.cloud=false;
@@ -2397,22 +2604,22 @@ function scene(key){
   }
   syncDesign();
   document.querySelector('.canvas').scrollTop=0;
-  if(i<2||key==='return')review();
+  if(key==='liveApp'||key==='bothLive'){
+    return guidedArchive.set(fileStore.liveKey(true),liveAppRecord(state)).then(()=>{
+      if(key==='liveApp')location.replace('../?flow=edit&launch=demo');
+      else openOperations();
+    });
+  }
+  if(key==='changes')prepare('listing');
+  else if(i<2||key==='return')review();
   else prepare(cloudScene?'cloud':key==='check'?'accounts':planned?'send':['overview','apple','google','access','listing','plan'][i-2]);
-  if(key==='csm')openOperations(['queue','data'].includes(launchParams.get('view'))?launchParams.get('view'):'process');
+  if(key==='csm'||key==='correction'||launchScene)openOperations(['queue','data'].includes(launchParams.get('view'))?launchParams.get('view'):'process');
   else setMoment(key);
 }
-function step(delta){
-  if(large.open)return enlarge(index+delta);
-  demoMode=true;
-  scene(keys[(keys.indexOf($('moment').value)+delta+keys.length)%keys.length]);
-}
-document.querySelectorAll('.lab nav button').forEach((b,i)=>b.onclick=()=>step(i?1:-1));
-$('moment').onchange=e=>{demoMode=true;scene(e.target.value)};
 $('restart').onclick=()=>scene('A');
 document.addEventListener('pointerdown',()=>document.body.classList.remove('keyboard'),true);
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('.lab').inert)return;
+  if(document.querySelector('.lab').inert||$('ops').inert)return;
   if(e.target.closest('[data-comment-overlay]')||document.body.classList.contains('hc-mode')||document.querySelector('#hc-modal,.hc-cbubble,.hc-ann-panel,.hc-img-modal'))return;
   document.body.classList.add('keyboard');
   if(document.querySelector('dialog[open]:not(#large)'))return;
@@ -2425,12 +2632,15 @@ document.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey||e.target.closest('input,textarea,select,video'))return;
   if(active==='listing'&&!large.open&&['ArrowLeft','ArrowRight'].includes(e.key)){
     e.preventDefault();
-    if(state.listing.editingReview)return;
+    if(state.listing.editingReview||state.actionAt)return;
     if(e.key==='ArrowLeft')previousStep();
     else if(state.listing.cursor<listingSteps().length-1)$('send').querySelector('.primary')?.click();
     return;
   }
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+  if(large.open&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+    e.preventDefault();
+    enlarge(index+(e.key==='ArrowLeft'?-1:1));
+  }
 });
 async function startSubmission(){
   if(builderName){
@@ -2464,7 +2674,7 @@ async function startSubmission(){
     }
   }
   const requested=launchParams.get('variant');
-  scene(keys.includes(requested)?requested:launchParams.get('view')==='ops'?'csm':'C');
+  return scene(keys.includes(requested)?requested:launchParams.get('view')==='ops'?'csm':'C');
 }
 startSubmission().catch(error=>{
   console.error('Could not load app submission',error);
@@ -2472,5 +2682,5 @@ startSubmission().catch(error=>{
   notice.setAttribute('role','alert');
   notice.textContent='Could not open this app. Return to Builder and try again. '+error.message;
   canvas.replaceChildren(notice);
-  $('moment').disabled=true;
+  $('simulate').disabled=true;
 });
