@@ -3,6 +3,7 @@
      data-sm-sub="Prepare your native app for Apple and Google. Your content draft stays separate and can be published from the editor."
      data-sm-primary="Continue setup">
 
+  <div class="sm-submission-first" data-submission-mode="first">
   <nav class="sm-submission-nav" aria-label="App submission setup">
     <button class="sm-submission-nav-item active" type="button" data-submission-nav="overview" aria-current="step"><span>1</span>Overview</button>
     <button class="sm-submission-nav-item" type="button" data-submission-nav="accounts"><span>2</span>Developer accounts</button>
@@ -156,6 +157,193 @@
     </div>
     <div class="sm-note info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div>Store reviews are handled by Apple and Google. Their timelines and decisions are independent; Como will show requests for changes here.</div></div>
   </section>
+  </div>
+
+  <div class="sm-submission-live" data-submission-mode="live" hidden>
+    <div class="sm-live-topbar">
+      <div class="sm-live-app">
+        <span class="sm-live-app-icon" data-live-icon-badge>VB</span>
+        <div>
+          <strong data-live-header-name>Velvet Bistro Rewards</strong>
+          <div class="sm-live-stores">
+            <span class="sm-live-store-chip"><span class="sm-live-dot"></span>App Store · Live</span>
+            <span class="sm-live-store-chip"><span class="sm-live-dot"></span>Google Play · Live</span>
+          </div>
+        </div>
+      </div>
+      <details class="sm-live-accounts">
+        <summary>Connected accounts &amp; history</summary>
+        <div class="sm-live-accounts-body">
+          <div class="sm-live-acct-row">
+            <span class="sm-store-mark apple sm-store-mark-sm" aria-hidden="true">A</span>
+            <div><strong>Apple Developer</strong><small>Velvet Bistro Hospitality Ltd. · Team 9K4T2XQ8LP · Como access connected</small></div>
+            <span class="sm-status ok">Connected</span>
+          </div>
+          <div class="sm-live-acct-row">
+            <span class="sm-store-mark google sm-store-mark-sm" aria-hidden="true">G</span>
+            <div><strong>Google Play Console</strong><small>Velvet Bistro Hospitality Ltd. · Como access connected</small></div>
+            <span class="sm-status ok">Connected</span>
+          </div>
+          <div class="sm-live-history" data-live-history>
+            <div class="sm-live-history-title">Recent store updates</div>
+            <div class="sm-live-history-row"><span><strong>iOS 3.4.1 &amp; Android 3.4.0</strong><small>Released 28 Jul 2026 · Both stores live</small></span><span class="sm-status ok">Live</span></div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="sm-live-banner" data-live-status-banner hidden role="status" aria-live="polite">
+      <div class="sm-live-banner-icon" aria-hidden="true">✓</div>
+      <div class="sm-live-banner-copy">
+        <strong>Sent to Como for review · <span data-live-sent-time>just now</span></strong>
+        <p>Your app is still live. We’re just checking the new things, and your Como contact will email you once this update is cleared through.</p>
+        <div class="sm-live-sent-list" data-live-sent-list></div>
+      </div>
+      <button class="sm-banner-btn" type="button" data-live-edit-again>Make another update</button>
+    </div>
+
+    <div class="sm-live-review-shell" data-live-review>
+      <div class="sm-live-toolbar">
+        <div class="sm-live-store-switch" role="group" aria-label="Preview store">
+          <button type="button" class="active" data-live-preview-store="apple" aria-pressed="true">App Store</button>
+          <button type="button" data-live-preview-store="google" aria-pressed="false">Google Play</button>
+        </div>
+        <div class="sm-live-pending-bar" data-live-pending-bar>
+          <span class="sm-live-pending-count" data-live-pending-pill>No changes yet</span>
+          <span class="sm-live-pending-hint" data-live-pending-hint>Click any pencil to edit a detail.</span>
+        </div>
+      </div>
+
+      <article class="sm-store-sheet" data-live-store-sheet>
+        <div class="sm-store-sheet-main">
+          <div class="sm-store-identity">
+            <div class="sm-store-icon-wrap" data-live-focus="icon">
+              <span class="sm-store-big-icon" data-live-preview-icon>VB</span>
+              <button type="button" class="sm-pencil sm-icon-pencil" data-live-edit="icon" aria-label="Edit device app icon (needs new build)" title="Edit device app icon (needs new build)"></button>
+            </div>
+            <div class="sm-store-id-text">
+              <div class="sm-store-id-name" data-live-focus="name">
+                <h4 data-live-val="name">Velvet Bistro Rewards</h4>
+                <button type="button" class="sm-pencil" data-live-edit="name" aria-label="Edit app name" title="Edit app name"></button>
+              </div>
+              <div class="sm-store-id-sub" data-live-focus="subtitle">
+                <span data-live-val="subtitle">Rewards, menu &amp; ordering</span>
+                <button type="button" class="sm-pencil" data-live-edit="subtitle" aria-label="Edit subtitle" title="Edit subtitle"></button>
+              </div>
+              <small data-live-store-caption>App Store · Velvet Bistro</small>
+            </div>
+            <span class="sm-store-download" data-live-download-pill>Open</span>
+          </div>
+
+          <div class="sm-store-shots-head" data-live-focus="screenshots">
+            <b data-live-shots-label>App Store screenshots</b>
+            <button type="button" class="sm-pencil" data-live-edit="screenshots" aria-label="Edit store screenshots" title="Edit store screenshots"></button>
+          </div>
+          <div class="sm-live-real-shots" data-live-mini-shots aria-label="Store screenshot previews"></div>
+
+          <div class="sm-store-section">
+            <h5 data-live-desc-heading>Description</h5>
+            <div class="sm-store-copy-row" data-live-focus="description">
+              <p data-live-val="description">Collect Stars every time you eat with us, unlock rewards you actually want, and order ahead so your table is ready when you are.</p>
+              <button type="button" class="sm-pencil" data-live-edit="description" aria-label="Edit store description" title="Edit store description"></button>
+            </div>
+          </div>
+
+          <div class="sm-store-section">
+            <h5>Support and privacy</h5>
+            <div class="sm-support-row" data-live-focus="support">
+              <b>Support email</b>
+              <span data-live-val="support">hello@velvetbistro.com</span>
+              <button type="button" class="sm-pencil" data-live-edit="support" aria-label="Edit support email" title="Edit support email"></button>
+            </div>
+            <div class="sm-support-row" data-live-focus="website">
+              <b>Support page</b>
+              <span data-live-val="website">https://velvetbistro.com/support</span>
+              <button type="button" class="sm-pencil" data-live-edit="website" aria-label="Edit support page" title="Edit support page"></button>
+            </div>
+            <div class="sm-support-row" data-live-focus="privacy">
+              <b>Privacy policy</b>
+              <span data-live-val="privacy">https://velvetbistro.com/privacy</span>
+              <button type="button" class="sm-pencil" data-live-edit="privacy" aria-label="Edit privacy policy" title="Edit privacy policy"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sm-store-extras">
+          <section>
+            <h5>On the phone <span class="sm-inline-kind is-build">Needs new build</span></h5>
+            <div class="sm-extra-item" data-live-focus="pushIcon">
+              <div class="sm-extra-head"><span>Notification icon</span><button type="button" class="sm-pencil" data-live-edit="pushIcon" aria-label="Edit notification icon" title="Edit notification icon"></button></div>
+              <div class="sm-mini-notif"><span class="sm-mini-notif-ic" data-live-push-preview>VB</span><div><strong data-live-notif-name>Velvet Bistro</strong><small>Your Gift is ready.</small></div></div>
+            </div>
+            <div class="sm-extra-item" data-live-focus="shortName">
+              <div class="sm-extra-head"><span>Name on the phone</span><button type="button" class="sm-pencil" data-live-edit="shortName" aria-label="Edit name on the phone" title="Edit name on the phone"></button></div>
+              <div class="sm-phone-label-row"><span class="sm-mini-app-ic" data-live-label-icon>VB</span><span data-live-val="shortName">Velvet</span></div>
+            </div>
+            <div class="sm-extra-item" data-live-focus="splash">
+              <div class="sm-extra-head"><span>Opening screen</span><button type="button" class="sm-pencil" data-live-edit="splash" aria-label="Edit opening screen" title="Edit opening screen"></button></div>
+              <div class="sm-mini-splash" data-live-splash-preview><span class="sm-mini-app-ic">VB</span><small data-live-splash-caption>Default logo</small></div>
+            </div>
+          </section>
+
+          <section>
+            <h5>App Store <span class="sm-inline-kind is-listing">Listing</span></h5>
+            <div class="sm-extra-item" data-live-focus="keywords">
+              <div class="sm-extra-head"><span>Private keywords</span><button type="button" class="sm-pencil" data-live-edit="keywords" aria-label="Edit App Store keywords" title="Edit App Store keywords"></button></div>
+              <p class="sm-extra-val" data-live-val="keywords">loyalty, rewards, restaurant, order ahead, bistro</p>
+            </div>
+            <div class="sm-extra-item">
+              <div class="sm-extra-head"><span>In-app content?</span></div>
+              <p class="sm-extra-muted">Home text, promos and rewards publish from the main editor — not here.</p>
+            </div>
+          </section>
+
+          <section>
+            <h5>Google Play <span class="sm-inline-kind is-listing">Listing</span></h5>
+            <div class="sm-extra-item" data-live-focus="banner">
+              <div class="sm-extra-head"><span>Feature graphic (banner)</span><button type="button" class="sm-pencil" data-live-edit="banner" aria-label="Edit Google Play feature graphic" title="Edit Google Play feature graphic"></button></div>
+              <div class="sm-mini-banner" data-live-banner-preview><span class="sm-mini-app-ic">VB</span><b data-live-banner-name>Velvet Bistro</b></div>
+            </div>
+            <div class="sm-extra-item" data-live-focus="short">
+              <div class="sm-extra-head"><span>Short description</span><button type="button" class="sm-pencil" data-live-edit="short" aria-label="Edit Google Play short description" title="Edit Google Play short description"></button></div>
+              <p class="sm-extra-val" data-live-val="short">Earn points and order ahead at Velvet Bistro.</p>
+            </div>
+          </section>
+        </div>
+      </article>
+    </div>
+
+    <div class="sm-live-q-shell" data-live-q-editor hidden>
+      <div class="sm-live-q-pane">
+        <span class="sm-kind-badge" data-live-q-badge>Store listing</span>
+        <h3 data-live-q-title>What should your app be called?</h3>
+        <p class="sm-live-q-tip" data-live-q-tip></p>
+        <div class="sm-live-q-control" data-live-q-control></div>
+        <p class="sm-field-error" data-live-q-error role="alert" hidden></p>
+      </div>
+      <aside class="sm-live-q-preview" aria-label="Live phone and store preview">
+        <div class="sm-live-q-preview-label" data-live-q-preview-label>Where this appears</div>
+        <div class="sm-live-q-stage" data-live-q-stage></div>
+      </aside>
+    </div>
+
+    <div class="sm-live-confirm" data-live-confirm hidden>
+      <div class="sm-eyebrow">Review &amp; send</div>
+      <h3>Send this update to Como?</h3>
+      <p class="sm-live-confirm-calm">Your app is still live. We’re just checking the new things, and your Como contact will email you once this update is cleared through.</p>
+      <div class="sm-live-confirm-box">
+        <div class="sm-live-confirm-head">
+          <strong data-live-confirm-title>Included in this update</strong>
+          <span class="sm-kind-badge" data-live-confirm-kind>Store listing</span>
+        </div>
+        <ul class="sm-live-pending-list" data-live-confirm-list></ul>
+      </div>
+      <div class="sm-note info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/></svg>
+        <div><b>Demo only.</b> Nothing is sent to Como, Apple, or Google. Your current live app stays unchanged until review finishes. Exact per-platform rules and any build fees still need confirmation with the submission team.</div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="sm-pane" data-sm-pane="app-store"

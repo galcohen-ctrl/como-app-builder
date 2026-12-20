@@ -13,11 +13,11 @@ body.review-gallery-active[data-responsive-view="preview"] .preview-area { displ
 .review-phone-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .review-phone-heading h3 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: 0; color: var(--ink); overflow-wrap: anywhere; }
 .review-phone-heading h3 { margin-right: auto; }
-.review-expand, .review-dialog-heading button {
+.review-reset, .review-dialog-heading button {
   display: grid; place-items: center; width: 44px; height: 44px; flex: none;
   background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
 }
-.review-expand svg, .review-dialog-heading svg { width: 18px; height: 18px; }
+.review-reset svg, .review-dialog-heading svg { width: 18px; height: 18px; }
 .review-toast { position: fixed; left: 20px; right: 20px; bottom: 82px; z-index: 1000; padding: 12px; border-radius: 8px; background: var(--ink); color: var(--panel); font-size: 13px; line-height: 1.4; text-align: center; }
 .review-toast[hidden] { display: none; }
 .review-phone-wrap { position: relative; width: 100%; aspect-ratio: 360 / 760; overflow: hidden; border-radius: 28px; }

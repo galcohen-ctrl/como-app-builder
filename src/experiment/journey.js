@@ -550,7 +550,7 @@ export function initFullJourney(ctx, launch) {
       : button('review', 'Review your app', '', true);
     // Simpler Overview (Celia: "too much information"): the screen list lives in the left panel, so this is just
     // progress, the one next action and the live phones.
-    return `${heading('Overview', 'Your app at a glance', 'Every screen, live. Click a phone’s ⤢ to see it larger.')}
+    return `${heading('Overview', 'Your app at a glance', 'Every screen, live.')}
       <div class="jf-overview-progress" role="img" aria-label="${done} of ${tasks.length} screens done"><span style="width:${tasks.length ? Math.round(done / tasks.length * 100) : 0}%"></span></div>
       <p class="jf-progress"><b>${done} of ${tasks.length}</b> screens done</p>
       <div class="br-actions jf-plan-actions">${primary}</div>`;
@@ -809,8 +809,10 @@ export function initFullJourney(ctx, launch) {
     const tabs = model.navigation().tabs;
     const current = ui.setupView ? (ui.setupOpen === 'navigation' ? 'navigation' : 'setup') : currentScreen();
     const row = (key, label, action = 'task') => {
-      const icon = key === 'navigation' ? SLIDERS : navIcon(key);
-      return `<button type="button" class="jf-side-row" data-j-action="${action}" data-value="${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}" ${current === key ? 'aria-current="page"' : ''}>${icon}<span class="jf-side-name">${esc(label)}</span></button>`;
+      const icon = key === 'navigation' ? PILL_BAR : navIcon(key);
+      const badge = key === 'settings' ? window.getSubmissionBadge?.() : null;
+      const badgeHtml = badge ? `<span class="jf-side-badge${badge.tone === 'in-review' ? ' in-review' : ''}" data-j-settings-badge>${esc(badge.text)}</span>` : '';
+      return `<button type="button" class="jf-side-row" data-j-action="${action}" data-value="${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}" ${current === key ? 'aria-current="page"' : ''}>${icon}<span class="jf-side-name">${esc(label)}</span>${badgeHtml}</button>`;
     };
     const tab = key => {
       const name = model.tabLabel(key), text = esc(name), id = esc(key);
@@ -833,7 +835,7 @@ export function initFullJourney(ctx, launch) {
         ${row('pages', 'Custom pages')}
         ${tasks.filter(t => t.key === 'translation').map(t => row(t.key, t.label)).join('')}
       </div>
-      <div class="jf-side-foot">${row('settings', 'Settings', 'editor-settings')}${row('review', 'Review & submit', 'review')}</div>`;
+      <div class="jf-side-foot">${row('settings', 'Settings', 'editor-settings')}${s.origin === 'existing' ? '' : row('review', 'Review & submit', 'review')}</div>`;
   }
   function editTabName(button, key) {
     const row = button.closest('[data-rail-tab]');
@@ -1012,10 +1014,10 @@ export function initFullJourney(ctx, launch) {
         summary: SHAPES.find(([value]) => value === shape)?.[1] || 'Mixed' },
       { id: 'splash', label: 'Splash screen', title: 'Your splash screen', why: 'The first thing Members see for a second or two when the app opens.',
         hl: '',
-        body: `<div class="jf-qopts">${qOpt('q-splash', 'default', esc(initialsOf(s.business.name)), 'My logo on my brand color', 'Recommended to start', !splashCustom)}
+        body: `${s.origin === 'existing' ? `<div class="jf-build-note"><span class="jf-build-pill">Needs new app build</span><p>Replacing a packaged opening screen won’t go live with <b>Update my app</b>. Your live app stays available while Como handles the store build. <button type="button" class="jf-build-link" data-j-action="open-store-submission">Open App submission</button></p></div>` : ''}<div class="jf-qopts">${qOpt('q-splash', 'default', esc(initialsOf(s.business.name)), 'My logo on my brand color', 'Recommended to start', !splashCustom)}
           ${qOpt('q-splash', 'upload', '▶', splashCustom ? 'Your own image or video' : 'Upload an image, GIF or video', 'Up to 10 MB', splashCustom)}</div>
           <button type="button" class="jf-qlink" data-j-action="q-splash" data-value="play">▶ Preview the app opening</button>`,
-        summary: splashCustom ? 'Your own' : 'Logo on brand color' },
+        summary: `${splashCustom ? 'Your own' : 'Logo on brand color'}${s.origin === 'existing' ? ' · Needs new app build' : ''}` },
     ];
   }
   // ---------- Branding as a list (Gal, Dec 1) ----------
@@ -2483,6 +2485,138 @@ export function initFullJourney(ctx, launch) {
     ui.languageFocus = 'jf-q-title';
     render();
   }).observe(settingsOverlay, { attributes: true, attributeFilter: ['class'] });
+  const liveDirtyScreens = new Map();
+  let liveTrackingArmed = false;
+
+  function activeEditScreen() {
+    if (ui.setupView) {
+      return ui.setupOpen === 'navigation'
+        ? { key: 'navigation', label: 'Menu bar' }
+        : { key: 'setup', label: 'Setup' };
+    }
+    const key = currentScreen() || 'home';
+    const labels = {
+      home: model.tabLabel?.('home') || 'Home',
+      rewards: model.tabLabel?.('rewards') || 'Rewards',
+      locations: model.tabLabel?.('locations') || 'Locations',
+      menu: model.tabLabel?.('menu') || 'Menu',
+      more: model.tabLabel?.('more') || 'More',
+      account: 'My account',
+      branding: 'Branding',
+      pages: 'Custom pages',
+      navigation: 'Menu bar',
+      translation: 'Translations',
+    };
+    const label = labels[key] || (key.startsWith('cpage-') ? (model.label?.(key) || 'Custom page') : key.charAt(0).toUpperCase() + key.slice(1));
+    return { key, label };
+  }
+
+  function refreshUpdateButton() {
+    const btn = header.querySelector('[data-j-action="open-live-update"]');
+    if (!btn) return;
+    const count = liveDirtyScreens.size;
+    btn.disabled = count === 0;
+    btn.classList.toggle('is-ready', count > 0);
+    btn.innerHTML = count
+      ? `Update my app <span class="jf-update-count">${count}</span>`
+      : 'Up to date';
+    btn.setAttribute('aria-label', count ? `Update my app, ${count} ${count === 1 ? 'screen' : 'screens'} changed` : 'App is up to date');
+  }
+
+  function openLiveUpdateDialog() {
+    if (!liveDirtyScreens.size) return;
+    document.getElementById('jf-live-update-dialog')?.remove();
+    const screens = [...liveDirtyScreens.entries()].map(([key, label]) => ({ key, label }));
+    const subBadge = window.getSubmissionBadge?.();
+    const hasUnsentStore = subBadge?.tone === 'warn';
+    const dialog = document.createElement('dialog');
+    dialog.id = 'jf-live-update-dialog';
+    dialog.className = 'jf-update-dialog';
+    dialog.setAttribute('aria-labelledby', 'jf-upd-title');
+    dialog.innerHTML = `
+      <div class="jf-upd-panel" data-upd-step="confirm">
+        <header class="jf-upd-head">
+          <div>
+            <h2 id="jf-upd-title">Publish updates to your live app?</h2>
+            <p class="jf-upd-sub">These changes go live immediately in the app — no store resubmission needed.</p>
+          </div>
+          <button type="button" class="jf-upd-close" data-upd-close aria-label="Close">×</button>
+        </header>
+        <div class="jf-upd-scope">
+          <span class="jf-upd-scope-label">Updated ${screens.length === 1 ? 'screen' : `${screens.length} screens`}</span>
+          <div class="jf-upd-chip-row">
+            ${screens.map(({ key, label }) => `<span class="jf-upd-chip"><span class="jf-upd-chip-ic">${navIcon(key)}</span>${esc(label)}</span>`).join('')}
+          </div>
+        </div>
+        ${hasUnsentStore ? `<div class="jf-upd-store-note"><div><strong>${esc(subBadge.text)} in App submission</strong><small>Store and build edits stay saved separately and won’t go live here.</small></div><button type="button" class="jf-upd-link" data-upd-open-store>Open</button></div>` : ''}
+        <footer class="jf-upd-foot">
+          <span class="jf-upd-demo">Demo only</span>
+          <div class="jf-upd-actions">
+            <button type="button" class="br-btn" data-upd-close>Keep editing</button>
+            <button type="button" class="br-btn primary" data-upd-confirm>Update live app</button>
+          </div>
+        </footer>
+      </div>`;
+
+    const close = () => { dialog.close(); dialog.remove(); };
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) close();
+      else if (event.target.closest('[data-upd-close]')) close();
+      else if (event.target.closest('[data-upd-open-store]')) {
+        close();
+        window.openSettings?.('app-submission');
+      } else if (event.target.closest('[data-upd-confirm]')) {
+        const panel = dialog.querySelector('.jf-upd-panel');
+        panel.dataset.updStep = 'loading';
+        panel.innerHTML = `<div class="jf-upd-state">
+          <span class="jf-upd-spinner" aria-hidden="true"></span>
+          <h2 id="jf-upd-title">Updating your live app…</h2>
+          <p class="jf-upd-sub">Sending your ${screens.length === 1 ? 'updated screen' : `${screens.length} updated screens`} to Members’ phones.</p>
+        </div>`;
+        const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 80 : 1050;
+        setTimeout(() => {
+          const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          liveDirtyScreens.clear();
+          refreshUpdateButton();
+          panel.dataset.updStep = 'done';
+          panel.innerHTML = `<div class="jf-upd-state">
+            <span class="jf-upd-check" aria-hidden="true">✓</span>
+            <h2 id="jf-upd-title">Your app is updated</h2>
+            <p class="jf-upd-sub">Live today at ${esc(time)}. Members will see these changes next time they open your app.</p>
+            <div class="jf-upd-chips">${screens.map(item => `<span>${esc(item.label)}</span>`).join('')}</div>
+            ${hasUnsentStore ? '<p class="jf-upd-demo">Your store/build edits are still saved in Settings → App submission.</p>' : '<p class="jf-upd-demo">Demo only — no real app was updated.</p>'}
+            <footer class="jf-upd-foot is-center"><button type="button" class="br-btn primary" data-upd-close autofocus>Back to editor</button></footer>
+          </div>`;
+        }, delay);
+      }
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  document.addEventListener('como:draft-dirty', event => {
+    if (!liveTrackingArmed || s.origin !== 'existing') return;
+    const scope = event.detail?.scope || 'content';
+    if (scope === 'submission' || scope === 'ordering-handoff') return;
+    const screen = activeEditScreen();
+    if (!liveDirtyScreens.has(screen.key)) {
+      liveDirtyScreens.set(screen.key, screen.label);
+      refreshUpdateButton();
+    }
+  });
+
+  document.addEventListener('como:submission-badge', event => {
+    const btn = document.querySelector('[data-j-action="editor-settings"]');
+    if (!btn) return;
+    btn.querySelector('[data-j-settings-badge]')?.remove();
+    const badge = event.detail?.badge;
+    if (!badge) return;
+    const pill = document.createElement('span');
+    pill.className = `jf-side-badge${badge.tone === 'in-review' ? ' in-review' : ''}`;
+    pill.dataset.jSettingsBadge = '';
+    pill.textContent = badge.text;
+    btn.append(pill);
+  });
   document.addEventListener('como:ordering', event => {
     const ordering = event.detail?.ordering;
     if (!ordering) return;
@@ -2651,6 +2785,7 @@ export function initFullJourney(ctx, launch) {
     card.classList.toggle('is-large', ui.stage === 'ready');
   }
   const SLIDERS = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M3 6h8M15 6h2M3 14h2M9 14h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="13" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+  const PILL_BAR = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="1.75" y="6.25" width="16.5" height="7.5" rx="3.75" fill="none" stroke="currentColor" stroke-width="1.65"/><circle cx="6" cy="10" r="1.25" fill="currentColor"/><circle cx="10" cy="10" r="1.25" fill="currentColor" opacity=".45"/><circle cx="14" cy="10" r="1.25" fill="currentColor" opacity=".45"/></svg>';
   function task() {
     const key = ui.task;
     if (key === 'more' && ui.child) return moreTask();
@@ -2700,7 +2835,7 @@ export function initFullJourney(ctx, launch) {
       ${samples.length ? `<p class="jf-warning">Members would see sample details: ${samples.map(([page, what]) => `${esc(page.label)} (${esc(what.join(', '))})`).join('; ')}. Replace them before you submit.</p>` : ''}
       ${tasks.some(item => !item.done) ? `<p class="jf-warning">Still to finish: ${tasks.filter(item=>!item.done).map(item=>esc(item.label)).join(', ')}.</p>` : complete ? '<p class="jf-positive">All required page confirmations are complete.</p>' : ''}
       <div class="br-actions">${button('plan','Keep editing')}${button('handoff',s.origin === 'existing' ? 'Continue to update' : 'Continue to app submission',complete ? '' : 'disabled',true)}</div>
-      <p class="br-note">Illustrative app and Member data. ${s.origin === 'existing' ? 'The next step is an introduction only.' : 'Next is a clickable demo of the store launch.'} Nothing is submitted, published or sent to Members.</p>`;
+      <p class="br-note">Illustrative app and Member data. ${s.origin === 'existing' ? 'Next opens Settings → App submission to review and send store updates.' : 'Next is a clickable demo of the store launch.'} Nothing is submitted, published or sent to Members.</p>`;
   }
   // Setup → Edit: reopens the wizard with the current answers; the last question saves and returns where the merchant was.
   function returnFromAnswers() {
@@ -2712,7 +2847,7 @@ export function initFullJourney(ctx, launch) {
     else setStage(['review', 'plan'].includes(from.stage) ? from.stage : 'plan');
   }
   function setStage(stage, page = 'home') {
-    if (stage !== 'task') ui.full = false;
+    if (stage !== 'task' && s.origin !== 'existing') ui.full = false;
     ui.setupView = false; ui.setupOpen = null;
     dropPreview();
     undockPage();
@@ -2834,18 +2969,28 @@ export function initFullJourney(ctx, launch) {
     const deepMode = ui.stage === 'editor' && ui.deep;
     document.body.classList.toggle('jf-deep-edit', deepMode);
     document.body.classList.toggle('jf-guided', deepMode && guidedStep());
-    document.body.classList.toggle('jf-full', ui.full);
+    const existingOverview = s.origin === 'existing' && ['generated', 'plan', 'review'].includes(ui.stage);
+    document.body.classList.toggle('jf-existing-overview', existingOverview);
+    document.body.classList.toggle('jf-full', ui.full || existingOverview);
     const wizardMode = ui.stage === 'wizard';
     const building = ui.stage === 'building';
     const remaining = model.tasks().filter(item=>!item.done).length;
     const answering = wizardMode && ui.editingAnswers;
     const appStatus = launch
       ? '<button type="button" class="jf-private" data-live-details aria-haspopup="dialog"><i aria-hidden="true"></i>Live in both stores<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>'
-      : '<span class="jf-private"><i aria-hidden="true"></i>Private draft · nothing is live</span>';
+      : s.origin === 'existing'
+        ? '<span class="jf-private jf-is-live"><i aria-hidden="true"></i>Live</span>'
+        : '<span class="jf-private"><i aria-hidden="true"></i>Private draft · nothing is live</span>';
+    const updateCount = liveDirtyScreens.size;
+    const updateBtn = s.origin === 'existing' && ['editor','task','plan','review'].includes(ui.stage)
+      ? `<button type="button" class="jf-update-btn${updateCount ? ' is-ready' : ''}" data-j-action="open-live-update" ${updateCount ? '' : 'disabled'} aria-label="${updateCount ? `Update my app, ${updateCount} ${updateCount === 1 ? 'screen' : 'screens'} changed` : 'App is up to date'}">${updateCount ? `Update my app <span class="jf-update-count">${updateCount}</span>` : 'Up to date'}</button>`
+      : '';
+    const navControls = s.origin === 'existing'
+      ? `${!wizardMode && !building && !['saved', 'ready'].includes(ui.stage) ? button('plan', 'Overview', existingOverview ? 'aria-current="page"' : '') : ''}${updateBtn}`
+      : `${['editor','task','plan','review','generated'].includes(ui.stage) ? appStatus : ''}${answering ? button('answers-cancel', ui.answersFrom?.stage === 'ready' ? 'Back to my draft' : 'Back to my app') : ''}${!wizardMode && !building && !['saved', 'ready'].includes(ui.stage) ? `${button('plan','Overview')}${ui.full ? button('guided', ui.guidedFrom && ui.guidedFrom !== 'review' ? 'Back to guided setup' : 'Guided setup') : button('editor','Full editor')}` : ''}${!['saved', 'ready'].includes(ui.stage) && !building ? button('save-exit','Pause here') : ''}`;
     header.innerHTML = `<div class="br-identity"><span class="br-logo">C</span><div><b>Como App Builder</b><small>${s.origin === 'existing' ? 'Editing an existing app' : 'Building your first app'} · ${esc(s.business.name)}</small></div></div>
       <div class="br-header-status">${ui.stage === 'ready' ? '' : wizardMode ? (answering ? 'Editing your setup answers' : '') : ui.stage === 'saved' ? `${remaining} ${remaining === 1 ? 'screen' : 'screens'} left to set up` : ''}</div>
-      <nav aria-label="App building controls">${['editor','task','plan','review','generated'].includes(ui.stage) ? appStatus : ''}${answering ? button('answers-cancel', ui.answersFrom?.stage === 'ready' ? 'Back to my draft' : 'Back to my app') : ''}${!wizardMode && !building && !['saved', 'ready'].includes(ui.stage) ? `${button('plan','Overview')}${ui.full ? button('guided', ui.guidedFrom && ui.guidedFrom !== 'review' ? 'Back to guided setup' : 'Guided setup') : button('editor','Full editor')}` : ''}
-      ${!['saved', 'ready'].includes(ui.stage) && !building ? button('save-exit','Pause here') : ''}</nav>`;
+      <nav aria-label="App building controls">${s.origin === 'existing' && ['editor','task','plan','review','generated'].includes(ui.stage) ? appStatus : ''}${navControls}</nav>`;
     if (ui.stage === 'editor' && !deepMode) header.insertAdjacentHTML('beforeend',button('return-task',ui.returnTask ? 'Back to guided setup' : 'Back to overview'));
     let rail = document.getElementById('jf-task-collapsed');
     if (!rail) { rail = document.createElement('aside'); rail.id = 'jf-task-collapsed'; rail.setAttribute('aria-label','Your screens'); document.querySelector('.workspace').prepend(rail); }
@@ -2853,7 +2998,9 @@ export function initFullJourney(ctx, launch) {
     const sideMode = (deepMode && guidedStep()) || ['task', 'plan', 'generated', 'review'].includes(ui.stage);
     document.body.classList.toggle('jf-side', sideMode);
     rail.hidden = !(sideMode || deepMode);
-    const railHTML = deepMode && !guidedStep() ? collapsedTask() : sideMode ? sidebar() : '';
+    const railHTML = existingOverview
+      ? editorSidebar(model.tasks())
+      : (deepMode && !guidedStep() ? collapsedTask() : sideMode ? sidebar() : '');
     if (rail._last !== railHTML) { rail.innerHTML = railHTML; rail._last = railHTML; }
     let card = document.getElementById('jf-cl');
     if (deepMode && guidedStep() && (ui.returnTask !== 'pages' || ui.setupView)) {
@@ -3184,6 +3331,8 @@ export function initFullJourney(ctx, launch) {
       if(action==='edit-menu-bar'){model.show('home');openSetupPanel('navigation');ui.languageFocus='jf-l3-title';}
     }
     else if(action==='editor-settings'){window.openSettings();return;}
+    else if(action==='open-store-submission'){window.openSettings?.('app-submission');return;}
+    else if(action==='open-live-update'){openLiveUpdateDialog();return;}
     else if(action==='rename-tab'){editTabName(node,value);return;}
     else if(action==='edit-answers'&&ui.stage==='editor'&&guidedStep()){if(!ui.setupView)openSetup();}
     else if(action==='su-open'){if(ui.setupOpen===value){closeSectionPanels();ui.setupOpen=null;}else openSetupPanel(value);ui.languageFocus=ui.setupOpen?'jf-l3-title':`jf-su-${value}`;}
@@ -3335,6 +3484,10 @@ export function initFullJourney(ctx, launch) {
           history.replaceState(history.state,'',`${location.pathname}?flow=review`);
           location.assign(`${import.meta.env.BASE_URL}submit/guided.html?from=review&app=${encodeURIComponent(name)}`);
         }).catch(error => ctx.showToast?.(error.message, { variant: 'error' }));
+        return;
+      }
+      if (window.openSettings) {
+        window.openSettings('app-submission');
         return;
       }
       drawer.hidden=false;
@@ -3505,6 +3658,7 @@ export function initFullJourney(ctx, launch) {
     model.existing({ app: launch?.app });
     enterFullEditor();
     if (launch) initLiveLaunch(ctx, launch);
+    setTimeout(() => { liveTrackingArmed = true; }, 350);
   } else if (flow === 'review' || flow === 'submit') {
     model.existing({ origin: 'new' });
     if (flow === 'review' && parent !== window && params.get('submit-sample') === '1') {

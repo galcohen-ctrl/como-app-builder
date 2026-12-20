@@ -178,28 +178,20 @@ export function initReviewGallery(ctx) {
     heading.className = 'review-phone-heading';
     const title = document.createElement('h3');
     title.textContent = screen.label;
-    const expand = document.createElement('button');
-    expand.type = 'button';
-    expand.className = 'review-expand';
-    expand.setAttribute('aria-label', `Open ${screen.label} larger`);
-    expand.title = `Open ${screen.label} larger`;
-    expand.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>';
-    expand.addEventListener('click', () => openLarge({ key: screen.key, label: title.textContent }));
-    heading.append(title, expand);
     const wrapper = document.createElement('div');
     wrapper.className = 'review-phone-wrap';
     const frame = makePhone(screen, wrapper);
     const reset = document.createElement('button');
     reset.type = 'button';
-    reset.className = 'review-reset review-expand';
+    reset.className = 'review-reset';
     reset.title = `Back to ${screen.label}`;
     reset.setAttribute('aria-label', reset.title);
     reset.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>';
     reset.addEventListener('click', () => frame.contentWindow?.postMessage({ type: 'como:review:reset', page: screen.key }, location.origin));
-    heading.insertBefore(reset, expand);
+    heading.append(title, reset);
     item.append(heading, wrapper);
     gallery.appendChild(item);
-    return { item, frame, title, expand };
+    return { item, frame, title };
   }
 
   function update() {
@@ -214,8 +206,6 @@ export function initReviewGallery(ctx) {
       if (!entries.has(screen.key)) entries.set(screen.key, createEntry(screen));
       const entry = entries.get(screen.key);
       entry.title.textContent = screen.label;
-      entry.expand.title = `Open ${screen.label} larger`;
-      entry.expand.setAttribute('aria-label', entry.expand.title);
       entry.frame.title = `${screen.label} live preview`;
       entry.item.style.order = String(index);
     });

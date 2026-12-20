@@ -7,6 +7,8 @@
  *    builder through `ctx.ordering` and the `como:ordering` DOM event.
  */
 
+import { makeReviewPhone, phoneSnapshot } from './reviewGallery.js';
+
 const PROVIDERS = [
   { id: 'deliverect', name: 'Deliverect', mark: 'D', color: '#0fa47f', desc: 'Detected for this business', long: 'Deliverect ordering', longDesc: 'Menus, availability, checkout, and orders', recommended: true },
   { id: 'olo', name: 'Olo', mark: 'O', color: '#12508f', desc: 'Restaurant ordering', long: 'Olo ordering', longDesc: 'Menus, checkout, and orders' },
@@ -49,9 +51,17 @@ export function initSettingsModal(ctx) {
 
   /* ---------------------------------------------------------------- header */
 
+  const modalEl = overlay.querySelector('.sm-modal');
+
+  function isLiveAppMode() {
+    const params = new URLSearchParams(location.search);
+    return params.get('flow') === 'edit' || (!params.has('flow') && params.get('existing') === '1');
+  }
+
   function activeStepEl() {
     const pane = panes.find(p => p.classList.contains('active'));
     if (!pane) return null;
+    if (pane.dataset.smPane === 'app-submission' && isLiveAppMode()) return pane;
     return pane.querySelector('.sm-oo-step.active, .sm-submission-step.active') || pane;
   }
 
@@ -74,7 +84,34 @@ export function initSettingsModal(ctx) {
     panes.forEach(p => p.classList.toggle('active', p.dataset.smPane === key));
     navs.forEach(n => n.classList.toggle('active', n.dataset.smNav === key));
     document.getElementById('sm-body').scrollTop = 0;
-    if (key === 'app-submission') renderSubmissionState();
+    modalEl?.classList.toggle('is-live-wide', key === 'app-submission' && isLiveAppMode());
+    if (key === 'app-submission') {
+      if (isLiveAppMode()) renderLiveSubmission();
+      else renderSubmissionState();
+    } else {
+      clearLivePhones();
+    }
+    if (key === 'app-details') {
+      const live = isLiveAppMode();
+      const pane = overlay.querySelector('[data-sm-pane="app-details"]');
+      if (pane) {
+        const card = pane.querySelector('[data-app-details-live-card]');
+        const fields = pane.querySelector('[data-app-details-store-fields]');
+        const kw = pane.querySelector('[data-app-details-keywords-field]');
+        const label = pane.querySelector('[data-app-details-listing-label]');
+        if (card) card.hidden = !live;
+        if (fields) fields.hidden = live;
+        if (kw) kw.hidden = live;
+        if (label) label.textContent = live ? 'Store classification' : 'Store listing';
+        pane.dataset.smSub = live
+          ? 'Store classification and locked app identifiers. Edit your listing and launch assets in App submission.'
+          : 'What shoppers read on your App Store and Google Play listing before they download.';
+        ['sm-bundle-ios', 'sm-bundle-android'].forEach(id => {
+          const input = document.getElementById(id);
+          if (input) input.readOnly = live;
+        });
+      }
+    }
     syncHeader();
   }
 
@@ -105,17 +142,31 @@ export function initSettingsModal(ctx) {
   function open(pane, step) {
     overlay.classList.add('open');
     showPane(pane || 'general');
-    if (pane === 'app-submission') goSubmissionStep(step || 'overview');
-    else if (step) gotoStep(step);
+    if (pane === 'app-submission') {
+      if (isLiveAppMode()) renderLiveSubmission();
+      else goSubmissionStep(step || 'overview');
+    } else if (step) gotoStep(step);
     closeAccountMenu();
   }
   function close() {
     overlay.classList.remove('open');
     comboEl?.classList.remove('open');
+    clearLivePhones?.();
   }
   overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });
   document.getElementById('sm-close').addEventListener('click', close);
-  document.getElementById('sm-cancel').addEventListener('click', close);
+  document.getElementById('sm-cancel').addEventListener('click', () => {
+    const pane = panes.find(p => p.classList.contains('active'));
+    if (pane?.dataset.smPane === 'app-submission' && isLiveAppMode() && liveState.view === 'question') {
+      returnToReview(liveState.editKey);
+      return;
+    }
+    if (pane?.dataset.smPane === 'app-submission' && isLiveAppMode() && liveState.view === 'confirm') {
+      returnToReview();
+      return;
+    }
+    close();
+  });
   overlay.querySelector('.sm-help')?.addEventListener('click', () => {
     window.open('https://www.como.com/help', '_blank', 'noopener,noreferrer');
   });
@@ -396,7 +447,552 @@ export function initSettingsModal(ctx) {
       goSubmissionStep('history');
       showToast(`${selected.length === 2 ? 'Apple and Google requests' : 'Store request'} prepared · nothing was submitted externally`, { variant: 'success' });
     });
-    renderSubmissionState();
+    if (submissionPane) {
+      const firstWrap = submissionPane.querySelector('[data-submission-mode="first"]');
+      const liveWrapEl = submissionPane.querySelector('[data-submission-mode="live"]');
+      if (firstWrap) firstWrap.hidden = isLiveAppMode();
+      if (liveWrapEl) liveWrapEl.hidden = !isLiveAppMode();
+    }
+    if (!isLiveAppMode()) renderSubmissionState();
+  }
+
+  /* ------------------------------------ Live app updates (existing app) */
+
+  const LIVE_SCREENS = [
+    { key: 'home', label: 'Home' },
+    { key: 'rewards', label: 'Rewards' },
+    { key: 'locations', label: 'Locations' },
+    { key: 'menu', label: 'Menu' },
+  ];
+  let liveShotPayload = null;
+  let livePhoneFrames = [];
+  let livePhoneObserver = null;
+
+  function sendLivePhonePayload(frame) {
+    if (liveShotPayload) {
+      frame.contentWindow?.postMessage({ type: 'como:review:update', payload: liveShotPayload }, location.origin);
+    }
+  }
+
+  function sizeLivePhone(wrapper) {
+    const width = wrapper.getBoundingClientRect().width;
+    if (width) wrapper.style.setProperty('--review-scale', String(width / 360));
+  }
+
+  function clearLivePhones() {
+    livePhoneObserver?.disconnect();
+    livePhoneObserver = null;
+    livePhoneFrames = [];
+    liveWrap?.querySelectorAll('[data-live-mini-shots], [data-live-q-shots]').forEach(el => {
+      el.replaceChildren();
+      delete el.dataset.mounted;
+    });
+  }
+
+  function mountRealShots(container, showLabels = true) {
+    if (!container || container.dataset.mounted === '1') return;
+    if (!document.getElementById('device-frame')) return;
+    try { liveShotPayload = phoneSnapshot(ctx); } catch { return; }
+    container.dataset.mounted = '1';
+    container.replaceChildren();
+    if (!livePhoneObserver) {
+      livePhoneObserver = new ResizeObserver(entries => {
+        entries.forEach(entry => sizeLivePhone(entry.target));
+      });
+    }
+    LIVE_SCREENS.forEach(screen => {
+      const item = document.createElement('div');
+      item.className = 'sm-real-shot';
+      const wrapper = document.createElement('div');
+      wrapper.className = 'review-phone-wrap';
+      wrapper.inert = true;
+      const frame = makeReviewPhone(screen, wrapper, sendLivePhonePayload);
+      livePhoneFrames.push(frame);
+      item.append(wrapper);
+      if (showLabels) {
+        const cap = document.createElement('span');
+        cap.textContent = screen.label;
+        item.append(cap);
+      }
+      container.append(item);
+      livePhoneObserver.observe(wrapper);
+      requestAnimationFrame(() => sizeLivePhone(wrapper));
+    });
+  }
+
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin || event.data?.type !== 'como:review:ready') return;
+    const frame = livePhoneFrames.find(item => item.contentWindow === event.source);
+    if (frame) sendLivePhonePayload(frame);
+  });
+
+  const liveWrap = submissionPane?.querySelector('[data-submission-mode="live"]');
+  const liveSpecs = {
+    name: {
+      label: 'App name', kind: 'listing', type: 'text', max: 30, previewLabel: 'On your store page',
+      question: 'What should your app be called?',
+      tip: 'Shown at the top of your App Store and Google Play listing. Up to 30 characters.',
+      validate: v => v.trim() ? '' : 'Enter an app name.',
+    },
+    subtitle: {
+      label: 'Subtitle', kind: 'listing', type: 'text', max: 30, previewLabel: 'Under your app name',
+      question: 'What short line sits under your app name?',
+      tip: 'Shown under your app name in the App Store. Keep it under 30 characters.',
+      validate: v => v.trim() ? '' : 'Enter a short subtitle.',
+    },
+    short: {
+      label: 'Google Play short description', kind: 'listing', type: 'text', max: 80, previewLabel: 'Google Play listing',
+      question: 'How should you sum up your app on Google Play?',
+      tip: 'Shown above the fold on Google Play before shoppers tap to read more (up to 80 characters).',
+      validate: v => v.trim() ? '' : 'Enter a short description for Google Play.',
+    },
+    description: {
+      label: 'Store description', kind: 'listing', type: 'textarea', max: 4000, previewLabel: 'On your store page',
+      question: 'How would you describe your app?',
+      tip: 'Lead with what Members get — rewards, ordering, and member perks. Store listing review only, no new build.',
+      validate: v => v.trim().length >= 10 ? '' : 'Write at least a short sentence describing your app.',
+    },
+    keywords: {
+      label: 'Private App Store keywords', kind: 'listing', type: 'text', max: 100, previewLabel: 'App Store search (private)',
+      question: 'Which search keywords should Apple use?',
+      tip: 'Comma-separated words shoppers might search for. Hidden from Members; App Store only.',
+      validate: () => '',
+    },
+    support: {
+      label: 'Support email', kind: 'listing', type: 'email', previewLabel: 'Support & privacy section',
+      question: 'Where should Members email for support?',
+      tip: 'Shown publicly on your store listing and inside the app.',
+      validate: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'Enter a valid email address.',
+    },
+    website: {
+      label: 'Support page', kind: 'listing', type: 'url', previewLabel: 'Support & privacy section',
+      question: 'Where can Members get help online?',
+      tip: 'A public page with your contact details or FAQs.',
+      validate: v => { try { return /^https?:$/.test(new URL(v.trim()).protocol) ? '' : 'Start the link with https://'; } catch { return 'Enter a full link starting with https://'; } },
+    },
+    privacy: {
+      label: 'Privacy policy', kind: 'listing', type: 'url', previewLabel: 'Support & privacy section',
+      question: 'Where is your privacy policy?',
+      tip: 'A public link explaining how your business handles Member data — must open without signing in.',
+      validate: v => { try { return /^https?:$/.test(new URL(v.trim()).protocol) ? '' : 'Start the link with https://'; } catch { return 'Enter a full link starting with https://'; } },
+    },
+    shortName: {
+      label: 'Name on the phone', kind: 'build', type: 'text', max: 12, previewLabel: 'On the Member’s phone home screen',
+      question: 'What name should appear under your app icon?',
+      tip: 'Keep it short (up to 12 characters) so phones don’t truncate it. Changing the packaged name needs a new app build.',
+      validate: v => v.trim() ? '' : 'Enter a short name for the phone home screen.',
+    },
+    screenshots: {
+      label: 'Store screenshots', kind: 'listing', type: 'toggle', previewLabel: 'On your store page',
+      question: 'Update your store screenshots?',
+      tip: 'Simulates uploading a refreshed 4-screen set for the selected store. Listing review only — no new app build.',
+      baseMeta: 'Using your current 4 store screenshots (Home, Rewards, Locations, Menu).',
+      changedMeta: 'New 4-screenshot set queued for Como to review.',
+      actionLabel: 'Use refreshed set (demo)',
+    },
+    banner: {
+      label: 'Google Play feature graphic', kind: 'listing', type: 'toggle', previewLabel: 'Google Play top banner',
+      question: 'Replace your Google Play feature graphic?',
+      tip: 'The wide banner shown at the top of your Google Play listing. No new app build required.',
+      baseMeta: 'velvet-play-banner.png · 1024 × 500 PNG.',
+      changedMeta: 'velvet-play-banner-v2.png queued for review.',
+      actionLabel: 'Replace banner (demo)',
+    },
+    icon: {
+      label: 'Device app icon', kind: 'build', type: 'toggle', previewLabel: 'On the Member’s phone home screen',
+      question: 'Replace your app icon?',
+      tip: 'Shown on every Member’s phone home screen and in both stores. Packaged inside the app — requires Como’s submission team and a new app build.',
+      baseMeta: 'velvet-bistro-icon.png · 1024 × 1024 PNG.',
+      changedMeta: 'velvet-bistro-icon-v2.png queued · needs new app build.',
+      actionLabel: 'Replace app icon (demo)',
+    },
+    splash: {
+      label: 'Opening screen', kind: 'build', type: 'toggle', previewLabel: 'When Members open your app',
+      question: 'Replace your opening screen?',
+      tip: 'Shown briefly when Members launch your app. Packaged inside the app — requires Como’s submission team and a new app build.',
+      baseMeta: 'velvet-splash.png · Default logo on dark background.',
+      changedMeta: 'velvet-splash-v2.png queued · needs new app build.',
+      actionLabel: 'Replace opening screen (demo)',
+    },
+    pushIcon: {
+      label: 'Notification icon', kind: 'build', type: 'toggle', previewLabel: 'Lock screen notification',
+      question: 'Replace your notification icon?',
+      tip: 'Shown next to push alerts on Android. Packaged inside the app — requires a new app build.',
+      baseMeta: 'velvet-push-icon.png · 600 × 600 monochrome PNG.',
+      changedMeta: 'velvet-push-icon-v2.png queued · needs new app build.',
+      actionLabel: 'Replace notification icon (demo)',
+    },
+  };
+
+  function seedLiveValues() {
+    return {
+      name: (document.getElementById('sm-app-name')?.value || 'Velvet Bistro Rewards').trim(),
+      subtitle: (document.getElementById('sm-store-sub')?.value || 'Rewards, menu & ordering').trim(),
+      short: 'Earn points and order ahead at Velvet Bistro.',
+      description: (document.getElementById('sm-store-desc')?.value || 'Collect Stars every time you eat with us, unlock rewards you actually want, and order ahead so your table is ready when you are.').trim(),
+      keywords: (document.getElementById('sm-store-keywords')?.value || 'loyalty, rewards, restaurant, order ahead, bistro').trim(),
+      support: (document.querySelector('[data-sm-pane="general"] input[type="email"]')?.value || 'hello@velvetbistro.com').trim(),
+      website: 'https://velvetbistro.com/support',
+      privacy: 'https://velvetbistro.com/privacy',
+      shortName: 'Velvet',
+      screenshots: false,
+      banner: false,
+      icon: false,
+      splash: false,
+      pushIcon: false,
+    };
+  }
+
+  const initialSeed = seedLiveValues();
+  const liveState = {
+    view: 'review', // 'review' | 'question' | 'confirm'
+    previewStore: 'apple',
+    baseline: { ...initialSeed },
+    draft: { ...initialSeed },
+    editKey: null,
+    tempValue: null,
+    inReview: false,
+    sentAt: '',
+    sentItems: [],
+  };
+
+  function liveChanges() {
+    return Object.entries(liveSpecs)
+      .filter(([key]) => liveState.draft[key] !== liveState.baseline[key])
+      .map(([key, spec]) => ({ key, label: spec.label, kind: spec.kind }));
+  }
+
+  function getSubmissionBadge() {
+    if (!isLiveAppMode()) return null;
+    const changes = liveChanges();
+    if (changes.length) return { text: `${changes.length} to send`, tone: 'warn' };
+    if (liveState.inReview) return { text: 'In review', tone: 'in-review' };
+    return null;
+  }
+
+  function emitSubmissionBadge() {
+    const badge = getSubmissionBadge();
+    const railStatus = overlay.querySelector('[data-submission-rail-status]');
+    if (railStatus && isLiveAppMode()) {
+      railStatus.hidden = !badge;
+      railStatus.textContent = badge ? badge.text : '';
+      railStatus.classList.remove('ready', 'in-review');
+      if (badge?.tone === 'in-review') railStatus.classList.add('in-review');
+    }
+    document.dispatchEvent(new CustomEvent('como:submission-badge', { detail: { badge } }));
+  }
+
+  function escapeLive(text) {
+    return String(text || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function renderLiveList(listEl, items) {
+    if (!listEl) return;
+    listEl.innerHTML = items.map(item => `<li><span>${escapeLive(item.label)}</span><span class="sm-inline-kind ${item.kind === 'build' ? 'is-build' : 'is-listing'}">${item.kind === 'build' ? 'Needs new build' : 'Store listing'}</span></li>`).join('');
+  }
+
+  function initialsOf(name) {
+    return String(name || '').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'VB';
+  }
+
+  function renderQuestionPreview(key, value) {
+    const name = key === 'name' ? value : liveState.draft.name;
+    const subtitle = key === 'subtitle' ? value : liveState.draft.subtitle;
+    const short = key === 'short' ? value : liveState.draft.short;
+    const desc = key === 'description' ? value : liveState.draft.description;
+    const shortName = key === 'shortName' ? value : liveState.draft.shortName;
+    const iconChanged = key === 'icon' ? value : liveState.draft.icon;
+    const splashChanged = key === 'splash' ? value : liveState.draft.splash;
+    const pushChanged = key === 'pushIcon' ? value : liveState.draft.pushIcon;
+    const bannerChanged = key === 'banner' ? value : liveState.draft.banner;
+    const shotsChanged = key === 'screenshots' ? value : liveState.draft.screenshots;
+    const initials = initialsOf(name);
+
+    if (key === 'icon' || key === 'shortName') {
+      return `<div class="sm-q-home-phone">
+        <div class="sm-q-home-grid">
+          <div class="sm-q-home-tile"><i>☀</i><span>Weather</span></div>
+          <div class="sm-q-home-tile is-app${iconChanged ? ' is-changed' : ''}${key === 'icon' || key === 'shortName' ? ' sm-q-focus' : ''}"><i>${escapeLive(initials)}</i><span>${escapeLive(shortName || 'App')}</span></div>
+          <div class="sm-q-home-tile"><i>✎</i><span>Notes</span></div>
+          <div class="sm-q-home-tile"><i>◉</i><span>Camera</span></div>
+        </div>
+        <div class="sm-q-home-dock"><i></i><i></i><i></i><i></i></div>
+      </div>`;
+    }
+    if (key === 'splash') {
+      return `<div class="sm-q-opening-phone sm-q-focus${splashChanged ? ' is-changed' : ''}">
+        <span class="sm-store-big-icon${iconChanged ? ' is-changed' : ''}">${escapeLive(initials)}</span>
+        <strong style="font-size:13px">${escapeLive(name)}</strong>
+        <small style="opacity:.8;font-size:10.5px">${splashChanged ? 'Updated opening screen' : 'Default opening screen'}</small>
+      </div>`;
+    }
+    if (key === 'pushIcon') {
+      return `<div class="sm-q-card">
+        <div class="sm-mini-notif sm-q-focus">
+          <span class="sm-mini-notif-ic${pushChanged ? ' is-changed' : ''}">${escapeLive(initials)}</span>
+          <div><strong>${escapeLive(name)}</strong><small>Your Gift is ready.</small></div>
+        </div>
+      </div>`;
+    }
+    if (key === 'banner') {
+      return `<div class="sm-q-card">
+        <div class="sm-mini-banner sm-q-focus${bannerChanged ? ' is-changed' : ''}">
+          <span class="sm-mini-app-ic${iconChanged ? ' is-changed' : ''}">${escapeLive(initials)}</span>
+          <b>${escapeLive(name)}</b>
+        </div>
+      </div>`;
+    }
+    if (key === 'keywords') {
+      return `<div class="sm-q-card">
+        <div class="sm-extra-head"><span>App Store search terms</span></div>
+        <div class="sm-q-focus" style="padding:10px;border-radius:9px;background:#f3f4fa;font-size:12.5px;color:#3d3a55">${escapeLive(value || 'No keywords yet')}</div>
+      </div>`;
+    }
+    return `<div class="sm-q-card">
+      <div class="sm-store-identity" style="margin-bottom:12px">
+        <span class="sm-store-big-icon${iconChanged ? ' is-changed' : ''}" style="width:44px;height:44px;font-size:15px">${escapeLive(initials)}</span>
+        <div class="sm-store-id-text">
+          <h4 class="${key === 'name' ? 'sm-q-focus' : ''}" style="margin:0;font-size:15px;padding:1px 3px">${escapeLive(name || 'Your app name')}</h4>
+          <small class="${key === 'subtitle' ? 'sm-q-focus' : ''}" style="padding:1px 3px">${escapeLive(subtitle || 'Add a subtitle')}</small>
+        </div>
+        <span class="sm-store-download" style="font-size:11.5px;padding:4px 11px">${liveState.previewStore === 'google' ? 'Install' : 'Open'}</span>
+      </div>
+      ${key === 'screenshots' ? `<div class="sm-live-real-shots is-q-shots sm-q-focus${shotsChanged ? ' is-changed' : ''}" data-live-q-shots></div>` : ''}
+      ${key === 'short' ? `<p class="sm-q-focus" style="margin:0 0 8px;padding:4px;font-size:12.5px;font-weight:700">${escapeLive(short || 'Short description')}</p>` : ''}
+      ${key === 'description' ? `<p class="sm-q-focus" style="margin:0 0 8px;padding:5px;font-size:12px;line-height:1.48;color:#45445a">${escapeLive(desc || 'Add a description')}</p>` : ''}
+      ${['support', 'website', 'privacy'].includes(key) ? `<div class="sm-support-row sm-q-focus" style="grid-template-columns:110px minmax(0,1fr);margin:0"><b>${escapeLive(liveSpecs[key].label)}</b><span>${escapeLive(value || 'Missing')}</span></div>` : ''}
+    </div>`;
+  }
+
+  function openLiveQuestion(key) {
+    if (!liveSpecs[key]) return;
+    liveState.view = 'question';
+    liveState.editKey = key;
+    liveState.tempValue = liveState.draft[key];
+    document.getElementById('sm-body').scrollTop = 0;
+    renderLiveSubmission();
+    requestAnimationFrame(() => {
+      liveWrap?.querySelector('[data-live-q-control] input, [data-live-q-control] textarea, [data-live-q-control] button')?.focus();
+    });
+  }
+
+  function renderLiveQuestion() {
+    const key = liveState.editKey;
+    const spec = liveSpecs[key];
+    const qEl = liveWrap?.querySelector('[data-live-q-editor]');
+    if (!qEl || !spec) return;
+
+    const badge = qEl.querySelector('[data-live-q-badge]');
+    badge.textContent = spec.kind === 'build' ? 'Needs new app build' : 'Store listing · no new build';
+    badge.className = `sm-kind-badge ${spec.kind === 'build' ? 'is-build' : 'is-listing'}`;
+    qEl.querySelector('[data-live-q-title]').textContent = spec.question;
+    qEl.querySelector('[data-live-q-tip]').textContent = spec.tip;
+    qEl.querySelector('[data-live-q-preview-label]').textContent = spec.previewLabel;
+    const errorEl = qEl.querySelector('[data-live-q-error]');
+    errorEl.hidden = true;
+
+    const controlBox = qEl.querySelector('[data-live-q-control]');
+    const stage = qEl.querySelector('[data-live-q-stage]');
+    const updateStage = () => {
+      stage.innerHTML = renderQuestionPreview(key, liveState.tempValue);
+      if (key === 'screenshots') {
+        const qShots = stage.querySelector('[data-live-q-shots]');
+        mountRealShots(qShots, false);
+      }
+    };
+
+    if (spec.type === 'toggle') {
+      const changed = !!liveState.tempValue;
+      controlBox.innerHTML = `<div class="sm-upload sm-live-upload${changed ? ' is-changed' : ''}">
+        <div class="sm-upload-text">
+          <div class="sm-upload-name">${escapeLive(spec.label)}</div>
+          <div class="sm-upload-meta">${escapeLive(changed ? spec.changedMeta : spec.baseMeta)}</div>
+        </div>
+        <button class="sm-banner-btn" type="button" data-live-q-toggle>${changed ? 'Undo replacement' : escapeLive(spec.actionLabel)}</button>
+      </div>`;
+      controlBox.querySelector('[data-live-q-toggle]').addEventListener('click', () => {
+        liveState.tempValue = !liveState.tempValue;
+        renderLiveQuestion();
+      });
+    } else if (spec.type === 'textarea') {
+      controlBox.innerHTML = `<div class="sm-field">
+        <textarea class="sm-textarea" rows="6" maxlength="${spec.max}" data-live-q-input>${escapeLive(liveState.tempValue)}</textarea>
+        <div class="sm-hint"><span data-live-q-count>${String(liveState.tempValue || '').length}</span>/${spec.max.toLocaleString()} characters</div>
+      </div>`;
+    } else {
+      controlBox.innerHTML = `<div class="sm-field">
+        <input class="sm-input" type="${spec.type}" ${spec.max ? `maxlength="${spec.max}"` : ''} value="${escapeLive(liveState.tempValue)}" data-live-q-input>
+        ${spec.max ? `<div class="sm-hint"><span data-live-q-count>${String(liveState.tempValue || '').length}</span>/${spec.max} characters</div>` : ''}
+      </div>`;
+    }
+
+    const input = controlBox.querySelector('[data-live-q-input]');
+    if (input) {
+      input.addEventListener('input', () => {
+        liveState.tempValue = input.value;
+        errorEl.hidden = true;
+        const count = controlBox.querySelector('[data-live-q-count]');
+        if (count) count.textContent = String(input.value.length);
+        updateStage();
+      });
+    }
+    updateStage();
+  }
+
+  function returnToReview(focusKey) {
+    liveWrap?.querySelector('[data-live-q-stage]')?.replaceChildren();
+    liveState.view = 'review';
+    liveState.editKey = null;
+    liveState.tempValue = null;
+    renderLiveSubmission();
+    if (focusKey) {
+      requestAnimationFrame(() => liveWrap?.querySelector(`[data-live-edit="${focusKey}"]`)?.focus());
+    }
+  }
+
+  function renderLiveSubmission() {
+    if (!liveWrap || !submissionPane) return;
+    const firstWrap = submissionPane.querySelector('[data-submission-mode="first"]');
+    if (firstWrap) firstWrap.hidden = true;
+    liveWrap.hidden = false;
+
+    const d = liveState.draft;
+    const initials = initialsOf(d.name);
+    const isGoogle = liveState.previewStore === 'google';
+
+    const headerName = liveWrap.querySelector('[data-live-header-name]');
+    if (headerName) headerName.textContent = d.name;
+    const headerIcon = liveWrap.querySelector('[data-live-icon-badge]');
+    if (headerIcon) {
+      headerIcon.textContent = initials;
+      headerIcon.classList.toggle('is-changed', !!d.icon);
+    }
+
+    const sheet = liveWrap.querySelector('[data-live-store-sheet]');
+    sheet?.classList.toggle('is-google', isGoogle);
+    liveWrap.querySelectorAll('[data-live-preview-store]').forEach(btn => {
+      const active = btn.dataset.livePreviewStore === liveState.previewStore;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    Object.keys(liveSpecs).forEach(key => {
+      const el = liveWrap.querySelector(`[data-live-val="${key}"]`);
+      if (el) el.textContent = d[key];
+      const focusEl = liveWrap.querySelector(`[data-live-focus="${key}"]`);
+      if (focusEl) focusEl.classList.toggle('is-dirty', d[key] !== liveState.baseline[key]);
+    });
+
+    const prevIcon = liveWrap.querySelector('[data-live-preview-icon]');
+    if (prevIcon) { prevIcon.textContent = initials; prevIcon.classList.toggle('is-changed', !!d.icon); }
+    const caption = liveWrap.querySelector('[data-live-store-caption]');
+    if (caption) caption.textContent = `${isGoogle ? 'Google Play' : 'App Store'} · ${d.name}`;
+    const dl = liveWrap.querySelector('[data-live-download-pill]');
+    if (dl) dl.textContent = isGoogle ? 'Install' : 'Open';
+    const shotsLabel = liveWrap.querySelector('[data-live-shots-label]');
+    if (shotsLabel) shotsLabel.textContent = `${isGoogle ? 'Google Play' : 'App Store'} screenshots`;
+    liveWrap.querySelector('[data-live-mini-shots]')?.classList.toggle('is-changed', !!d.screenshots);
+    const notifName = liveWrap.querySelector('[data-live-notif-name]');
+    if (notifName) notifName.textContent = d.name;
+    const bannerName = liveWrap.querySelector('[data-live-banner-name]');
+    if (bannerName) bannerName.textContent = d.name;
+    const pushIc = liveWrap.querySelector('[data-live-push-preview]');
+    if (pushIc) { pushIc.textContent = initials; pushIc.classList.toggle('is-changed', !!d.pushIcon); }
+    const labelIc = liveWrap.querySelector('[data-live-label-icon]');
+    if (labelIc) { labelIc.textContent = initials; labelIc.classList.toggle('is-changed', !!d.icon); }
+    const splashPrev = liveWrap.querySelector('[data-live-splash-preview]');
+    splashPrev?.classList.toggle('is-changed', !!d.splash);
+    const splashCap = liveWrap.querySelector('[data-live-splash-caption]');
+    if (splashCap) splashCap.textContent = d.splash ? 'Updated' : 'Default logo';
+    liveWrap.querySelector('[data-live-banner-preview]')?.classList.toggle('is-changed', !!d.banner);
+
+    const changes = liveChanges();
+    const hasBuild = changes.some(item => item.kind === 'build');
+    const pendingPill = liveWrap.querySelector('[data-live-pending-pill]');
+    const pendingHint = liveWrap.querySelector('[data-live-pending-hint]');
+    if (pendingPill) {
+      pendingPill.textContent = changes.length ? `${changes.length} changed` : 'No changes yet';
+      pendingPill.classList.toggle('has-changes', changes.length > 0);
+    }
+    if (pendingHint) {
+      pendingHint.textContent = changes.length
+        ? (hasBuild ? 'Includes a new app build change.' : 'Store listing update only — no new build.')
+        : 'Click any pencil to edit a detail.';
+    }
+
+    const banner = liveWrap.querySelector('[data-live-status-banner]');
+    if (banner) {
+      banner.hidden = !liveState.inReview || liveState.view !== 'review';
+      if (liveState.inReview) {
+        banner.querySelector('[data-live-sent-time]').textContent = liveState.sentAt;
+        banner.querySelector('[data-live-sent-list]').innerHTML = liveState.sentItems
+          .map(item => `<span class="sm-live-sent-chip">${escapeLive(item.label)} · ${item.kind === 'build' ? 'New build' : 'Listing'}</span>`).join('');
+      }
+    }
+
+    const reviewEl = liveWrap.querySelector('[data-live-review]');
+    const qEl = liveWrap.querySelector('[data-live-q-editor]');
+    const confirmEl = liveWrap.querySelector('[data-live-confirm]');
+    if (reviewEl) reviewEl.hidden = liveState.view !== 'review';
+    if (qEl) qEl.hidden = liveState.view !== 'question';
+    if (confirmEl) confirmEl.hidden = liveState.view !== 'confirm';
+
+    if (overlay.classList.contains('open') && submissionPane.classList.contains('active')) {
+      if (liveState.view === 'review') mountRealShots(liveWrap.querySelector('[data-live-mini-shots]'), true);
+    }
+
+    if (liveState.view === 'question' && liveState.editKey) {
+      const spec = liveSpecs[liveState.editKey];
+      renderLiveQuestion();
+      submissionPane.dataset.smTitle = `Edit ${spec.label.toLowerCase()}`;
+      submissionPane.dataset.smSub = spec.kind === 'build'
+        ? 'This item is packaged inside the app — changing it requires a new app build.'
+        : 'Save & return updates your draft only. Nothing goes live until you send to Como.';
+      submissionPane.dataset.smPrimary = 'Save & return';
+      submissionPane.dataset.smPrimaryBusy = 'false';
+      submissionPane.dataset.smBack = 'live-review';
+    } else if (liveState.view === 'confirm') {
+      renderLiveList(confirmEl?.querySelector('[data-live-confirm-list]'), changes);
+      const confirmKind = confirmEl?.querySelector('[data-live-confirm-kind]');
+      if (confirmKind) {
+        confirmKind.textContent = hasBuild ? 'Includes new app build' : 'Store listing only';
+        confirmKind.className = `sm-kind-badge ${hasBuild ? 'is-build' : 'is-listing'}`;
+      }
+      submissionPane.dataset.smTitle = 'Review store update';
+      submissionPane.dataset.smSub = 'Nothing goes live until Como reviews these changes and updates the stores.';
+      submissionPane.dataset.smPrimary = 'Confirm & send to Como';
+      submissionPane.dataset.smPrimaryBusy = 'false';
+      submissionPane.dataset.smBack = 'live-review';
+    } else {
+      submissionPane.dataset.smTitle = 'Update for the stores';
+      submissionPane.dataset.smSub = 'Select any pencil to update a detail. Your live app stays available to Members.';
+      submissionPane.dataset.smPrimary = changes.length
+        ? (hasBuild ? 'Send update to Como' : 'Send listing update to Como')
+        : 'No changes to send';
+      submissionPane.dataset.smPrimaryBusy = changes.length ? 'false' : 'true';
+      submissionPane.dataset.smBack = '';
+    }
+
+    emitSubmissionBadge();
+    syncHeader();
+  }
+
+  if (liveWrap) {
+    liveWrap.querySelectorAll('[data-live-edit]').forEach(btn => {
+      btn.addEventListener('click', () => openLiveQuestion(btn.dataset.liveEdit));
+    });
+    liveWrap.querySelectorAll('[data-live-preview-store]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        liveState.previewStore = btn.dataset.livePreviewStore;
+        renderLiveSubmission();
+      });
+    });
+    liveWrap.querySelector('[data-live-edit-again]')?.addEventListener('click', () => {
+      liveState.view = 'review';
+      renderLiveSubmission();
+      liveWrap.querySelector('[data-live-edit="name"]')?.focus();
+    });
+    if (isLiveAppMode()) renderLiveSubmission();
   }
 
   /* ------------------------------------------------- Online ordering wizard */
@@ -619,8 +1215,13 @@ export function initSettingsModal(ctx) {
     const target = backBtn.dataset.target;
     const pane = panes.find(p => p.classList.contains('active'));
     if (!target) return;
-    if (pane?.dataset.smPane === 'app-submission') goSubmissionStep(target);
-    else gotoStep(target);
+    if (pane?.dataset.smPane === 'app-submission') {
+      if (isLiveAppMode() && target === 'live-review') {
+        returnToReview(liveState.editKey);
+      } else {
+        goSubmissionStep(target);
+      }
+    } else gotoStep(target);
   });
 
   primaryBtn.addEventListener('click', () => {
@@ -628,6 +1229,53 @@ export function initSettingsModal(ctx) {
     if (!pane) return;
 
     if (pane.dataset.smPane === 'app-submission') {
+      if (isLiveAppMode()) {
+        if (liveState.view === 'question' && liveState.editKey) {
+          const key = liveState.editKey;
+          const spec = liveSpecs[key];
+          const error = spec.type === 'toggle' ? '' : spec.validate(String(liveState.tempValue ?? ''));
+          if (error) {
+            const errorEl = liveWrap?.querySelector('[data-live-q-error]');
+            if (errorEl) { errorEl.textContent = error; errorEl.hidden = false; }
+            liveWrap?.querySelector('[data-live-q-input]')?.focus();
+            return;
+          }
+          liveState.draft[key] = spec.type === 'toggle' ? !!liveState.tempValue : String(liveState.tempValue ?? '').trim();
+          markDirty('submission');
+          returnToReview(key);
+          return;
+        }
+        const changes = liveChanges();
+        if (!changes.length) {
+          showToast('Click any pencil to make a change first');
+          return;
+        }
+        if (liveState.view === 'review') {
+          liveState.view = 'confirm';
+          document.getElementById('sm-body').scrollTop = 0;
+          renderLiveSubmission();
+          return;
+        }
+        const now = new Date();
+        const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        liveState.inReview = true;
+        liveState.sentAt = `today at ${time}`;
+        liveState.sentItems = changes.map(item => ({ ...item }));
+        liveState.baseline = { ...liveState.draft };
+        const hasBuild = liveState.sentItems.some(item => item.kind === 'build');
+        const history = liveWrap?.querySelector('[data-live-history]');
+        if (history) {
+          history.insertAdjacentHTML(
+            'afterbegin',
+            `<div class="sm-live-history-row"><span><strong>${hasBuild ? 'Listing + new app build' : 'Store listing update'}</strong><small>Sent ${liveState.sentAt} · ${liveState.sentItems.length} ${liveState.sentItems.length === 1 ? 'change' : 'changes'}</small></span><span class="sm-status warn">In review</span></div>`,
+          );
+        }
+        liveState.view = 'review';
+        document.getElementById('sm-body').scrollTop = 0;
+        renderLiveSubmission();
+        showToast('Sent to Como for review · your live app stays available', { variant: 'success' });
+        return;
+      }
       if (submissionState.step === 'overview') {
         goSubmissionStep('accounts');
       } else if (submissionState.step === 'accounts') {
@@ -747,5 +1395,6 @@ export function initSettingsModal(ctx) {
   };
   window.openSettings = open;
   window.isOrderingConnected = () => ordering.connected;
+  window.getSubmissionBadge = getSubmissionBadge;
   return api;
 }

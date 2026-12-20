@@ -3,18 +3,31 @@
      data-sm-sub="What shoppers read on your App Store and Google Play listing before they download."
      data-sm-primary="Save changes">
 
-  <div class="sm-section">
-    <div class="sm-section-label">Store listing</div>
-    <div class="sm-field">
-      <label class="sm-label" for="sm-store-sub">Subtitle</label>
-      <input class="sm-input" id="sm-store-sub" type="text" value="Rewards, menu &amp; ordering">
-    </div>
-    <div class="sm-field">
-      <div class="sm-label">Description
-        <button class="sm-info" type="button" data-tip="The full listing text. Apple allows 4,000 characters; the first three lines are what most people actually read.">i</button>
+  <div class="sm-section" data-app-details-live-card hidden>
+    <div class="sm-section-label">Store listing &amp; assets</div>
+    <div class="sm-redirect-card">
+      <div>
+        <strong>Edited in App submission</strong>
+        <p>Your app name, subtitle, description, keywords, screenshots, icon, and opening screen live in one visual preview so changes go to Como together — without affecting your live app.</p>
       </div>
-      <textarea class="sm-textarea" id="sm-store-desc">Collect Stars every time you eat with us, unlock rewards you actually want, and order ahead so your table is ready when you are.</textarea>
-      <div class="sm-hint">137 / 4,000 characters used.</div>
+      <button class="sm-banner-btn" type="button" data-sm-goto="app-submission">Open App submission →</button>
+    </div>
+  </div>
+
+  <div class="sm-section">
+    <div class="sm-section-label" data-app-details-listing-label>Store listing</div>
+    <div data-app-details-store-fields>
+      <div class="sm-field">
+        <label class="sm-label" for="sm-store-sub">Subtitle</label>
+        <input class="sm-input" id="sm-store-sub" type="text" value="Rewards, menu &amp; ordering">
+      </div>
+      <div class="sm-field">
+        <div class="sm-label">Description
+          <button class="sm-info" type="button" data-tip="The full listing text. Apple allows 4,000 characters; the first three lines are what most people actually read.">i</button>
+        </div>
+        <textarea class="sm-textarea" id="sm-store-desc">Collect Stars every time you eat with us, unlock rewards you actually want, and order ahead so your table is ready when you are.</textarea>
+        <div class="sm-hint">137 / 4,000 characters used.</div>
+      </div>
     </div>
     <div class="sm-row2">
       <div class="sm-field">
@@ -34,7 +47,7 @@
         </select>
       </div>
     </div>
-    <div class="sm-field">
+    <div class="sm-field" data-app-details-keywords-field>
       <label class="sm-label" for="sm-store-keywords">Keywords</label>
       <input class="sm-input" id="sm-store-keywords" type="text" value="loyalty, rewards, restaurant, order ahead, bistro">
       <div class="sm-hint">Comma separated. Only used by the App Store.</div>
