@@ -240,6 +240,15 @@ export function targetForPoint(element, clientX, clientY) {
 export function findCommentTarget(comment) {
   // Prefer the exact selector (more specific); durable anchor is the fallback.
   const selector = comment?.target?.selector;
+  if (document.body.hasAttribute('data-guided-submission')) {
+    // Match the original checklist anchors without changing the stored issues.
+    if (comment.screen === 'submit:merchant:google-invite' && selector === 'li.screen.is-open') {
+      return document.querySelector('#resources .clips');
+    }
+    if (comment.screen === 'submit:merchant:listing' && selector === 'h2.block-title') {
+      return document.querySelector('#work h3');
+    }
+  }
   if (selector) {
     try {
       const element = document.querySelector(selector);

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Como App Builder · App submission</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23262aff' rx='10'/%3E%3Cpath d='M21 10a8 8 0 1 0 0 12' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./guided.css">
+<link rel="stylesheet" href="./review-tools/comments.css">
+</head>
+<body data-comment-screen="submit:merchant:overview" data-guided-submission>
+<svg class="defs" aria-hidden="true"><defs>
+  <symbol id="edit-pencil" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L20.5 7.5a2.1 2.1 0 0 0 0-3l-1-1a2.1 2.1 0 0 0-3 0L4 16ZM14 6l4 4"/></symbol>
+  <symbol id="mail-outline" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="cloud-project" viewBox="0 0 48 48">
+    <path d="M11 36a9 9 0 0 1-1-18 13 13 0 0 1 25-1 10 10 0 0 1 1 19Z" fill="#e7ebff"/>
+    <path d="M15 23h7l3 3h9v14H15z" fill="#fff"/><path d="M15 30h19"/>
+  </symbol>
+  <symbol id="linked-project" viewBox="0 0 48 48">
+    <rect x="13" y="3" width="23" height="41" rx="6" fill="#e7ebff"/><path d="M22 39h5"/>
+    <path d="M26 14h4a6 6 0 1 1 0 12h-4m-4 0h-4a6 6 0 1 1 0-12h4M19 20h10" fill="white" stroke-width="2.4"/>
+  </symbol>
+  <symbol id="project-access" viewBox="0 0 48 48">
+    <path d="M24 4 7 11v10q0 15 17 23 17-8 17-23V11Z" fill="#e7ebff"/>
+    <path d="m16 23 5 5 11-12" stroke-width="3"/>
+  </symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="ready" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8l-4-4m4 4-4 4"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 1.5 3.2 6.6 7.3 1.1-5.3 5.1 1.3 7.2-6.5-3.4-6.5 3.4 1.3-7.2-5.3-5.1 7.3-1.1Z"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
+  <symbol id="device" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M11 18.5h2"/></symbol>
+
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 5v9m0 5v.3"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h3v16H6zm9 0h3v16h-3z"/></symbol>
+  <symbol id="zoom-in" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M13 4h7v7M20 4 9 15m1-10H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></symbol>
+  <symbol id="business-icon" viewBox="0 0 48 48">
+    <path fill="#e4e7ff" d="M8 20h32v21H8z"/>
+    <path fill="white" d="M14 41V29h8v12m6-12h6v6h-6z"/>
+    <path fill="white" d="M5 17 10 7h28l5 10v2a4.75 4.75 0 0 1-9.5 0 4.75 4.75 0 0 1-9.5 0 4.75 4.75 0 0 1-9.5 0A4.75 4.75 0 0 1 5 19Z"/>
+    <path fill="#afc2ff" d="M14.5 17 17 7h7v12a4.75 4.75 0 0 1-9.5 0zm19 0L31 7h7l5 10v2a4.75 4.75 0 0 1-9.5 0Z"/>
+    <path d="M5 17h38M5 41h38"/>
+  </symbol>
+  <symbol id="number-icon" viewBox="0 0 48 48">
+    <rect x="4" y="9" width="40" height="30" rx="6" fill="#e7ebff"/>
+    <rect x="9" y="15" width="16" height="18" rx="3" fill="white"/>
+    <path d="m16 19-2 10m6-10-2 10m-5-7h9m-10 4h9M30 19h8m-8 5h8m-8 5h4"/>
+  </symbol>
+  <symbol id="contact-icon" viewBox="0 0 48 48">
+    <rect x="4" y="8" width="32" height="25" rx="4" fill="#e5e9ff"/>
+    <path fill="white" d="m5 11 13 10a3 3 0 0 0 4 0l13-10q-1-3-3-3H8q-2 0-3 3Z"/>
+    <path d="m5 31 11-11"/>
+    <rect x="26" y="17" width="17" height="26" rx="4" fill="white"/>
+    <path stroke="#869dff" d="M32 21h5m-4 18h3"/>
+  </symbol>
+  <symbol id="website-icon" viewBox="0 0 48 48">
+    <circle cx="22" cy="22" r="17" fill="#e6ebff"/>
+    <ellipse cx="22" cy="22" rx="7.5" ry="17" fill="white"/>
+    <path d="M7 15h30M7 29h17M5 22h33"/>
+    <path fill="white" d="m25 24 18 7-7 3 5 6-3 3-6-6-3 6z"/>
+  </symbol>
+  <symbol id="payment-icon" viewBox="0 0 48 48">
+    <rect x="4" y="10" width="40" height="29" rx="5" fill="#e5e9ff"/>
+    <path fill="#afc2ff" d="M4 17h40v6H4z"/>
+    <path d="M10 32h8m5 0h3"/>
+    <rect x="32" y="28" width="7" height="5" rx="1" fill="white"/>
+  </symbol>
+  <symbol id="ios-device" viewBox="0 0 48 48">
+    <rect x="8" y="4" width="27" height="40" rx="6" fill="#e7ebff"/>
+    <rect x="12" y="10" width="19" height="25" rx="2" fill="white" stroke="none"/>
+    <path d="M18 8h7m-6 32h5"/>
+    <circle cx="33" cy="26" r="11" fill="white"/>
+    <path d="m28 26 4-4m-4 4 4 4m6-4-3-4m3 4-3 4"/>
+  </symbol>
+  <symbol id="play-console" viewBox="0 0 48 48">
+    <rect x="4" y="7" width="40" height="33" rx="5" fill="#e7ebff"/>
+    <path d="M4 16h40M10 12h.1m4 0h.1"/>
+    <path d="M20 21v14l12-7z" fill="white"/>
+  </symbol>
+</defs></svg>
+<header class="top">
+  <div class="brand"><a id="builder-link" href="../?flow=review" aria-label="Back to Review and submit in App Builder" title="Back to Review and submit"><svg aria-hidden="true"><use href="#next"/></svg></a><span class="logo">C</span><strong>Como App Builder</strong><span class="business">Velvet Bistro</span></div>
+  <button class="secondary" id="preview"><svg aria-hidden="true"><use href="#device"/></svg>Preview app</button>
+</header>
+
+<main>
+  <nav class="rail" aria-label="App Builder">
+    <button id="back-design" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Review my app</button>
+    <button id="open-status" aria-controls="drawer" hidden><svg aria-hidden="true"><use href="#clock"/></svg><span><b>Launch status</b><small id="launch-label" aria-live="polite"></small></span><svg aria-hidden="true"><use href="#next"/></svg></button>
+    <div class="steps">
+      <details class="design" open><summary id="summary"></summary><div id="pages"></div></details>
+      <section class="launch" id="launch" aria-label="Current step"></section>
+    </div>
+    <div class="recommend" id="next-action"></div>
+  </nav>
+  <section class="canvas" aria-label="All app screens" tabindex="0"><div class="gallery" id="gallery"></div></section>
+  <section class="drawer" id="drawer" aria-labelledby="drawer-title" inert>
+    <header class="between">
+      <div id="provider-progress" hidden>
+        <div class="provider-count"><b id="provider-title"></b><small id="provider-remaining"></small></div>
+        <ol class="provider-stages" id="provider-stages" aria-labelledby="provider-title"></ol>
+      </div>
+      <button id="get-help" popovertarget="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.1-1.5 2m0 3v.1"/></svg>Get help</button>
+    </header>
+    <aside id="help" popover aria-label="Get help from Como">
+      <div class="help-intro"><b></b><button class="close" autofocus popovertarget="help" popovertargetaction="hide" aria-label="Close help"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+      <p></p>
+      <button class="text email-shortcut" id="email-help" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#mail-outline"/></svg>Email Como Support</button>
+      <div class="support" id="support"></div>
+    </aside>
+    <div class="submission-scroll" id="p-body">
+      <div class="stage">
+        <div class="task-copy">
+          <h2 class="sr" id="drawer-title" tabindex="-1"></h2>
+          <div class="step-head" id="step-head" hidden>
+            <button id="back-step" class="prev"></button>
+            <span id="step-progress"></span>
+          </div>
+          <div class="work" id="work"></div>
+          <div class="send" id="send"></div>
+        </div>
+        <div class="work resources" id="resources"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<section id="ops" aria-label="Small Tool submission" hidden>
+  <header><span class="ops-brand">ST</span><b>Small Tool v3</b><small>Demo data</small></header>
+  <aside><b>Tools</b><button id="ops-submissions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 6h.1M3 12h.1M3 18h.1"/></svg>Submission</button></aside>
+  <div id="ops-page"><div>
+    <h1 tabindex="-1">Submission</h1>
+    <nav aria-label="Submission views">
+      <button data-view="queue">All submissions</button>
+      <button data-view="data">Application data</button>
+      <button data-view="process">Process status</button>
+    </nav>
+    <div id="ops-record"></div>
+  </div></div>
+</section>
+<footer class="lab">
+  <button id="restart" aria-label="Restart demo"><svg aria-hidden="true"><use href="#reset"/></svg><span>Restart</span></button>
+  <nav aria-label="Preview moments">
+    <button class="prev" aria-label="Previous moment"><svg aria-hidden="true"><use href="#next"/></svg></button>
+    <select id="moment" aria-label="Jump to a demo moment"></select>
+    <button aria-label="Next moment"><svg aria-hidden="true"><use href="#next"/></svg></button>
+  </nav>
+  <span id="demo-note">Demo only. Use fictional data.</span>
+  <button class="simulate" id="simulate" hidden>Demo: Como confirms access</button>
+</footer>
+<div id="progress-error" role="alert" hidden></div>
+<dialog id="placement" class="dlg" data-comment-screen="submit:dialog:placement" aria-labelledby="placement-title">
+  <header class="between"><h2 id="placement-title"></h2><button type="button" class="close" aria-label="Close image"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+  <img alt=""><p></p>
+</dialog>
+<dialog id="support-mail" class="dlg" data-comment-screen="submit:dialog:support-mail" aria-labelledby="mail-title">
+  <header class="between"><h2 id="mail-title">Email Como Support</h2><button class="close" aria-label="Close email options"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+  <p>We’ll include your current step:</p>
+  <p class="mail-context" id="mail-context"></p>
+  <p>Choose your support team to open a sample draft. These demo addresses don’t receive mail. Don’t include passwords, keys or verification codes.</p>
+  <div id="mail-contacts"></div>
+</dialog>
+<dialog id="apple-shot" class="dlg" data-comment-screen="submit:dialog:example" aria-labelledby="shot-title">
+  <header class="between"><h2 id="shot-title"></h2><button class="close" aria-label="Close example"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+  <img alt="">
+  <div class="shot-actions"><button id="whole">Wider view</button><button id="detail">Close-up</button></div>
+</dialog>
+<dialog id="watch" class="dlg" data-comment-screen="submit:dialog:guide" aria-labelledby="watch-title">
+  <header class="between"><h2 id="watch-title">How launch works</h2><button class="close" id="close-watch" aria-label="Close video"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+  <div id="watch-content"></div>
+</dialog>
+<dialog id="large" class="dlg" data-comment-screen="submit:dialog:preview" aria-labelledby="large-title">
+  <header class="between"><h2 id="large-title"></h2><div class="inline">
+    <button class="tool prev" id="back" aria-label="Previous screen"><svg aria-hidden="true"><use href="#next"/></svg></button>
+    <button class="tool" id="forward" aria-label="Next screen"><svg aria-hidden="true"><use href="#next"/></svg></button>
+    <button class="close" id="shrink" aria-label="Close preview"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div></header>
+  <div id="big-phone" class="phone"></div>
+</dialog>
+
+<script src="../image-tools.js"></script>
+<script src="./guided-media.js"></script>
+<script src="./guided-phones.js"></script>
+<script src="./guided-archive.js"></script>
+<script src="./guided.js"></script>
+<script defer src="./review-tools/comments.js"></script>
+</body>
+</html>

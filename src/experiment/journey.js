@@ -1,5 +1,6 @@
 import { createJourney, HOME_CHOICES, PAGES, safeURL } from './journey-model.js';
 import { LANGUAGE_CATALOG } from '../prototype/languageState.js';
+import { phoneSnapshot, submissionFields } from '../prototype/reviewGallery.js';
 import { esc } from './journey-copy.js';
 import { templateKeys, homeTemplate, homeSectionInfo, homeNote, soloCardInfo, brandHeadInfo, homeLook, brightFallback, ORDER_CARD } from './home-templates.js';
 import { navIcon } from './nav-icons.js';
@@ -3319,6 +3320,8 @@ export function initFullJourney(ctx) {
         const styles = getComputedStyle(document.body);
         const launch = ctx.exportLaunchScreen?.();
         window.ComoImageTools.saveDesign(name, {
+          phone: phoneSnapshot(ctx),
+          fields: submissionFields(name),
           logo: logoUrl,
           launch: launch?.kind === 'image' && !launch.animated ? launch.url : '',
           colors: { dark: styles.getPropertyValue('--p-card').trim() || '#292232',
@@ -3326,7 +3329,7 @@ export function initFullJourney(ctx) {
             wine: styles.getPropertyValue('--p-accent').trim() || '#6d1f2a' },
         }).then(() => {
           history.replaceState(history.state,'',`${location.pathname}?flow=review`);
-          location.assign(`${import.meta.env.BASE_URL}submit/index.html?from=review&app=${encodeURIComponent(name)}`);
+          location.assign(`${import.meta.env.BASE_URL}submit/guided.html?from=review&app=${encodeURIComponent(name)}`);
         }).catch(error => ctx.showToast?.(error.message, { variant: 'error' }));
         return;
       }
@@ -3499,6 +3502,11 @@ export function initFullJourney(ctx) {
     enterFullEditor();
   } else if (flow === 'review' || flow === 'submit') {
     model.existing({ origin: 'new' });
+    if (flow === 'review' && parent !== window && params.get('submit-sample') === '1') {
+      // Materialize the public sample once, without opening a second gallery inside the submission page.
+      parent.postMessage({ type: 'como:submit:sample', phone: phoneSnapshot(ctx) }, location.origin);
+      return;
+    }
     setStage('review');
   }
   render();

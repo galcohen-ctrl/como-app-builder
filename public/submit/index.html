@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./launch.css?rev=launch-plan">
   <link rel="stylesheet" href="./review-tools/comments.css">
   <script src="../image-tools.js"></script>
+  <script src="./guided-archive.js"></script>
   <script defer src="./review-tools/comments.js"></script>
 </head>
 <body>
@@ -453,32 +454,6 @@ function flashSaved() {
   savedTimer = setTimeout(() => el.classList.remove('show'), saveFailed ? 4000 : 1400);
 }
 const log = (n, text) => n.activity.unshift({ text, at: new Date().toISOString() });
-
-// The full-size icon is too big for localStorage, so the file itself lives in IndexedDB.
-const fileStore = {
-  db: null,
-  open() {
-    this.db ||= new Promise((resolve, reject) => {
-      const req = indexedDB.open('como-launch-mockup', 1);
-      req.onupgradeneeded = () => req.result.createObjectStore('files');
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    return this.db;
-  },
-  async run(mode, work) {
-    const db = await this.open();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('files', mode);
-      const req = work(tx.objectStore('files'));
-      tx.oncomplete = () => resolve(req.result ?? null);
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
-    });
-  },
-  get(key) { return this.run('readonly', s => s.get(key)); },
-  set(key, value) { return this.run('readwrite', s => s.put(value, key)); },
-};
 
 /* What is done, waiting, blocked or next */
 const DEPENDS = { 'apple-invite': 'apple-account', 'apple-key': 'apple-account', 'google-invite': 'google-account', firebase: 'cloud' };
@@ -1863,76 +1838,7 @@ function paneStatus() {
     state.receipt.archived ? h('button', { type: 'button', class: 'link-btn', onclick: e => showSubmittedFiles(state.receipt.id, e.currentTarget) }, icon('download', 'sm'), 'View submitted files') : null];
 }
 
-/* Files made in the browser: a PNG without see-through parts, a ZIP and a one-page PDF */
-const CRC_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
-function crc32(...parts) {
-  let c = 0xffffffff;
-  for (const p of parts) for (let i = 0; i < p.length; i++) c = CRC_TABLE[(c ^ p[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-const ascii = s => Uint8Array.from(s, ch => ch.charCodeAt(0) & 0xff);
-const bytesOf = async blob => new Uint8Array(await blob.arrayBuffer());
-function makeCanvas(w, hh = w) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = hh;
-  return { c, ctx: c.getContext('2d') };
-}
-const toBlob = (c, type = 'image/png', quality = 0.9) => new Promise((resolve, reject) => {
-  c.toBlob(b => (b ? resolve(b) : reject(new Error('Canvas export failed'))), type, quality);
-});
-// Apple rejects a store icon that has an alpha channel, so this writes 8-bit RGB with no alpha at all.
-async function opaquePng(c) {
-  if (typeof CompressionStream !== 'function') return toBlob(c);
-  const { width: w, height: hh } = c, px = c.getContext('2d').getImageData(0, 0, w, hh).data;
-  const raw = new Uint8Array((w * 3 + 1) * hh);
-  for (let y = 0, o = 0, i = 0; y < hh; y++) {
-    raw[o++] = 1;
-    for (let x = 0; x < w; x++, i += 4) {
-      for (let ch = 0; ch < 3; ch++) raw[o++] = (px[i + ch] - (x ? px[i + ch - 4] : 0)) & 0xff;
-    }
-  }
-  const idat = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
-  const chunk = (type, data) => {
-    const out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer), t = ascii(type);
-    dv.setUint32(0, data.length);
-    out.set(t, 4);
-    out.set(data, 8);
-    dv.setUint32(8 + data.length, crc32(t, data));
-    return out;
-  };
-  const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
-  dv.setUint32(0, w);
-  dv.setUint32(4, hh);
-  ihdr.set([8, 2, 0, 0, 0], 8);
-  return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))], { type: 'image/png' });
-}
-function makeZip(entries) {
-  const enc = new TextEncoder(), now = new Date(), parts = [], central = [];
-  const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
-  const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
-  const put = (dv, fields) => fields.forEach(([at, v, n]) => (n === 4 ? dv.setUint32(at, v, true) : dv.setUint16(at, v, true)));
-  let offset = 0;
-  for (const { name, bytes } of entries) {
-    const nm = enc.encode(name), crc = crc32(bytes), local = new DataView(new ArrayBuffer(30)), cen = new DataView(new ArrayBuffer(46));
-    put(local, [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, bytes.length, 4], [22, bytes.length, 4], [26, nm.length, 2]]);
-    put(cen, [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, bytes.length, 4], [24, bytes.length, 4], [28, nm.length, 2], [42, offset, 4]]);
-    parts.push(new Uint8Array(local.buffer), nm, bytes);
-    central.push(new Uint8Array(cen.buffer), nm);
-    offset += 30 + nm.length + bytes.length;
-  }
-  const size = central.reduce((n, p) => n + p.length, 0), end = new DataView(new ArrayBuffer(22));
-  put(end, [[0, 0x06054b50, 4], [8, entries.length, 2], [10, entries.length, 2], [12, size, 4], [16, offset, 4]]);
-  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
-}
+/* One-page PDF */
 // Helvetica and Helvetica-Bold widths for characters 32 to 126, so the PDF can wrap lines itself.
 const HELV = '278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584'.split(' ').map(Number);
 const HELV_B = '278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584'.split(' ').map(Number);
@@ -3039,16 +2945,12 @@ function openHandoff(from) {
       h('pre', { class: 'mail-pre' }, m.body)),
     [h('button', { type: 'button', class: 'btn', onclick: e => copyText(`${m.subject}\n\n${m.body}`, e.currentTarget) }, icon('copy', 'sm'), 'Copy')], from);
 }
-const fileSize = n => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 async function showSubmittedFiles(id, from, direct = false) {
   let snapshot;
   try { snapshot = await fileStore.get(`submitted:${id}`); }
   catch (error) { showAlert(`Couldn’t open the submitted files. ${error.message}`); return; }
   if (!snapshot) { showAlert('The original files are no longer stored in this browser.'); return; }
-  const saveZip = btn => busy(btn, async () => {
-    const files = await Promise.all(snapshot.files.map(async file => ({ name: file.name, bytes: await bytesOf(file.blob) })));
-    download(makeZip(files), `${id}-as-sent.zip`);
-  }, 'ZIP downloaded.');
+  const saveZip = btn => busy(btn, () => downloadSubmittedZip(snapshot), 'ZIP downloaded.');
   if (direct) return saveZip(from);
   const list = h('ul', { class: 'zip-list' }, snapshot.files.map(file => {
     const name = file.name.split('/').pop();
@@ -3074,13 +2976,6 @@ async function openBundle(from) {
     h('div', { class: 'zip-main' }, h('strong', null, f.name.split('/').slice(1).join('/')), h('small', null, f.label)),
     h('span', { class: 'zip-size' }, f.sensitive ? 'Sensitive' : fileSize(f.bytes.length)))),
     h('li', { class: 'zip-total' }, `${files.length} files · ${fileSize(files.reduce((n, f) => n + f.bytes.length, 0))}`));
-}
-function download(blob, name) {
-  const url = URL.createObjectURL(blob), a = h('a', { href: url, download: name, hidden: true });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 async function busy(btn, work, done) {
   btn.disabled = true;

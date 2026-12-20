@@ -5,6 +5,72 @@ import { initInbox } from './inbox.js';
 const PAGE_ACTIONS = new Set(['showPhonePage', 'goToPage']);
 const CONTROL_ACTIONS = new Set(['closeModal', 'openAccountPage', 'openBusinessNameSettings', 'closeReelsModal']);
 
+const SUBMISSION_TEXT = {
+  branding: '.app-top-header .brand-text .name',
+  home: '.greet-row .hello',
+  rewards: '[data-page="rewards"] .brand-text .sub',
+  locations: '[data-page="locations"] .brand-text .sub',
+  menu: '[data-page="menu"] .pm-head-sub, [data-menu-mode="manual"] .pm-hero-sub',
+  more: '[data-page="more"] .brand-text .sub',
+  about: '[data-page="about"] .member-story-content > p:first-of-type',
+  contact: '[data-page="contact"] a[href^="mailto:"] small',
+};
+const ACCOUNT_ACTIVITY = '[data-page="account"] [data-ma-part="activity"]';
+
+export function submissionFields(branding) {
+  const frame = document.getElementById('device-frame');
+  const fields = {};
+  for (const [key, selector] of Object.entries(SUBMISSION_TEXT)) {
+    const node = frame.querySelector(selector);
+    if (node) fields[key] = node.textContent.trim();
+  }
+  return { ...fields, branding, contact: fields.contact || '', account: !!frame.querySelector(ACCOUNT_ACTIVITY) };
+}
+
+function localizeSubmissionPreview(root) {
+  // A stored phone can contain a website preview and remote sample art. Keep the gallery local.
+  const external = url => /^(?:https?:|\/\/|javascript:)/i.test(url) && !url.startsWith(`${location.origin}/`);
+  root.querySelectorAll('iframe, object, embed, script, style, link, base, meta').forEach(node => node.remove());
+  root.querySelectorAll('*').forEach(node => {
+    for (const name of node.getAttributeNames()) {
+      if (name.startsWith('on') || ['srcset', 'data-preview-url', 'formaction'].includes(name)) node.removeAttribute(name);
+      if (['src', 'href', 'xlink:href', 'poster'].includes(name) && external(node.getAttribute(name).trim())) node.removeAttribute(name);
+    }
+    const url = node.style?.backgroundImage.match(/url\(["']?((?:https?:|\/\/)[^"')]+)/i)?.[1];
+    if (url && external(url)) node.style.removeProperty('background-image');
+  });
+
+  const dishes = ['burger', 'ramen', 'poke'];
+  function fallback(node, dish) {
+    if (node.style.backgroundImage.includes('url(') || node.querySelector('img[src]')) return;
+    node.style.backgroundImage = `url("${import.meta.env.BASE_URL}reels/reel-${dish}.jpg")`;
+    node.style.backgroundSize = 'cover';
+    node.style.backgroundPosition = 'center';
+  }
+  root.querySelectorAll('.pc-card-img.beef, .pc-card-img.sushi').forEach(node => {
+    fallback(node, node.classList.contains('beef') ? 'burger' : 'poke');
+  });
+  root.querySelectorAll('.pm-hero, .pm-card-img, .pm-show-img, .pm-list-item .im').forEach((node, index) => {
+    fallback(node, dishes[index % dishes.length]);
+  });
+}
+
+function applySubmissionFields(root, fields) {
+  localizeSubmissionPreview(root);
+  for (const [key, selector] of Object.entries(SUBMISSION_TEXT)) {
+    if (typeof fields[key] !== 'string') continue;
+    root.querySelectorAll(selector).forEach(node => {
+      node.textContent = fields[key];
+      if (key === 'contact') {
+        const link = node.closest('a');
+        if (fields.contact) link.href = `mailto:${fields.contact}`;
+        else link.remove();
+      }
+    });
+  }
+  if (fields.account === false) root.querySelector(ACCOUNT_ACTIVITY)?.remove();
+}
+
 /** Serializable copy of the editor phone (markup, brand tokens, body classes). Also used by experiment/guided/reveal-phones.js. */
 export function phoneSnapshot(ctx) {
   const source = document.getElementById('device-frame');
@@ -303,6 +369,7 @@ export function initReviewPhone(initialPage) {
     });
     const template = document.createElement('template');
     template.innerHTML = payload.html;
+    if (payload.fields) applySubmissionFields(template.content, payload.fields);
     root.replaceChildren(template.content);
     if (currentPage === 'website-link' && websiteVisit) openWebsitePreview(websiteVisit.url, websiteVisit.options, () => {}, websiteVisit.returnPage);
     showPage(currentPage);

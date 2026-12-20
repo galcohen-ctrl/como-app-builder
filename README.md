@@ -8,15 +8,26 @@ A clickable prototype of the Como App Builder, the tool restaurant merchants use
 |---|---|---|
 | **1. Create my app for the first time** | [Open](https://galcohen-ctrl.github.io/como-app-builder/) | Almost done. Setup questions, a private draft, then a guided walk through each screen to Review & submit. |
 | **2. Edit an existing app** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=edit) | Opens the complete Velvet Bistro example in Full editor. Review & submit ends in "Continue to update". |
-| **3. Submit to the App Store and Google Play** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit) | The store launch page for a first app: store accounts, store page and icon, access for Como, then Send to Como and the status tracker. The **Operations** switch shows Como's SmallTool side. |
+| **3. Submit to the App Store and Google Play** | [Open](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit) | First submission: Accounts & access → Store page → Plan your launch → Review & send. After sending, switch between **Operations** and **Merchant view**. |
 
-In use case 1, "Continue to app submission" on Review & submit opens the same launch page with your app's name. `?flow=review` opens a complete first app at Review & submit. The old `?existing=1` link still opens use case 2.
+In use case 1, **Continue to app submission** on Review & submit carries the app's name, screen preview and available design assets into the launch page. `?flow=review` opens a complete first app at Review & submit. The old `?existing=1` link still opens use case 2.
 
 To edit the app you just created, choose **Full editor** in the same tab. Guided setup and Full editor share the draft, Branding and the screen controls. Full editor lets you go straight to any screen without the walkthrough. **Menu bar** changes the tabs. **My account** stays editable even without a tab. On Home, use **Change Home layout in Branding** to switch headers and return to your sections.
 
 In Full editor, drag a tab by its grip in the left rail, or focus the grip and press Alt+Up or Alt+Down. Hover the row or tab to its rename button, then press Enter to start editing. Enter saves and Escape cancels. The phone and guided setup follow the same tab order and names. For nested edits, the second panel keeps the list, the third shows the selected page or section, and the fourth edits an item.
 
-Whether you arrive from **Review & submit** or the [direct submission link](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit), **Build my checklist** uses three answers (Apple, Google Play and D-U-N-S) to choose a starting point and show the relevant guides. An existing account still needs confirmation and an invite. **See all 6 steps** uses the standard checklist. Neither action submits the app. Choose **Demo views → Operations** to look up a business or open a recent submission. Try **Alder Table**: Apple is verifying the business, while Google Play is ready for Ops. **Application data** shows the merchant's project ID and store artwork. **Process status** separates store progress from the internal job. Firebase checks and technical process updates are simulated in this browser; they never call a provider, run a build, or publish an app.
+### Try a first submission
+
+1. Start with **Check my accounts**. Apple and Google Play can progress independently. Guides use example screens, captions and existing demo clips. Viewing a guide does not complete a task. Use only fictional data and the sample Apple file and IDs. Once the accounts, invitations and Cloud/Firebase steps are ready, request an access check and use **Demo: Como confirms access**.
+2. Review the listing languages, store text, artwork and support details. On [Store page review](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit&variant=storeReview) use a pencil, then **Cancel** or **Save & return**. Each store has its own screenshot order. **Confirm store page** sends nothing. Choose one or more countries for both stores.
+3. [Review & send](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit&variant=reviewSend) hands both listings to the Como contact together. Open the receipt or **Back to Builder** to see launch status and edit the app. The submitted summary stays separate.
+4. Open **Operations** or [start with the sample CSM review](https://galcohen-ctrl.github.io/como-app-builder/?flow=submit&variant=csm). **Start review → Approve for preparation** lets the submission team **Start build and testing**. **Merchant view** shows the corresponding status. The demo stops here: the Merchant must confirm timing by email before either store submission. No email, real approval, build or release occurs.
+
+The normal route saves progress in this browser. The footer's scene selector and links with `variant` start illustrative scenarios, not saved requests. Use **Operations / Merchant view** to keep the current request. Sending saves the uploaded originals, listing text, generated artwork and screenshot selection order in **All submissions** in this browser only. Search by business, ID or request and open **Files** to download individual files or a ZIP. Built-in screens are recorded as selections, not exported as store-ready screenshots.
+
+### Earlier checklist and archived requests
+
+The [original checklist](https://galcohen-ctrl.github.io/como-app-builder/submit/index.html) and its [Operations demo](https://galcohen-ctrl.github.io/como-app-builder/submit/index.html?view=ops) remain available for earlier requests and feedback. Their six-step workflow and simulated store controls are separate from the new guided flow. Both can read the same local file archive.
 
 For a new Google Play account, choose **Continue to verification** after the D-U-N-S check. For an existing account, choose **Google needs something from us** to open the same illustrated guide without repeating signup. The prototype relies on the merchant to report verification; viewing the guide never unlocks the invitation. The four invitation illustrations use fictional data. Confirm the email and minimum permissions with the submission team before sending a real invitation.
 
@@ -33,7 +44,7 @@ Still-image uploads apply an optimized centered fit immediately. Choose **Adjust
 - Originals are kept separately in browser IndexedDB, not in the public repository. Reopening an adjustment uses the original rather than repeatedly cropping the last export. Browser storage must be available; failed uploads show an error, and failed adjustments keep their controls open with an error.
 - Reel videos and animated app-opening GIFs keep their motion. Ordering-provider images, help attachments and review-comment screenshots are not merchant artwork and are not cropped.
 - The selected artwork reaches the existing draft, review and submission paths. Editor adjustment controls and warning badges are removed from Member review snapshots. This is a local prototype workflow, not a production asset-storage service.
-- The first-app handoff carries its logo, colours and still app-opening artwork into generated store assets. Store screenshots are still illustrative demo pictures, not captures of the selected app.
+- The first-app handoff carries its logo, colours and still app-opening artwork into generated store assets. Guided previews reuse the Builder's Member screens. The earlier checklist uses illustrative pictures.
 
 ## Leave a comment
 
@@ -80,7 +91,7 @@ src/
   app/            comment anchors for editor elements
   comments/       review comments (GitHub issues)
 public/           font catalog, menu reels, guided-flow images
-  submit/         the store launch page (use case 3): one static HTML page with its CSS, guide pictures and videos
+  submit/         guided.html for first submission; index.html for the earlier checklist; shared archive and review tools
 comment-relay/    Google Apps Script relay for comments
 scripts/          comment download
 ```
@@ -91,4 +102,4 @@ Some internal names are left over from the first experiment: the `src/experiment
 
 - `main` is what the live link shows. Push small changes often, or open a pull request when you want a review first.
 - Run `git pull` before you start, so you build on the latest version.
-- The use-case links work locally too, for example http://127.0.0.1:5290/?flow=edit. Locally, open the launch page as http://127.0.0.1:5290/submit/index.html.
+- The use-case links work locally too, for example http://127.0.0.1:5290/?flow=edit and http://127.0.0.1:5290/?flow=submit.
