@@ -949,7 +949,16 @@ body.jf-deep-edit.l4-open #jf-cl { display: none; }
 body.jf-guided #jf-preview-controls > span { display: none !important; }
 body.jf-guided:not(.jf-multilang) #jf-preview-controls { display: none !important; }
 body.jf-guided:not(.jf-full) #preview-area > .px-preview-state { display: none !important; }
-body.jf-full #preview-area > .px-preview-state { align-self: center; margin: 12px 0; }
+body.jf-full #preview-area > .px-preview-state { flex: none; align-self: center; margin: 12px 0; }
+body.jf-full[data-bridge-stage="editor"] .preview-area:not(.launch-preview-active) {
+  justify-content: flex-start;
+  padding-top: 14px;
+  padding-bottom: 24px;
+  overflow-y: auto;
+}
+body.jf-full[data-bridge-stage="editor"] #preview-area > .px-preview-state {
+  margin: 0 0 14px;
+}
 body.jf-full .px-preview-label { display: none; }
 body.jf-guided #bridge-header nav [data-j-action="plan"],
 body.jf-guided #bridge-header nav [data-j-action="editor"] { border-color: transparent; background: none; box-shadow: none; color: var(--muted); font-weight: 600; }
