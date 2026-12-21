@@ -47,12 +47,21 @@ export function initPromoWidgets(ctx) {
         label: `Promo Card · ${field}`, visible: () => pcWidget?.isConnected && !pcWidget.closest('.hidden-slot') && pcCards.includes(card) && card.visible,
         set: value => { card[field] = value; pcRenderPhone(); markDirty(); },
       })));
-      const visCards = pcCards.filter(c => c.visible);
+      const er = window.__comoEditRules;
+      const visCards = er
+        ? pcCards.map((c) => ({ card: c, ev: er.evaluatePromoCard(cfg.key, c) })).filter((x) => x.ev.visible || x.ev.ghost)
+        : pcCards.filter((c) => c.visible).map((c) => ({ card: c, ev: null }));
       pcCarousel.innerHTML = '';
-      visCards.forEach(c => {
+      visCards.forEach(({ card: c, ev }) => {
         const card = document.createElement('div');
-        card.className = 'pc-card';
+        card.className = 'pc-card' + (ev?.ghost ? ' er-ghost' : '');
         card.dataset.pcCard = c.id;
+        if (ev?.ghost) {
+          const badge = document.createElement('span');
+          badge.className = 'er-ghost-badge';
+          badge.innerHTML = (ev.expired || ev.scheduled ? er.icCal : er.icUsers) + escHtml(ev.reason);
+          card.appendChild(badge);
+        }
         const img = document.createElement('div');
         img.className = 'pc-card-img';
         if (c.imgData) {
@@ -123,13 +132,21 @@ export function initPromoWidgets(ctx) {
 
     function pcRenderItemList() {
       if (!pcItemsList) return;
+      const er = window.__comoEditRules;
       pcItemsList.innerHTML = '';
       pcCards.forEach((c, idx) => {
+        const ruleKey = 'promo:' + cfg.key + ':' + c.id;
+        const ev = er ? er.evaluatePromoCard(cfg.key, c) : null;
+        const metaTxt = ev?.expired ? 'Ended ' + new Date(ev.rule.end + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+          : ev?.scheduled ? 'Starts ' + new Date(ev.rule.start + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+          : '';
         const row = document.createElement('div');
-        row.className = 'pc-item';
+        row.className = 'pc-item' + (ev?.expired ? ' er-expired' : '');
         row.dataset.pcIdx = idx;
         row.innerHTML = '<span class="handle">⠿</span>'
-          + '<span class="pc-item-name">' + escHtml(c.headline || 'Untitled card') + '</span>'
+          + (er ? '<span class="er-item-name-wrap"><span class="pc-item-name">' + escHtml(c.headline || 'Untitled card') + '</span>' + (metaTxt ? '<span class="er-item-meta">' + escHtml(metaTxt) + '</span>' : '') + '</span>'
+            : '<span class="pc-item-name">' + escHtml(c.headline || 'Untitled card') + '</span>')
+          + (er ? er.dotsHtml(ruleKey) : '')
           + '<button class="pc-vis ' + (c.visible ? 'on' : '') + '" title="Toggle visibility"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 10s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="10" cy="10" r="3"/></svg></button>'
           + '<button class="pc-del" title="Delete card"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6v10a1 1 0 001 1h6a1 1 0 001-1V6"/></svg></button>'
           + '<span class="pc-item-chev">›</span>';
@@ -177,6 +194,7 @@ export function initPromoWidgets(ctx) {
       pcPaintImageState(c.imgData);
       // The card list stays open in the third panel; the individual card editor
       // opens one level deeper in the fourth panel.
+      window.__comoEditRules?.setActiveL4('promo:' + cfg.key + ':' + c.id, c.headline || 'Untitled card');
       openL4Panel(pcEditDrill);
       if (pcItemsList) {
         pcItemsList.querySelectorAll('.pc-item').forEach((r, i) => r.classList.toggle('l3-active', i === idx));
@@ -391,6 +409,7 @@ export function initPromoWidgets(ctx) {
     if (pcCardBack) {
       pcCardBack.addEventListener('click', () => {
         pcEditIdx = null;
+        window.__comoEditRules?.clearActiveL4();
         // In a hosted custom page the card and its list share L4.
         if (pcDrill?.closest('body.jf-full #l4-body')) openL4Panel(pcDrill);
         else closeL4Panel();
@@ -437,6 +456,11 @@ export function initPromoWidgets(ctx) {
     pcRenderPhone();
     pcRenderItemList();
     pcUpdateCount();
+    document.addEventListener('como:edit-rules-changed', () => {
+      if (!pcWidget?.isConnected) return;
+      pcRenderPhone();
+      pcRenderItemList();
+    });
     memberRenderer(ctx, () => { if (pcWidget?.isConnected) pcRenderPhone(); });
     return { cards: pcCards, renderPhone: pcRenderPhone };
   }
@@ -501,12 +525,14 @@ export function initPromoWidgets(ctx) {
     setTimeout(() => document.addEventListener('mousedown', close), 0);
   }
 
+  const editFlow = new URLSearchParams(location.search).get('flow') === 'edit' || new URLSearchParams(location.search).get('existing') === '1';
   initPromoCards({
     key: 'promo-cards', idp: 'pc', drill: 'promo-cards', editDrill: 'pc-card-edit',
     seed: [
       { id: 0, headline: 'Black Angus Special', desc: '20% OFF Tonight — prime cut, chef-selected, served with truffle jus', img: 'beef', imgData: null, action: 'menu', btnText: 'View Menu →', visible: true },
       { id: 1, headline: 'Artisan Chocolate', desc: 'Free with $80 spend — dark 72% single-origin from our pastry chef', img: 'choc', imgData: null, action: 'rewards', btnText: 'Order Now →', visible: true },
       { id: 2, headline: 'Premium Sushi Night', desc: 'Omakase 12-course, reservations open this Friday', img: 'sushi', imgData: null, action: 'none', btnText: 'Reserve Table →', visible: true },
+      ...(editFlow ? [{ id: 3, headline: 'Autumn Truffle', desc: 'Seasonal tasting menu — ended Nov 30', img: 'beef', imgData: null, action: 'menu', btnText: 'See Menu →', visible: true }] : []),
     ]
   });
 

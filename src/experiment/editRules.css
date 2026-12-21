@@ -1,0 +1,869 @@
+/* Edit Existing App (?flow=edit): locked v3 Audience, Dates, Loyalty scheme,
+   Home row cleanup, and preview controls. Scoped to body.er-enabled so create,
+   review, and submit flows remain untouched. */
+
+/* ---------- 1. Home list (Panel 2): remove sub-text lines & prevent truncation ---------- */
+body.er-enabled #jf-lc-list .jf-lc-row .jf-lc-text small:not(.jf-lc-flag),
+body.er-enabled #jf-lc-add .jf-lc-text small {
+  display: none !important;
+}
+body.er-enabled #jf-lc-list .jf-lc-row .jf-lc-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  min-height: 54px;
+}
+body.er-enabled #jf-lc-list .jf-lc-row .jf-wk-mini {
+  flex: none;
+}
+body.er-enabled #jf-lc-list .jf-lc-row .jf-lc-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+body.er-enabled #jf-lc-list .jf-lc-row .jf-wk-chev {
+  flex: none;
+  margin-left: 2px;
+}
+body.er-enabled .er-row-dots {
+  margin-left: 4px;
+  margin-right: 2px;
+}
+body.er-enabled #jf-lc-list .jf-lc-row .jf-lc-text b,
+body.er-enabled #jf-lc-add .jf-lc-text b {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+  font-size: 13px;
+}
+body.er-enabled .jf-wk-addrow {
+  min-height: 54px;
+}
+/* Ensure L3 / L4 headers & item names never truncate with ellipsis */
+body.er-enabled .jf-sp-title,
+body.er-enabled .cp-detail-title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+body.er-enabled #l3-body .pc-item,
+body.er-enabled #l4-body .pc-item {
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 8px;
+}
+body.er-enabled #l3-body .pc-item-name,
+body.er-enabled #l4-body .pc-item-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+/* Keep wider readable columns when L4 is open so names stay crisp on one or two lines */
+@media (min-width: 1181px) {
+  html body.er-enabled.jf-sp-open.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l3-open:not(.l4-open) .workspace {
+    grid-template-columns: 204px minmax(286px, 332px) minmax(320px, 360px) 0 minmax(320px, 1fr) !important;
+  }
+  html body.er-enabled.jf-sp-l4.bridge-experiment[data-bridge-stage="editor"].bridge-tools-open.l4-open .workspace {
+    grid-template-columns: 0 minmax(260px, 300px) minmax(300px, 330px) minmax(290px, 320px) minmax(310px, 1fr) !important;
+  }
+}
+
+/* ---------- 2. Quiet passive rule indicators vs primary eye/trash actions ---------- */
+.er-row-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: rgba(105, 110, 130, 0.44);
+  margin-left: auto;
+  margin-right: 4px;
+  flex: none;
+  pointer-events: none;
+}
+.er-row-dots svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+.er-item-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 3px;
+  padding-right: 6px;
+  border-right: 1px solid var(--line-soft, #e8e8f0);
+  color: rgba(105, 110, 130, 0.46);
+  flex: none;
+  pointer-events: none;
+}
+.er-item-dots svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+/* Primary actions stay clearly stronger than passive rule indicators */
+body.er-enabled .pc-item .pc-vis,
+body.er-enabled .pc-item .pc-del {
+  width: 24px;
+  height: 24px;
+  color: #4f546b;
+  flex: none;
+}
+body.er-enabled .pc-item .pc-vis svg,
+body.er-enabled .pc-item .pc-del svg {
+  width: 15px;
+  height: 15px;
+}
+body.er-enabled .pc-item.er-expired {
+  opacity: 0.64;
+}
+body.er-enabled .pc-item.er-expired .pc-item-name {
+  color: var(--muted, #696e82);
+}
+.er-item-meta {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 560;
+  color: #8b6830;
+  margin-top: 2px;
+  line-height: 1.2;
+}
+.er-item-name-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ---------- 3. Header icon buttons (Users / Calendar) in L3 & L4 ---------- */
+.er-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex: none;
+}
+.er-icon-btn {
+  width: 30px;
+  height: 30px;
+  min-height: 0 !important;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted, #696e82);
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out, ease), color 140ms var(--ease-out, ease), transform 120ms var(--ease-out, ease);
+}
+.er-icon-btn:active { transform: scale(0.94); }
+.er-icon-btn svg { width: 15.5px; height: 15.5px; }
+.er-icon-btn.active {
+  background: var(--como-soft, #f1ebfd);
+  color: var(--como, #6d28d9);
+  border-color: color-mix(in srgb, var(--como, #6d28d9) 28%, transparent);
+}
+.er-icon-btn .er-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--como, #6d28d9);
+  border: 1.5px solid #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .er-icon-btn:not(.active):hover {
+    background: #f2f3f9;
+    color: var(--ink, #171923);
+  }
+}
+
+/* Hide legacy inline "Expires on" field inside Menu Reels L4 (replaced by Calendar popover) */
+body.er-enabled #mr-item-expires,
+body.er-enabled .cp-field:has(#mr-item-expires) {
+  display: none !important;
+}
+
+/* ---------- 4. Floating origin-aware Audience / Dates popover ---------- */
+.er-popover {
+  position: fixed;
+  width: 274px;
+  max-width: calc(100vw - 24px);
+  background: #fff;
+  border: 1px solid var(--line, #e4e7f0);
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(15, 18, 40, 0.08), 0 18px 40px rgba(15, 18, 40, 0.16);
+  padding: 13px;
+  z-index: 900;
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(0.96) translateY(-4px);
+  pointer-events: none;
+  transition: opacity 140ms var(--ease-out, ease), transform 160ms var(--ease-out, ease);
+}
+.er-popover.open {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+}
+.er-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.er-pop-head b {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink, #171923);
+}
+.er-pop-clear {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--como, #6d28d9);
+  cursor: pointer;
+}
+.er-pop-status {
+  font-size: 11px;
+  line-height: 1.38;
+  color: #7a4d00;
+  background: #fff8eb;
+  border: 1px solid #f2dfb3;
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin-bottom: 9px;
+}
+.er-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #f1f2f7;
+  padding: 3px;
+  border-radius: 9px;
+  gap: 2px;
+}
+.er-seg button {
+  border: none;
+  background: transparent;
+  padding: 6.5px 5px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 620;
+  color: var(--muted, #696e82);
+  cursor: pointer;
+}
+.er-seg button.active {
+  background: #fff;
+  color: var(--ink, #171923);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(15, 18, 40, 0.09);
+}
+.er-tag-search {
+  width: 100%;
+  border: 1px solid var(--line, #e4e7f0);
+  border-radius: 8px;
+  padding: 6.5px 9px;
+  font-size: 12px;
+  margin: 8px 0 6px;
+  background: #fafbfe;
+  color: var(--ink, #171923);
+}
+.er-tag-list {
+  max-height: 176px;
+  overflow-y: auto;
+}
+.er-tag-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 6px 5px;
+  border-radius: 7px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--ink, #171923);
+  cursor: pointer;
+}
+.er-tag-opt:hover { background: #f4f5fc; }
+.er-tag-opt.deleted { color: #b42346; }
+.er-tag-chk {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1.5px solid #c9cddc;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: transparent;
+  flex: none;
+  background: #fff;
+}
+.er-tag-opt.sel .er-tag-chk {
+  background: var(--como, #6d28d9);
+  border-color: var(--como, #6d28d9);
+  color: #fff;
+}
+.er-tag-opt.deleted.sel .er-tag-chk {
+  background: #b42346;
+  border-color: #b42346;
+}
+.er-tag-cnt {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted, #8a8fa3);
+  font-variant-numeric: tabular-nums;
+}
+.er-popover.is-dates {
+  width: 396px;
+}
+.er-cal-layout {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.er-cal-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 10px;
+  border-right: 1px solid var(--line-soft, #eef0f6);
+}
+.er-cal-preset {
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  padding: 6.5px 8px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 540;
+  color: var(--muted, #5c6278);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out, ease), color 120ms var(--ease-out, ease);
+}
+.er-cal-preset:hover {
+  background: #f4f5fa;
+  color: var(--ink, #171923);
+}
+.er-cal-preset.active {
+  background: #171923;
+  color: #fff;
+  font-weight: 640;
+}
+.er-cal-main {
+  min-width: 0;
+}
+.er-cal-readout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.er-cal-pill {
+  border: 1px solid var(--line, #e4e7f0);
+  background: #fafbfe;
+  border-radius: 8px;
+  padding: 5px 8px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  transition: border-color 120ms var(--ease-out, ease), background-color 120ms var(--ease-out, ease);
+}
+.er-cal-pill span {
+  font-size: 9.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #7d8296);
+}
+.er-cal-pill b {
+  font-size: 11px;
+  font-weight: 620;
+  color: var(--muted, #8a8fa3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.er-cal-pill.set b {
+  color: var(--ink, #171923);
+}
+.er-cal-pill.focus {
+  border-color: #171923;
+  background: #fff;
+}
+.er-cal-arrow {
+  font-size: 11px;
+  color: #9ba0b4;
+}
+.er-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.er-cal-month {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink, #171923);
+  letter-spacing: -0.01em;
+}
+.er-cal-nav-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  color: var(--muted, #5c6278);
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out, ease), border-color 120ms var(--ease-out, ease), color 120ms var(--ease-out, ease);
+}
+.er-cal-nav-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.er-cal-nav-btn:hover {
+  background: #f4f5fa;
+  border-color: var(--line, #e4e7f0);
+  color: var(--ink, #171923);
+}
+.er-cal-dow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  margin-bottom: 3px;
+}
+.er-cal-dow span {
+  font-size: 10.5px;
+  font-weight: 560;
+  color: #8a8fa3;
+  padding: 2px 0;
+}
+.er-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 2px;
+}
+.er-cal-empty {
+  height: 31px;
+}
+.er-cal-day {
+  position: relative;
+  height: 31px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 520;
+  color: var(--ink, #171923);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+.er-cal-day:hover {
+  background: #f1f2f7;
+}
+.er-cal-day[data-today]::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: var(--como, #6d28d9);
+}
+.er-cal-day[data-in-range] {
+  border-radius: 0;
+  background: #f0f1f6;
+  color: var(--ink, #171923);
+}
+.er-cal-day[data-in-range][data-preview] {
+  background: #f4f5fa;
+}
+.er-cal-day[data-selected] {
+  background: #171923;
+  color: #fff;
+  font-weight: 660;
+}
+.er-cal-day[data-selected][data-today]::after {
+  background: #fff;
+}
+.er-cal-day[data-range-start] {
+  border-radius: 7px 0 0 7px;
+}
+.er-cal-day[data-range-end] {
+  border-radius: 0 7px 7px 0;
+}
+.er-cal-day[data-range-single] {
+  border-radius: 7px;
+}
+.er-cal-day:focus-visible {
+  outline: 2px solid var(--como, #6d28d9);
+  outline-offset: -2px;
+  z-index: 1;
+}
+.er-pop-hint {
+  font-size: 11px;
+  color: var(--muted, #696e82);
+  margin-top: 7px;
+  line-height: 1.38;
+}
+.er-pop-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line-soft, #eef0f6);
+}
+.er-pop-summary {
+  font-size: 11px;
+  color: var(--muted, #696e82);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.er-pop-done {
+  border: none;
+  background: var(--como, #6d28d9);
+  color: #fff;
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 660;
+  cursor: pointer;
+  flex: none;
+}
+
+/* ---------- 5. Points card: clean 3-way Loyalty Scheme (no Audience/Dates) ---------- */
+/* Hide the redundant top thumbnail picker & emptied header line on Points card */
+body.er-enabled #jf-sp-start:has([data-key="profile"]),
+body.er-enabled [data-detail="profile"] > .cp-detail-header,
+body.er-enabled [data-detail="profile"] .cp-header-switch {
+  display: none !important;
+}
+.er-scheme-box {
+  padding: 0 0 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft, #f0f0f6);
+}
+.er-scheme-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted, #696e82);
+  margin-bottom: 6px;
+}
+.er-scheme-note {
+  font-size: 11px;
+  color: var(--muted, #696e82);
+  margin: 6px 0 10px;
+  line-height: 1.38;
+}
+.er-tier-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line-soft, #f0f0f6);
+  background: transparent;
+  padding: 11px 0 4px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink, #171923);
+  cursor: pointer;
+  text-align: left;
+}
+.er-tier-row-btn span:last-child {
+  font-size: 12px;
+  color: var(--muted, #696e82);
+  font-weight: 550;
+}
+.er-tb-field { margin-bottom: 12px; }
+.er-tb-field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 640;
+  color: var(--ink, #171923);
+  margin-bottom: 4px;
+}
+.er-tb-field label small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted, #696e82);
+}
+
+/* Visits stamps + Tiers badge on the existing --p-* loyalty card */
+.er-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(212, 166, 72, 0.16);
+  color: #8f620c;
+  margin-bottom: 6px;
+}
+body.tpl-2 .er-tier-badge {
+  background: rgba(212, 166, 72, 0.22);
+  color: #f3ce78;
+}
+.er-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.er-stamp {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--p-text, #1d1d28) 22%, transparent);
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  color: transparent;
+}
+.er-stamp.on {
+  background: var(--p-accent, #6d28d9);
+  border-color: var(--p-accent, #6d28d9);
+  color: #fff;
+}
+.loyalty-card[data-loyalty="stamps"] .lc-ring,
+.loyalty-card[data-loyalty="stamps"] .lc-bar {
+  display: none !important;
+}
+.loyalty-card[data-loyalty="off"] .lc-ring,
+.loyalty-card[data-loyalty="off"] .lc-next {
+  display: none !important;
+}
+
+/* ---------- 6. Preview stage: ONE upgraded "Viewing as ▾" dropdown menu ---------- */
+body.er-enabled #preview-area > .px-preview-state {
+  display: none !important;
+}
+.er-preview-controls {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  flex: none;
+  margin: 0 0 12px;
+  order: -1;
+  z-index: 20;
+}
+.er-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(20, 22, 45, 0.1);
+  border-radius: 999px;
+  padding: 5.5px 11px 5.5px 13px;
+  box-shadow: 0 4px 12px rgba(15, 18, 40, 0.06);
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--muted, #696e82);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out, ease), background-color 140ms var(--ease-out, ease), box-shadow 140ms var(--ease-out, ease);
+}
+.er-view-btn b {
+  font-weight: 700;
+  color: var(--ink, #171923);
+}
+.er-view-btn .er-chev {
+  width: 12px;
+  height: 12px;
+  color: var(--muted, #696e82);
+  transition: transform 140ms var(--ease-out, ease);
+}
+.er-view-btn.open .er-chev {
+  transform: rotate(180deg);
+}
+.er-view-btn.has-hidden-on {
+  border-color: color-mix(in srgb, var(--como, #6d28d9) 34%, transparent);
+  background: #fff;
+}
+.er-view-ind {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: var(--como-soft, #f1ebfd);
+  color: var(--como, #6d28d9);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.er-view-ind svg {
+  width: 10.5px;
+  height: 10.5px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .er-view-btn:hover {
+    border-color: rgba(20, 22, 45, 0.22);
+    background: #fff;
+  }
+}
+.er-view-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px) scale(0.97);
+  transform-origin: top center;
+  min-width: 210px;
+  background: #fff;
+  border: 1px solid var(--line, #e4e7f0);
+  border-radius: 13px;
+  box-shadow: 0 4px 12px rgba(15, 18, 40, 0.08), 0 18px 40px rgba(15, 18, 40, 0.16);
+  padding: 5px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 400;
+  transition: opacity 140ms var(--ease-out, ease), transform 160ms var(--ease-out, ease);
+}
+.er-view-menu.open {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+  pointer-events: auto;
+}
+.er-menu-opt {
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--ink, #171923);
+  text-align: left;
+  cursor: pointer;
+}
+.er-menu-opt:hover { background: #f4f5fc; }
+.er-menu-opt.active {
+  background: var(--como-soft, #f1ebfd);
+  color: var(--como, #6d28d9);
+  font-weight: 680;
+}
+.er-menu-chk {
+  width: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--como, #6d28d9);
+  text-align: center;
+  flex: none;
+}
+.er-menu-sep {
+  height: 1px;
+  background: var(--line-soft, #eef0f6);
+  margin: 5px 4px;
+}
+.er-menu-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink, #171923);
+  cursor: pointer;
+  user-select: none;
+}
+.er-menu-toggle:hover { background: #f4f5fc; }
+.er-menu-toggle input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--como, #6d28d9);
+  cursor: pointer;
+  flex: none;
+}
+.er-menu-cnt {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted, #696e82);
+  background: #f1f2f7;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft dashed ghost appearance on the phone preview when "Show hidden" is ON */
+.er-ghost {
+  position: relative;
+  opacity: 0.68 !important;
+  outline: 1.5px dashed #b2b8cf !important;
+  outline-offset: -1px;
+  filter: grayscale(0.5);
+}
+.er-ghost-badge {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 8px 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d7dbe8;
+  color: #4f546b;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.er-ghost-badge svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+.er-widget-hidden {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .er-popover, .er-icon-btn { transition-duration: 1ms !important; }
+}

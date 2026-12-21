@@ -527,6 +527,8 @@ export function initOrderingWidgets(ctx) {
   const mrItemsList = document.getElementById('mr-items-list');
 
   function activeReels() {
+    const er = window.__comoEditRules;
+    if (er) return state.menuReels.items.filter((r) => er.evaluateReel(r).visible);
     const now = new Date();
     return state.menuReels.items.filter((r) => {
       if (!r.visible) return false;
@@ -704,14 +706,22 @@ export function initOrderingWidgets(ctx) {
 
   function renderReelsList() {
     if (!mrItemsList) return;
+    const er = window.__comoEditRules;
     mrItemsList.innerHTML = '';
     state.menuReels.items.forEach((reel, idx) => {
       const row = document.createElement('div');
-      row.className = 'pc-item';
-      const expired = reel.expires && new Date(reel.expires) < new Date();
+      const ruleKey = 'reel:' + reel.id;
+      const ev = er ? er.evaluateReel(reel) : null;
+      const expired = ev ? ev.expired : (reel.expires && new Date(reel.expires) < new Date());
+      const metaTxt = ev?.expired ? 'Ended ' + new Date(ev.rule.end + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        : ev?.scheduled ? 'Starts ' + new Date(ev.rule.start + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        : (!er && expired ? 'Expired' : '');
+      row.className = 'pc-item' + (expired ? ' er-expired' : '');
       row.innerHTML =
         '<span class="handle">⠿</span>'
-        + '<span class="pc-item-name">' + escHtml(reel.title) + (expired ? ' <em>(expired)</em>' : '') + '</span>'
+        + (er ? '<span class="er-item-name-wrap"><span class="pc-item-name">' + escHtml(reel.title) + '</span>' + (metaTxt ? '<span class="er-item-meta">' + escHtml(metaTxt) + '</span>' : '') + '</span>'
+          : '<span class="pc-item-name">' + escHtml(reel.title) + (expired ? ' <em>(expired)</em>' : '') + '</span>')
+        + (er ? er.dotsHtml(ruleKey) : '')
         + '<button class="pc-vis ' + (reel.visible ? 'on' : '') + '"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 10s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="10" cy="10" r="3"/></svg></button>'
         + '<button class="pc-del"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6v10a1 1 0 001 1h6a1 1 0 001-1V6"/></svg></button>'
         + '<span class="pc-item-chev">›</span>';
@@ -754,6 +764,7 @@ export function initOrderingWidgets(ctx) {
     document.getElementById('mr-item-expires').value = reel.expires || '';
     const reelsPanel = document.querySelector('[data-detail="menu-reels"]');
     if (reelsPanel.parentElement.id !== 'l3-body' || !reelsPanel.classList.contains('show')) openL3Panel(reelsPanel);
+    window.__comoEditRules?.setActiveL4('reel:' + reel.id, reel.title || 'Edit reel');
     openL4Panel(document.querySelector('[data-detail="mr-item-edit"]'));
   }
 
@@ -923,7 +934,12 @@ export function initOrderingWidgets(ctx) {
     wireReelMedia();
     document.getElementById('mr-item-back')?.addEventListener('click', () => {
       state.menuReels.editing = null;
+      window.__comoEditRules?.clearActiveL4();
       closeL4Panel();
+    });
+    document.addEventListener('como:edit-rules-changed', () => {
+      renderReelsList();
+      renderReelsStack();
     });
   }
 

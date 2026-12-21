@@ -2,6 +2,7 @@ import { createJourney, HOME_CHOICES, PAGES, safeURL } from './journey-model.js'
 import { LANGUAGE_CATALOG } from '../prototype/languageState.js';
 import { phoneSnapshot, submissionFields } from '../prototype/reviewGallery.js';
 import { initLiveLaunch } from './live-launch.js';
+import { initEditRules } from './editRules.js';
 import { esc } from './journey-copy.js';
 import { templateKeys, homeTemplate, homeSectionInfo, homeNote, soloCardInfo, brandHeadInfo, homeLook, brightFallback, ORDER_CARD } from './home-templates.js';
 import { navIcon } from './nav-icons.js';
@@ -1282,6 +1283,7 @@ export function initFullJourney(ctx, launch) {
     const doneLabel = ui.full ? 'Done' : following ? `Looks good · Next: ${esc(following.label)}` : 'Looks good · Review your app';
     const foot = walking
       ? `<div class="jf-lc-foot is-walk"><span class="jf-lc-prog">${done} of ${walk.length} checked</span><button type="button" class="jf-qlink" id="jf-lc-stop" data-j-action="lc-stop">Stop checking</button></div>`
+      : ui.full && !a.backTo?.() ? ''
       : `<div class="jf-lc-foot">${button('lc-skip', doneLabel, 'id="jf-lc-skip"', !st.open)}${walk.length && !ui.full ? button('lc-walk', 'Check one by one', 'id="jf-lc-walk"') : ''}</div>`;
     return `<div class="jf-qcard jf-lc ${walking ? 'is-walking' : ''}"><div class="jf-lc-body">
         <div class="jf-qhead"><span>${walking ? `Your ${noun} · checking ${st.idx + 1} of ${walk.length}` : `Your ${noun} · ${count} ${count === 1 ? one : many}`}</span></div>
@@ -1430,7 +1432,9 @@ export function initFullJourney(ctx, launch) {
       ? `<div class="jf-wk-banner is-on" role="status"><span class="jf-wk-feet">${FEET}</span><span class="jf-wk-banner-text"><b>Walking you through your ${noun}</b><small>${st.step === 'q' ? st.qi + 1 : total} of ${total} · ${st.step === 'q' ? esc(walkName(a, at)) : addText}</small></span><button type="button" class="jf-wk-stop" id="jf-wk-stop" data-j-action="wk-stop">Stop</button></div>`
       : `<button type="button" class="jf-wk-footwalk" id="jf-wk-walk" data-j-action="wk-walk"><span class="jf-wk-feet">${FEET}</span><span class="jf-wk-banner-text"><b>${st.walked ? 'Walk me through it again' : 'Walk me through it'}</b><small>${total} question${total === 1 ? '' : 's'} · about ${minutes} min</small></span><span class="jf-wk-footgo" aria-hidden="true">›</span></button>`;
     // Blue unless the walk, a settings panel or a "what to fix" message already has the strong button on screen.
-    const forward = button('lc-skip', ui.full ? (back ? `Back to ${esc(back)}` : 'Done') : `Looks good · ${back ? `Back to ${esc(back)}` : `Next: ${nextLabel}`} →`, 'id="jf-q-forward"', !walking && !st.open && !st.flag);
+    // In Full editor (?flow=edit), edits save live and "Update my app" is the primary CTA, so top-level screens drop the redundant Done footer.
+    const footHtml = ui.full && !back && !walking ? ''
+      : `<div class="jf-lc-foot is-walk">${walkCtl}${button('lc-skip', ui.full ? (back ? `Back to ${esc(back)}` : 'Done') : `Looks good · ${back ? `Back to ${esc(back)}` : `Next: ${nextLabel}`} →`, 'id="jf-q-forward"', !walking && !st.open && !st.flag)}</div>`;
     // "Add a section" is a row of the list (Gal, Nov 30), lined up with the sections' pictures.
     const add = canAdd ? `<div class="jf-lc-add jf-wk-addwrap ${addOn ? 'is-on' : ''}" id="jf-lc-addwrap"><button type="button" class="jf-wk-addrow" id="jf-lc-add" data-j-action="lc-dd" aria-expanded="${st.dd}" aria-controls="jf-wk-pop"><span class="jf-wk-mini is-add" aria-hidden="true">${LC_ICON.plus}</span><span class="jf-lc-text"><b>${addText}</b><small>${addOn ? 'Pick one on the right' : addSub}</small></span></button>
           ${st.dd ? `<div class="jf-wk-pop ${pics(a) ? '' : 'is-text'}" id="jf-wk-pop" role="dialog" aria-label="${addText}"><div class="jf-wk-pophead"><b>${addText}</b><button type="button" class="jf-wk-popx" data-j-action="lc-dd" aria-label="Close">✕</button></div><p>${popHint}</p>${walkTiles(a, { pop: true })}</div>` : ''}</div>` : '';
@@ -1439,7 +1443,7 @@ export function initFullJourney(ctx, launch) {
         <p class="jf-qwhy">${why}${a.screen === 'home' && !walking ? ' <button type="button" class="jf-qlink" id="jf-change-layout" data-j-action="change-layout">Change Home layout in Branding</button>' : ''}</p>
         ${st.flag ? flagAlert(a, st.flag) : ''}
         <div class="jf-lc-box"><ol class="jf-lc-list" id="jf-lc-list" aria-labelledby="jf-q-title">${rows.map(row).join('')}</ol>${add}</div></div>
-      <div class="jf-lc-foot is-walk">${walkCtl}${forward}</div></div>`;
+      ${footHtml}</div>`;
   }
   // The walk's third column: the question on top, Vision's real settings folded below it ("More: …" unfolds them).
   function walkFields(a, key) {
@@ -3080,7 +3084,7 @@ export function initFullJourney(ctx, launch) {
     const inDeck = wizardMode && ui.question === 'home';
     if (inDeck) { ctx.reorderPhoneWidgets?.(); model.syncHomeLayout(); }
     document.body.classList.toggle('jf-multilang', languages().length > 1);
-    requestAnimationFrame(() => { applyDensity(); markNext(); syncTranslationPhone(); syncHomePins(); syncScanCard(); fitReveal(); qHighlight(); syncListPins(); syncOrientation(); syncThemeLocks(); });
+    requestAnimationFrame(() => { applyDensity(); markNext(); syncTranslationPhone(); syncHomePins(); syncScanCard(); fitReveal(); qHighlight(); syncListPins(); syncOrientation(); syncThemeLocks(); window.__comoEditRules?.sync(); });
     if (inDeck) setTimeout(syncHomePins, 350);
     surface.hidden = ui.stage === 'editor';
     if (!surface.hidden) {
@@ -3667,6 +3671,7 @@ export function initFullJourney(ctx, launch) {
     model.existing({ app: launch?.app });
     enterFullEditor();
     if (launch) initLiveLaunch(ctx, launch);
+    initEditRules(ctx, { s, ui });
     setTimeout(() => { liveTrackingArmed = true; }, 350);
   } else if (flow === 'review' || flow === 'submit') {
     model.existing({ origin: 'new' });
