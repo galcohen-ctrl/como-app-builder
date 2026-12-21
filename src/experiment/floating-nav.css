@@ -84,6 +84,24 @@
   mix-blend-mode: soft-light;
 }
 
+/* When an uploaded background photo is active, replace the SVG refraction lens (#fn-liquid) with a
+   clean frosted glass blur so Chromium never traps or smears photo pixels inside the pill. */
+body[data-appbg="image"].nav-glass .device-screen #bottom-nav,
+body[data-appbg="image"].nav-glass .device-screen #bottom-nav[data-fn-liquid] {
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  background: rgba(255, 255, 255, .82) !important;
+  border-color: rgba(255, 255, 255, .75) !important;
+  --fn-muted: #52515f;
+  --fn-accent: var(--fn-accent-text, var(--p-accent, #6d28d9));
+  --fn-label-halo: none;
+}
+body[data-appbg="image"].tpl-2.nav-glass .device-screen #bottom-nav,
+body[data-appbg="image"].tpl-2.nav-glass .device-screen #bottom-nav[data-fn-liquid] {
+  background: rgba(22, 20, 34, .78) !important;
+  border-color: rgba(255, 255, 255, .22) !important;
+  --fn-muted: #c7c7d6;
+}
 /* Dark phone theme: the same clear glass with a smoky tint and a dimmer rim. */
 .nav-glass .device-screen #bottom-nav[data-fn-tone="dark"] {
   --fn-tint: rgba(20, 18, 32, .22);

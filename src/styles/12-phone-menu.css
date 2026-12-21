@@ -119,6 +119,61 @@
 .pm-hero-title { font-size: 14px; font-weight: 800; }
 .pm-hero-sub { font-size: 9.5px; opacity: .9; margin-top: 2px; }
 
+/* ---------- Ordering-provider preview controls (1277:42013, existing --p-* tokens) ---------- */
+.pm-fulfill {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  padding: 3px; margin-bottom: 8px;
+  border: 1px solid var(--p-border); border-radius: 11px; background: var(--p-panel);
+}
+.pm-fulfill button {
+  display: grid; gap: 1px; padding: 6px 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--p-text-muted); font: inherit; text-align: center; cursor: pointer;
+}
+.pm-fulfill button strong { font-size: 10.5px; color: var(--p-text); }
+.pm-fulfill button span { font-size: 8.5px; }
+.pm-fulfill button.active { background: color-mix(in srgb, var(--pm-accent, var(--p-accent)) 12%, var(--p-panel)); box-shadow: inset 0 0 0 1px var(--pm-accent, var(--p-accent)); }
+.pm-fulfill button.active strong { color: var(--pm-accent, var(--p-accent)); }
+.pm-addr {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 8px; font-size: 9.5px; color: var(--p-text-muted);
+}
+.pm-addr-tx { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pm-addr-change { flex: none; border: 0; background: none; padding: 0; color: var(--pm-accent, var(--p-accent)); font: inherit; font-size: 9.5px; font-weight: 700; cursor: pointer; }
+.pm-search-row { margin-bottom: 8px; }
+.pm-search-input {
+  width: 100%; height: 32px; padding: 0 11px;
+  border: 1px solid var(--p-border); border-radius: 999px;
+  background: var(--p-panel); color: var(--p-text); font: inherit; font-size: 10px;
+}
+.pm-cat-bar {
+  position: sticky; top: 0; z-index: 4;
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 0; margin-bottom: 4px;
+  background: var(--p-bg);
+}
+.pm-cat-tabs { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.pm-cat-tabs::-webkit-scrollbar { display: none; }
+.pm-cat-tab {
+  flex: none; padding: 5px 10px; border: 1px solid var(--p-border); border-radius: 999px;
+  background: var(--p-panel); color: var(--p-text-muted); font: inherit; font-size: 9.5px; font-weight: 700; cursor: pointer;
+}
+.pm-cat-tab.active { background: var(--pm-accent, var(--p-accent)); border-color: var(--pm-accent, var(--p-accent)); color: var(--p-accent-ink, #fff); }
+.pm-view-toggle {
+  flex: none; width: 28px; height: 28px; display: grid; place-items: center;
+  border: 1px solid var(--p-border); border-radius: 8px;
+  background: var(--p-panel); color: var(--p-text); font-size: 13px; cursor: pointer;
+}
+.pm-rating { color: var(--p-text-muted); font-size: 8.5px; font-weight: 700; margin-left: 3px; }
+.pm-list-pr { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 800; color: var(--pm-accent, var(--p-accent)); }
+.pm-bag-bar {
+  position: sticky; bottom: 8px; z-index: 5;
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  margin-top: 12px; padding: 10px 13px; border: 0; border-radius: 12px;
+  background: var(--pm-accent, var(--p-accent)); color: var(--p-accent-ink, #fff);
+  font: inherit; font-size: 10.5px; cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+}
+
 .pm-tabs { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; }
 .pm-tabs::-webkit-scrollbar { display: none; }
 .pm-tab {

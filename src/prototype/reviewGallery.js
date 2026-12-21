@@ -287,8 +287,15 @@ export function initReviewPhone(initialPage) {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
   }
-  initMemberActions({ showToast, showPage });
-  const inbox = initInbox({ showPage, closeModal });
+  const openModal = (name) => {
+    document.querySelectorAll('.phone-modal').forEach((modal) => {
+      const open = modal.dataset.modal === name;
+      modal.classList.toggle('open', open);
+      if (modal.hasAttribute('aria-hidden')) modal.setAttribute('aria-hidden', String(!open));
+    });
+  };
+  initMemberActions({ showToast, showPage, openModal });
+  const inbox = initInbox({ showPage, closeModal, openModal });
 
   function closeModal() {
     document.querySelectorAll('.phone-modal, .reels-modal').forEach((modal) => modal.classList.remove('open'));

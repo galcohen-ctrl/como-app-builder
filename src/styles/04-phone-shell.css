@@ -125,6 +125,18 @@
   .app-page.active { display: block; }
 
   /* Bottom nav */
+  .device-screen:has(.app-page[data-page="login"].active) .bottom-nav { display: none !important; }
+  .device-screen:has(.app-page[data-page="login"].active) #app-shell { bottom: 0 !important; }
+  body[data-appbg="image"] .device-screen:has(.app-page[data-page="rewards"].active, .app-page[data-page="gifts"].active, .app-page[data-page="point-shop"].active, .app-page[data-page="login"].active) .status-bar {
+    background: rgba(10, 12, 18, .62);
+    color: #fff;
+    --p-text: #fff;
+  }
+  .device-screen:has(.app-page[data-page="rewards"].active, .app-page[data-page="gifts"].active, .app-page[data-page="point-shop"].active, .app-page[data-page="login"].active) .status-bar {
+    background: color-mix(in srgb, var(--p-accent) 45%, #0d0d14);
+    color: #fff;
+    --p-text: #fff;
+  }
   .bottom-nav {
     position: absolute;
     bottom: 0; left: 0; right: 0;

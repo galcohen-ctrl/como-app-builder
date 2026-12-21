@@ -550,7 +550,7 @@ export function initFullJourney(ctx, launch) {
       : button('review', 'Review your app', '', true);
     // Simpler Overview (Celia: "too much information"): the screen list lives in the left panel, so this is just
     // progress, the one next action and the live phones.
-    return `${heading('Overview', 'Your app at a glance', 'Every screen, live.')}
+    return `${heading('All screens', 'Your app at a glance', 'Every screen, live.')}
       <div class="jf-overview-progress" role="img" aria-label="${done} of ${tasks.length} screens done"><span style="width:${tasks.length ? Math.round(done / tasks.length * 100) : 0}%"></span></div>
       <p class="jf-progress"><b>${done} of ${tasks.length}</b> screens done</p>
       <div class="br-actions jf-plan-actions">${primary}</div>`;
@@ -2605,6 +2605,30 @@ export function initFullJourney(ctx, launch) {
     }
   });
 
+  function openFirstSubmission() {
+    const name = s.business.name.trim() || 'Velvet Bistro';
+    const logo = document.querySelector('.app-page .app-top-header .brand-mark.has-logo');
+    const logoUrl = /url\(["']?(.*?)["']?\)/.exec(logo?.style.backgroundImage || '')?.[1] || '';
+    const styles = getComputedStyle(document.body);
+    const launch = ctx.exportLaunchScreen?.();
+    const target = `${import.meta.env.BASE_URL}submit/guided.html?from=review&app=${encodeURIComponent(name)}`;
+    if (!window.ComoImageTools?.saveDesign) { location.assign(target); return; }
+    window.ComoImageTools.saveDesign(name, {
+      phone: phoneSnapshot(ctx),
+      fields: submissionFields(name),
+      logo: logoUrl,
+      launch: launch?.kind === 'image' && !launch.animated ? launch.url : '',
+      colors: { dark: styles.getPropertyValue('--p-card').trim() || '#292232',
+        cream: styles.getPropertyValue('--p-text').trim() || '#ffffff',
+        wine: styles.getPropertyValue('--p-accent').trim() || '#6d1f2a' },
+    }).then(() => {
+      history.replaceState(history.state,'',`${location.pathname}?flow=review`);
+      location.assign(target);
+    }).catch(error => ctx.showToast?.(error.message, { variant: 'error' }));
+  }
+  document.addEventListener('como:open-first-submission', () => {
+    if (s.origin !== 'existing') openFirstSubmission();
+  });
   document.addEventListener('como:submission-badge', event => {
     const btn = document.querySelector('[data-j-action="editor-settings"]');
     if (!btn) return;
@@ -3468,23 +3492,7 @@ export function initFullJourney(ctx, launch) {
       // A first app continues into the store launch page (public/submit/). Review goes into this page's URL first, so
       // coming back lands on Review even when the browser reloads the page instead of restoring it.
       if(s.origin!=='existing'){
-        const name = s.business.name.trim() || 'Velvet Bistro';
-        const logo = document.querySelector('.app-page .app-top-header .brand-mark.has-logo');
-        const logoUrl = /url\(["']?(.*?)["']?\)/.exec(logo?.style.backgroundImage || '')?.[1] || '';
-        const styles = getComputedStyle(document.body);
-        const launch = ctx.exportLaunchScreen?.();
-        window.ComoImageTools.saveDesign(name, {
-          phone: phoneSnapshot(ctx),
-          fields: submissionFields(name),
-          logo: logoUrl,
-          launch: launch?.kind === 'image' && !launch.animated ? launch.url : '',
-          colors: { dark: styles.getPropertyValue('--p-card').trim() || '#292232',
-            cream: styles.getPropertyValue('--p-text').trim() || '#ffffff',
-            wine: styles.getPropertyValue('--p-accent').trim() || '#6d1f2a' },
-        }).then(() => {
-          history.replaceState(history.state,'',`${location.pathname}?flow=review`);
-          location.assign(`${import.meta.env.BASE_URL}submit/guided.html?from=review&app=${encodeURIComponent(name)}`);
-        }).catch(error => ctx.showToast?.(error.message, { variant: 'error' }));
+        openFirstSubmission();
         return;
       }
       if (window.openSettings) {

@@ -1,20 +1,15 @@
           <!-- ============ REWARDS PAGE ============ -->
           <div class="app-page" data-page="rewards">
-            <div class="app-top-header">
-              <div style="display:flex; align-items:center; gap:10px;">
-                <button class="icon-btn" style="width:32px; height:32px;" onclick="goToPage('home')">‹</button>
-                <div class="brand-text">
-                  <div class="name" id="rewards-brand">VELVET BISTRO</div>
-                  <div class="sub">Your rewards</div>
-                </div>
+            <div class="app-top-header rw-split-head">
+              <div class="rw-head-copy">
+                <div class="rw-head-brand" id="rewards-brand">VELVET BISTRO</div>
+                <h1 class="rw-head-title">Rewards</h1>
               </div>
               <button class="icon-btn px-profile-icon" onclick="openAccountPage()" aria-label="Open profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0114 0"/></svg></button>
             </div>
 
             <!-- The Member's points, the same card as Home (Dec 9). Hidden for guests. -->
           <div class="rw-points-slot" id="rw-points-slot" aria-label="Your points"></div>
-
-          <div class="p-section-hd"><span class="spark">✦</span> Rewards</div>
 
             <!-- One stage for reward cards and merchant-added widgets alike.
                  layoutRewardsStage() wraps runs of reward cards in .rewards-progs. -->
@@ -34,7 +29,7 @@
               <div class="prog-card hidden-slot" data-widget="rewards-points" data-slot-name="rewards-points" data-rw-tile="points" role="button" tabindex="0" onclick="showPhonePage('point-shop')">
                 <div class="rw-img" style="display:none;"></div>
                 <div class="kicker">My Points Shop</div>
-                <div class="prog-title">1 pt per AED spent</div>
+                <div class="prog-title">1 pt per $1 spent</div>
                 <div class="prog-sub">Trade points for gifts, discounts, and exclusive perks</div>
                 <button class="rw-btn" style="display:none;"></button>
                   <div class="rw-car-head"><b class="rw-car-title"></b><button type="button" class="rw-car-all">View all ›</button></div>

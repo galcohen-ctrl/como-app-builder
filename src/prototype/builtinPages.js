@@ -23,13 +23,13 @@ const PAGES = [
   { key: 'about', label: 'About Us', editable: true },
   { key: 'gifts', label: 'My Gifts', editable: false },
   { key: 'point-shop', label: 'Point Shop', editable: false },
-  { key: 'share-credit', label: 'Share Credit', editable: false },
+  { key: 'share-credit', label: 'Share Credit', editable: true },
 ];
 
-const TEMPLATE_FOR = { account: 'account', referral: 'referral', story: 'about-us', about: 'about-us', contact: 'contact' };
+const TEMPLATE_FOR = { account: 'account', referral: 'referral', story: 'about-us', about: 'about-us', contact: 'contact', 'share-credit': 'share-credit' };
 const ABOUT_COPY = {
-  story: { title: 'Our Story', desc: 'Tell Members who you are and why you started.', cta1Hint: 'Opens your Locations screen.' },
-  about: { title: 'About Us', desc: 'Share what makes your business special.', cta1Hint: 'Opens your Rewards screen.' },
+  story: { title: 'Our Story', desc: 'Shared Brand Story template (separate saved copy from About Us for compatibility).', cta1Hint: 'Choose where the first button navigates.' },
+  about: { title: 'About Us', desc: 'Shared Brand Story template (separate saved copy from Our Story for compatibility).', cta1Hint: 'Choose where the first button navigates.' },
 };
 
 const ICON = {
@@ -84,6 +84,7 @@ function defaults(phoneImage) {
       quoteName: '',
       quoteRole: '',
       cta1: 'Find us',
+      cta1Target: 'locations',
       cta2: '',
     },
     about: {
@@ -101,16 +102,24 @@ function defaults(phoneImage) {
       quoteName: '',
       quoteRole: '',
       cta1: 'Explore your rewards',
+      cta1Target: 'rewards',
       cta2: '',
+    },
+    'share-credit': {
+      headline: 'Make their day.',
+      description: 'Share some of your credit with someone you love.',
+      buttonText: 'Preview transfer',
+      amountsText: '10, 25, 50',
+      finePrint: '',
     },
     contact: {
       image: null,
       headline: 'We are here for you.',
       description: 'A question about your visit or your rewards? Let us know.',
       direct: [
-        { title: 'Call us', value: '+1 (555) 010-0100' },
-        { title: 'Email us', value: 'hello@example.com' },
-        { title: 'Visit a branch', value: 'Locations and opening hours' },
+        { type: 'phone', title: 'Call us', value: '+1 (555) 010-0100' },
+        { type: 'email', title: 'Email us', value: 'hello@example.com' },
+        { type: 'locations', title: 'Visit a branch', value: 'Locations and opening hours' },
       ],
       feedbackHeading: 'How was your visit?',
       feedbackButton: 'Leave feedback',
@@ -183,6 +192,7 @@ export function initBuiltInPages(ctx = {}) {
       head.addEventListener('click', () => head.parentElement.classList.toggle('open'));
     });
     node.querySelector('.cp-back')?.addEventListener('click', () => closeBuiltInPageEditor());
+    if (key === 'contact') wireContactRows(node);
     wireImage(node, key);
     return node;
   }
@@ -233,6 +243,80 @@ export function initBuiltInPages(ctx = {}) {
     node.querySelector('[data-bp-image-remove]').style.display = image ? 'block' : 'none';
   }
 
+  function renderContactRowsEditor() {
+    const node = panels.contact;
+    const host = node?.querySelector('[data-bp-contact-rows]');
+    if (!host) return;
+    const rows = state.contact.direct;
+    host.innerHTML = rows.map((row, idx) => `
+      <div class="bp-card" data-bp-contact-idx="${idx}">
+        <div class="cp-field" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <label style="margin:0;">Row ${idx + 1}</label>
+          ${rows.length > 1 ? `<button type="button" class="cp-link-btn" data-bp-del-contact="${idx}">Remove</button>` : ''}
+        </div>
+        <div class="cp-field"><label>Type</label>
+          <select class="cp-input-text" data-bp-contact-field="type" data-idx="${idx}">
+            <option value="phone"${row.type === 'phone' ? ' selected' : ''}>Phone</option>
+            <option value="email"${row.type === 'email' ? ' selected' : ''}>Email</option>
+            <option value="locations"${row.type === 'locations' ? ' selected' : ''}>Locations</option>
+            <option value="link"${row.type === 'link' ? ' selected' : ''}>Link / info</option>
+          </select>
+        </div>
+        <div class="cp-field"><label>Title</label><input class="cp-input-text" data-bp-contact-field="title" data-idx="${idx}" value="${esc(row.title)}" /></div>
+        <div class="cp-field"><label>Value</label><input class="cp-input-text" data-bp-contact-field="value" data-idx="${idx}" value="${esc(row.value)}" /></div>
+      </div>`).join('');
+    host.querySelectorAll('[data-bp-contact-field="title"]').forEach((input) => {
+      const idx = Number(input.dataset.idx);
+      bindMemberField(ctx, input, `builtin:contact:direct.${idx}.title`, input.value);
+    });
+    host.querySelectorAll('[data-bp-contact-field="value"]').forEach((input) => {
+      const idx = Number(input.dataset.idx);
+      const t = rows[idx]?.type;
+      if (t !== 'phone' && t !== 'email') bindMemberField(ctx, input, `builtin:contact:direct.${idx}.value`, input.value);
+    });
+    const addBtn = node.querySelector('[data-bp-add-contact]');
+    if (addBtn) addBtn.disabled = rows.length >= 5;
+  }
+
+  function wireContactRows(node) {
+    node.addEventListener('input', (event) => {
+      const el = event.target.closest('[data-bp-contact-field]');
+      if (!el) return;
+      const idx = Number(el.dataset.idx);
+      if (!state.contact.direct[idx]) return;
+      state.contact.direct[idx][el.dataset.bpContactField] = el.value;
+      markDirty?.();
+      renderPhone('contact');
+    });
+    node.addEventListener('change', (event) => {
+      const el = event.target.closest('[data-bp-contact-field="type"]');
+      if (!el) return;
+      const idx = Number(el.dataset.idx);
+      if (!state.contact.direct[idx]) return;
+      state.contact.direct[idx].type = el.value;
+      markDirty?.();
+      renderPhone('contact');
+    });
+    node.addEventListener('click', (event) => {
+      if (event.target.closest('[data-bp-add-contact]')) {
+        if (state.contact.direct.length >= 5) return;
+        state.contact.direct.push({ type: 'link', title: 'New contact', value: '' });
+        renderContactRowsEditor();
+        markDirty?.();
+        renderPhone('contact');
+        return;
+      }
+      const del = event.target.closest('[data-bp-del-contact]');
+      if (del) {
+        if (state.contact.direct.length <= 1) return;
+        state.contact.direct.splice(Number(del.dataset.bpDelContact), 1);
+        renderContactRowsEditor();
+        markDirty?.();
+        renderPhone('contact');
+      }
+    });
+  }
+
   function syncEditor(key) {
     const node = panels[key];
     if (!node) return;
@@ -245,6 +329,7 @@ export function initBuiltInPages(ctx = {}) {
     node.querySelectorAll('[data-bp-toggle]').forEach((toggle) => {
       toggle.classList.toggle('on', !!state[key][toggle.dataset.bpToggle]);
     });
+    if (key === 'contact') renderContactRowsEditor();
     syncImage(key);
   }
 
@@ -259,6 +344,13 @@ export function initBuiltInPages(ctx = {}) {
       if (/^direct\.[01]\.value$/.test(path)) return;
       setPath(localized, path, memberCopy(ctx, `builtin:${key}:${path}`, getPath(state[key], path) ?? ''));
     });
+    if (key === 'contact' && Array.isArray(localized.direct)) {
+      localized.direct = localized.direct.map((row, idx) => ({
+        ...row,
+        title: memberCopy(ctx, `builtin:contact:direct.${idx}.title`, row.title ?? ''),
+        value: (row.type === 'phone' || row.type === 'email') ? row.value : memberCopy(ctx, `builtin:contact:direct.${idx}.value`, row.value ?? ''),
+      }));
+    }
     return localized;
   }
 
@@ -273,7 +365,11 @@ export function initBuiltInPages(ctx = {}) {
       const terms = document.createElement('div');
       terms.className = 'bp-referral-terms';
       terms.innerHTML = '<p></p><a href="#"></a>';
-      terms.querySelector('a').addEventListener('click', (event) => event.preventDefault());
+      terms.querySelector('a').addEventListener('click', (event) => {
+        event.preventDefault();
+        const body = localizedState('referral').termsText || 'No custom referral terms configured yet.';
+        showToast?.(`Referral terms: ${body}`);
+      });
       referral.querySelector('.px-referral-stats')?.after(terms);
       refs.referral = {
         hero,
@@ -318,9 +414,9 @@ export function initBuiltInPages(ctx = {}) {
   }
 
   function aboutButtons(key, s) {
-    const target = key === 'story' ? 'locations' : 'rewards';
+    const target = s.cta1Target || (key === 'story' ? 'locations' : 'rewards');
     return [
-      hasText(s.cta1) ? `<button class="member-primary-action" type="button" data-member-page="${target}">${esc(s.cta1)}</button>` : '',
+      hasText(s.cta1) ? `<button class="member-primary-action" type="button" data-member-page="${esc(target)}">${esc(s.cta1)}</button>` : '',
       hasText(s.cta2) ? `<button class="${hasText(s.cta1) ? 'member-secondary-action bp-cta-second' : 'member-primary-action'}" type="button" data-member-page="menu">${esc(s.cta2)}</button>` : '',
     ].join('');
   }
@@ -355,17 +451,50 @@ export function initBuiltInPages(ctx = {}) {
     ].join('');
   }
 
+  function renderShareCredit() {
+    const p = phonePage('share-credit');
+    if (!p) return;
+    const s = localizedState('share-credit');
+    const h = p.querySelector('.member-story-content > h1');
+    const desc = p.querySelector('.member-story-content > p');
+    const btn = p.querySelector('.member-primary-action');
+    if (h) h.textContent = s.headline || '';
+    if (desc) desc.textContent = s.description || '';
+    if (btn) btn.textContent = s.buttonText || 'Preview transfer';
+    const amounts = String(s.amountsText || '10, 25, 50')
+      .split(',')
+      .map((x) => Math.max(1, Math.min(999, Math.round(Number(x.trim()) || 0))))
+      .filter(Boolean)
+      .slice(0, 4);
+    const group = p.querySelector('.member-credit-amounts');
+    if (group && amounts.length) {
+      group.innerHTML = amounts.map((n) => `<button type="button" data-credit-amount="${n}">${n}</button>`).join('');
+    }
+    let note = p.querySelector('.bp-share-fineprint');
+    if (hasText(s.finePrint)) {
+      if (!note) {
+        note = document.createElement('p');
+        note.className = 'bp-share-fineprint';
+        note.style.cssText = 'font-size:9.5px;color:var(--p-text-muted);margin-top:8px;';
+        p.querySelector('.member-credit-form')?.appendChild(note);
+      }
+      note.textContent = s.finePrint;
+    } else note?.remove();
+  }
+
   function renderContact() {
     const r = refs.contact;
     if (!r) return;
     const s = localizedState('contact');
-    const [phone, email, place] = s.direct;
-    const row = (item, icon, open, close = 'a') => (hasText(item.title) || hasText(item.value) ? `${open}${icon}<span><strong>${esc(item.title)}</strong><small>${esc(item.value)}</small></span><span aria-hidden="true">&#8250;</span></${close}>` : '');
-    const rows = [
-      row(phone, ICON.phone, `<a href="tel:${esc(phone.value.replace(/[^\d+]/g, ''))}">`),
-      row(email, ICON.mail, `<a href="mailto:${esc(email.value.trim())}">`),
-      row(place, ICON.pin, '<button type="button" data-member-page="locations">', 'button'),
-    ].join('');
+    const rowHtml = (item) => {
+      if (!hasText(item.title) && !hasText(item.value)) return '';
+      const t = item.type || 'link';
+      if (t === 'phone') return `<a href="tel:${esc(String(item.value).replace(/[^\d+]/g, ''))}">${ICON.phone}<span><strong>${esc(item.title)}</strong><small>${esc(item.value)}</small></span><span aria-hidden="true">&#8250;</span></a>`;
+      if (t === 'email') return `<a href="mailto:${esc(String(item.value).trim())}">${ICON.mail}<span><strong>${esc(item.title)}</strong><small>${esc(item.value)}</small></span><span aria-hidden="true">&#8250;</span></a>`;
+      if (t === 'locations') return `<button type="button" data-member-page="locations">${ICON.pin}<span><strong>${esc(item.title)}</strong><small>${esc(item.value)}</small></span><span aria-hidden="true">&#8250;</span></button>`;
+      return `<button type="button" data-phone-action="${esc(item.title || 'Link opened')}">${ICON.pin}<span><strong>${esc(item.title)}</strong><small>${esc(item.value)}</small></span><span aria-hidden="true">&#8250;</span></button>`;
+    };
+    const rows = (s.direct || []).map(rowHtml).join('');
     r.content.innerHTML = [
       `<span class="px-sample-label">${esc(r.label)}</span>`,
       s.image ? '<img class="member-story-photo bp-photo" alt="" />' : '',
@@ -387,6 +516,7 @@ export function initBuiltInPages(ctx = {}) {
     else if (key === 'referral') renderReferral();
     else if (key === 'story' || key === 'about') renderAbout(key);
     else if (key === 'contact') renderContact();
+    else if (key === 'share-credit') renderShareCredit();
     const image = phonePage(key)?.querySelector('.bp-photo');
     if (image) decorateImage(image, { slot: 'photo', showToast, apply: data => {
       state[key].image = data;
@@ -423,7 +553,13 @@ export function initBuiltInPages(ctx = {}) {
       if (!incoming || typeof incoming !== 'object') return;
       const merge = (target, source) => Object.keys(target).forEach((field) => {
         if (!(field in source)) return;
-        if (Array.isArray(target[field]) && Array.isArray(source[field])) {
+        if (key === 'contact' && field === 'direct' && Array.isArray(source.direct) && source.direct.length) {
+          target.direct = source.direct.slice(0, 5).map((item, i) => ({
+            type: ['phone', 'email', 'locations', 'link'].includes(item?.type) ? item.type : (i === 0 ? 'phone' : i === 1 ? 'email' : i === 2 ? 'locations' : 'link'),
+            title: String(item?.title ?? ''),
+            value: String(item?.value ?? ''),
+          }));
+        } else if (Array.isArray(target[field]) && Array.isArray(source[field])) {
           target[field].forEach((item, i) => { if (source[field][i] && typeof item === 'object') merge(item, source[field][i]); });
         } else if (target[field] !== null && typeof target[field] === 'object') {
           if (source[field] && typeof source[field] === 'object') merge(target[field], source[field]);
@@ -441,6 +577,15 @@ export function initBuiltInPages(ctx = {}) {
   window.closeBuiltInPageEditor = closeBuiltInPageEditor;
   window.exportBuiltInPages = exportBuiltInPages;
   window.importBuiltInPages = importBuiltInPages;
+  window.shareCreditBridge = {
+    get: () => clone(state['share-credit']),
+    set: (patch) => {
+      Object.assign(state['share-credit'], patch || {});
+      syncEditor('share-credit');
+      renderPhone('share-credit');
+      markDirty?.();
+    },
+  };
 
   Object.keys(TEMPLATE_FOR).forEach((key) => {
     panels[key] = buildPanel(key);

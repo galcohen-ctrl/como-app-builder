@@ -11,7 +11,7 @@ const NAME_TO_KEY = {
   'Contact Us': 'contact', 'About Us': 'about', 'Share Credit': 'share-credit', 'My Gifts': 'gifts', 'Point Shop': 'point-shop',
 };
 const STEP_TILES = { home: 'Home', rewards: 'Rewards', menu: 'Menu', locations: 'Locations' };
-const HUB_TILES = new Set(['share-credit', 'gifts', 'point-shop']);
+const HUB_TILES = new Set(['gifts', 'point-shop']);
 
 const PENCIL = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3l4.5 4.5-10 10H2.5v-4.5l10-10z"/><path d="M11 4.5l4.5 4.5"/></svg>';
 

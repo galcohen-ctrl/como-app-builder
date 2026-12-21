@@ -61,6 +61,8 @@ export function initBrandingBackground({ wireColorControl, markDirty, showToast 
       ? (hasImage ? `url("${imageData.value}") center / cover no-repeat, ${flat}` : flat)
       : backgroundValue({ mode: mode.value, start: start.value, end: end.value, strength: strength.value, direction: direction.value }, smooth);
     document.body.style.setProperty('--p-bg', texture.checked && !imageMode ? `${grainImage()}, ${background}` : background);
+    document.body.style.setProperty('--p-bg-img', hasImage ? `url("${imageData.value}")` : 'none');
+    document.body.style.setProperty('--p-bg-solid', hasImage ? '#f5f6f8' : flat);
     // The phone frame paints the photo once; the inner scroll area would otherwise repeat it with a seam.
     document.body.dataset.appbg = hasImage ? 'image' : 'colour';
     if (hasImage) decorateImage(document.querySelector('.device-screen'), {

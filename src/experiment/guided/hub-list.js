@@ -117,15 +117,31 @@ export function createHubAdapter({ ctx, model, page, referral }) {
     if (expired) expired.hidden = !tabs.expired;
     row.classList.toggle(OFF, !tabs.used && !tabs.expired);
   }
-  const amounts = () => s.hubAmounts || [10, 25, 50];
+  const amounts = () => {
+    const bridge = window.shareCreditBridge?.get?.();
+    if (bridge?.amountsText) {
+      const parsed = String(bridge.amountsText).split(',').map((x) => Math.max(1, Math.min(999, Math.round(Number(x.trim()) || 0)))).filter(Boolean).slice(0, 4);
+      if (parsed.length) return parsed;
+    }
+    return s.hubAmounts || [10, 25, 50];
+  };
   function paintAmounts() {
     document.querySelectorAll(`${PAGE} [data-credit-amount]`).forEach((button, i) => { const n = amounts()[i]; button.dataset.creditAmount = n; button.textContent = n; });
   }
-  const shareCopy = () => ({ heading: 'Make their day.', text: 'Share some of your credit with someone you love.', ...(s.hubShareCopy || {}) });
+  const shareCopy = () => {
+    const bridge = window.shareCreditBridge?.get?.();
+    if (bridge) return { heading: bridge.headline || 'Make their day.', text: bridge.description || '' };
+    return { heading: 'Make their day.', text: 'Share some of your credit with someone you love.', ...(s.hubShareCopy || {}) };
+  };
   function paintShare() {
     const { heading, text } = shareCopy(), h = document.querySelector(`${PAGE} .member-story-content > h1`), p = document.querySelector(`${PAGE} .member-story-content > p`);
     if (h) h.textContent = heading;
     if (p) p.textContent = text;
+    if (window.shareCreditBridge?.get) {
+      const b = window.shareCreditBridge.get();
+      const btn = document.querySelector(`${PAGE} .member-primary-action`);
+      if (btn && b.buttonText) btn.textContent = b.buttonText;
+    }
   }
   const howLabel = () => s.hubHowLabel || 'How points work';
   function paintHow() { const b = document.querySelector(`${PAGE} .px-section-head > button`); if (b) b.textContent = howLabel(); }
@@ -179,9 +195,13 @@ export function createHubAdapter({ ctx, model, page, referral }) {
       fields: () => { const c = shareCopy(); return `<div class="ws-fields">${field('jf-hub-share-h', 'Heading', c.heading, 'text', 'maxlength="40"')}<div class="ws-field ws-text"><label for="jf-hub-share-p">Text</label><textarea id="jf-hub-share-p" rows="2" maxlength="120">${esc(c.text)}</textarea></div></div>`; },
       bind: host => live(host, event => {
         if (event.type !== 'input') return;
-        if (event.target.id === 'jf-hub-share-h') s.hubShareCopy = { ...shareCopy(), heading: event.target.value };
-        else if (event.target.id === 'jf-hub-share-p') s.hubShareCopy = { ...shareCopy(), text: event.target.value };
-        else return;
+        if (event.target.id === 'jf-hub-share-h') {
+          s.hubShareCopy = { ...shareCopy(), heading: event.target.value };
+          window.shareCreditBridge?.set?.({ headline: event.target.value });
+        } else if (event.target.id === 'jf-hub-share-p') {
+          s.hubShareCopy = { ...shareCopy(), text: event.target.value };
+          window.shareCreditBridge?.set?.({ description: event.target.value });
+        } else return;
         paintShare();
       }) };
     if (part === 'amounts') return { open: show,
@@ -192,6 +212,7 @@ export function createHubAdapter({ ctx, model, page, referral }) {
         const n = Math.max(1, Math.min(999, Math.round(Number(event.target.value) || 0)));
         if (!event.target.value) return;
         const next = [...amounts()]; next[Number(m[1])] = n; s.hubAmounts = next;
+        window.shareCreditBridge?.set?.({ amountsText: next.join(', ') });
         paintAmounts();
       }) };
     if (part === 'offer') return { open: show,

@@ -10,6 +10,48 @@
             <button class="qr-ok-btn" onclick="closeModal()">OK</button>
           </div>
         </div>
+        <!-- Gift Redemption Modal (CE-6535: centered modal default, bottom-sheet + code-only POS fallback preview toggles) -->
+        <div class="phone-modal gift-redeem-modal" data-modal="gift-redeem" data-redeem-style="modal" data-redeem-qr="on" aria-hidden="true">
+          <div class="modal-sheet gift-redeem-sheet" role="dialog" aria-modal="true" aria-labelledby="gift-redeem-title">
+            <div class="gift-redeem-grip" aria-hidden="true"></div>
+            <button class="modal-close" type="button" onclick="closeModal()" aria-label="Close">✕</button>
+            <div class="qr-title" id="gift-redeem-title">Any handcrafted drink</div>
+            <p class="gift-redeem-exp" id="gift-redeem-exp">Expires in 12 days</p>
+            <div class="qr-box gift-redeem-qr"><div class="qr-pattern"></div></div>
+            <div class="gift-redeem-code-lbl">Redeem code</div>
+            <div class="qr-id" id="gift-redeem-code">12447</div>
+            <div class="gift-redeem-preview-controls" aria-label="CE-6535 preview options">
+              <button type="button" data-redeem-toggle-style>Switch to bottom sheet</button>
+              <button type="button" data-redeem-toggle-qr>Code-only fallback</button>
+            </div>
+            <button class="qr-ok-btn" type="button" onclick="closeModal()">Done</button>
+          </div>
+        </div>
+        <!-- Single-item Notification Reel half-sheet + Foreground Toast (CE-6529) -->
+        <div class="notif-toast" id="notif-toast" hidden role="status" aria-live="polite">
+          <img class="notif-toast-thumb" id="notif-toast-thumb" src="" alt="" hidden />
+          <div class="notif-toast-copy">
+            <strong id="notif-toast-title">Special offer</strong>
+            <span id="notif-toast-body">Tap to view your offer</span>
+          </div>
+          <button type="button" class="notif-toast-cta" id="notif-toast-cta">Open</button>
+          <button type="button" class="notif-toast-close" id="notif-toast-close" aria-label="Dismiss">✕</button>
+        </div>
+        <div class="phone-modal notif-reel-modal" data-modal="notif-reel" aria-hidden="true">
+          <div class="reels-modal-sheet notif-reel-sheet" id="notif-reel-sheet" role="dialog" aria-modal="true" aria-labelledby="notif-reel-title">
+            <button class="reels-modal-close" type="button" onclick="closeModal()" aria-label="Close notification">✕</button>
+            <div class="notif-reel-bg" id="notif-reel-bg"></div>
+            <div class="notif-reel-scrim" aria-hidden="true"></div>
+            <div class="notif-reel-content" id="notif-reel-content">
+              <h3 id="notif-reel-title">Double points tonight</h3>
+              <p id="notif-reel-body">Order before 9 PM and earn 2× points on every dish.</p>
+              <div class="notif-reel-actions">
+                <button type="button" class="notif-reel-close-btn" id="notif-reel-close-btn" onclick="closeModal()">Close</button>
+                <button type="button" class="notif-reel-cta" id="notif-reel-cta">Order now</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="phone-modal inbox-modal" data-modal="inbox" aria-hidden="true">
           <section class="inbox-sheet" role="dialog" aria-modal="true" aria-labelledby="inbox-title">
             <div class="inbox-grip" aria-hidden="true"></div>

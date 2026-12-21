@@ -700,6 +700,36 @@ body.side-collapsed .account-menu { left: 4px; width: 240px; }
 }
 .sm-submission-intro > div { flex: 1; min-width: 0; }
 .sm-submission-intro p { max-width: 570px; margin: 7px 0 0; color: #5f5d70; font-size: 13px; line-height: 1.55; }
+.sm-first-stages {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.sm-first-stages li {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+}
+.sm-first-num {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--como) 10%, white);
+  color: var(--como);
+  font-size: 12px;
+  font-weight: 800;
+}
+.sm-first-stages strong { display: block; color: var(--ink); font-size: 13.5px; }
+.sm-first-stages small { display: block; margin-top: 3px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .sm-readiness-ring {
   --progress: 72deg;
   width: 74px;

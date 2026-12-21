@@ -46,6 +46,68 @@
   }
   @keyframes qrDrawerUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
+  /* Gift Redemption overlay (CE-6535: centered modal default, bottom sheet + code-only fallback) */
+  .gift-redeem-modal { text-align: center; }
+  .gift-redeem-modal[data-redeem-style="sheet"] { align-items: flex-end; padding: 0; }
+  .gift-redeem-modal[data-redeem-style="sheet"] .gift-redeem-sheet {
+    border-radius: 24px 24px 0 0; padding: 14px 20px 22px; animation: qrDrawerUp .24s var(--ease-out);
+  }
+  .gift-redeem-grip { display: none; width: 36px; height: 4px; border-radius: 99px; background: var(--p-border); margin: 0 auto 12px; }
+  .gift-redeem-modal[data-redeem-style="sheet"] .gift-redeem-grip { display: block; }
+  .gift-redeem-exp { margin: 2px 0 12px; font-size: 10.5px; color: var(--p-text-muted); }
+  .gift-redeem-code-lbl { margin-top: 8px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--p-text-muted); }
+  .gift-redeem-modal[data-redeem-qr="off"] .gift-redeem-qr { display: none; }
+  .gift-redeem-modal[data-redeem-qr="off"] .qr-id { font-size: 28px; margin: 12px 0 16px; }
+  .gift-redeem-preview-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 12px; }
+  .gift-redeem-preview-controls button {
+    border: 1px dashed var(--p-border); border-radius: 999px; background: var(--p-panel-2);
+    color: var(--p-text-muted); font: inherit; font-size: 9px; font-weight: 700; padding: 4px 9px; cursor: pointer;
+  }
+
+  /* Single-item Notification Reel half-sheet & Foreground Toast (CE-6529) */
+  .notif-toast {
+    position: absolute; top: 34px; left: 10px; right: 10px; z-index: 25;
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px;
+    border-radius: 14px; background: var(--p-panel); color: var(--p-text);
+    border: 1px solid var(--p-border); box-shadow: 0 10px 26px rgba(0, 0, 0, .2);
+    cursor: pointer;
+  }
+  .notif-toast[hidden] { display: none; }
+  .notif-toast-thumb { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex: none; }
+  .notif-toast-copy { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .notif-toast-copy strong { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .notif-toast-copy span { font-size: 9.5px; color: var(--p-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .notif-toast-cta {
+    flex: none; border: 0; border-radius: 999px; padding: 5px 10px;
+    background: var(--p-accent); color: var(--p-accent-ink, #fff); font: inherit; font-size: 9px; font-weight: 750; cursor: pointer;
+  }
+  .notif-toast-close { flex: none; border: 0; background: none; color: var(--p-text-muted); font-size: 11px; cursor: pointer; padding: 2px; }
+  .notif-reel-modal { align-items: flex-end; justify-content: center; padding: 0; }
+  .notif-reel-sheet {
+    position: relative; width: 100%; height: 85%; border-radius: 20px 20px 0 0; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    background: linear-gradient(155deg, var(--p-accent), color-mix(in srgb, var(--p-accent) 55%, #000));
+  }
+  .notif-reel-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+  .notif-reel-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,.78) 100%); }
+  .notif-reel-sheet.is-no-image .notif-reel-bg, .notif-reel-sheet.is-no-image .notif-reel-scrim { display: none; }
+  .notif-reel-sheet.is-no-image { justify-content: center; text-align: center; }
+  .notif-reel-content { position: relative; z-index: 2; padding: 22px 18px 24px; color: #fff; }
+  .notif-reel-content h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; line-height: 1.2; }
+  .notif-reel-content p { margin: 0 0 16px; font-size: 11.5px; line-height: 1.45; opacity: .92; }
+  .notif-reel-actions { display: flex; gap: 8px; justify-content: center; }
+  .notif-reel-close-btn, .notif-reel-cta {
+    flex: 1; min-height: 36px; border-radius: 999px; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer;
+  }
+  .notif-reel-close-btn { border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.16); color: #fff; }
+  .notif-reel-cta { border: 0; background: #fff; color: #111; }
+  .notif-preview-bar { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0 6px; }
+  .notif-preview-bar button {
+    border: 1px solid var(--p-border); border-radius: 999px; background: var(--p-panel-2);
+    color: var(--p-text); font: inherit; font-size: 9px; font-weight: 700; padding: 4px 8px; cursor: pointer;
+  }
+  .notif-preview-note { margin: 0 0 10px; font-size: 9px; color: var(--p-text-muted); line-height: 1.4; }
+
   .modal-close {
     position: absolute; top: 14px; right: 14px;
     width: 28px; height: 28px; border-radius: 50%;

@@ -413,10 +413,10 @@ html.jf-landing::view-transition-new(jf-setup) { animation: jf-fade-in .45s ease
 .jf-add-page .jf-field { flex: 1; margin: 0; }
 .jf-add-page .br-button { min-height: 44px; }
 
-/* Wizard business and logo questions: an empty app, only the header with logo and name */
+/* Wizard business question: an empty app, only the header with logo and name.
+   Logo & brand color (Q3) keeps the Home body visible so color changes show immediately. */
 body.bridge-experiment[data-bridge-stage="wizard"][data-j-step="business"] .app-page[data-page="home"] > :not(.app-top-header),
 body.bridge-experiment[data-bridge-stage="wizard"][data-j-step="business"] #bottom-nav,
-body.bridge-experiment[data-bridge-stage="wizard"][data-j-step="logo"] .app-page[data-page="home"] > :not(.app-top-header),
 body.bridge-experiment[data-bridge-stage="wizard"][data-j-step="logo"] #bottom-nav { visibility: hidden; }
 
 /* Wizard question 1: business details from Hub (Celia huddle, 2026-11-11) */

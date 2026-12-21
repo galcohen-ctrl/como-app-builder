@@ -11,10 +11,10 @@ const asset = (file) => `${import.meta.env.BASE_URL}reels/${file}`;
 
 // Member "last order" — used by Order Again hero card.
 export const LAST_ORDER = {
-  itemName: 'Creamy Pesto Rigatoni',
-  itemImage: 'https://images.unsplash.com/photo-1621996346565-e3dbc353d2e5?auto=format&fit=crop&w=800&q=70',
-  addOns: '+ Parmesan · Sparkling water',
-  price: '$18.50',
+  itemName: 'Wagyu Ramen',
+  itemImage: asset('reel-ramen.jpg'),
+  addOns: '+ Soft-boiled egg · Sparkling water',
+  price: '$22.00',
   when: 'Ordered 3 days ago',
   location: 'Downtown location',
 };
@@ -22,24 +22,27 @@ export const LAST_ORDER = {
 // Member order history — Order Again shows these as a swipeable carousel.
 export const PAST_ORDERS = [
   {
-    itemName: 'Creamy Pesto Rigatoni',
-    itemImage: 'https://images.unsplash.com/photo-1621996346565-e3dbc353d2e5?auto=format&fit=crop&w=800&q=70',
-    addOns: '+ Parmesan · Sparkling water',
-    price: '$18.50',
+    id: '#10482',
+    itemName: 'Wagyu Ramen',
+    itemImage: asset('reel-ramen.jpg'),
+    addOns: '+ Soft-boiled egg · Sparkling water',
+    price: '$22.00',
     when: 'Ordered 3 days ago',
     location: 'Downtown location',
   },
   {
+    id: '#1042',
     itemName: 'Truffle Burger & Fries',
-    itemImage: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=70',
+    itemImage: asset('reel-burger.jpg'),
     addOns: '+ Bacon · Garlic aioli · Cola',
     price: '$21.00',
     when: 'Ordered last week',
     location: 'Downtown location',
   },
   {
+    id: '#0988',
     itemName: 'Spicy Tuna Poke Bowl',
-    itemImage: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=70',
+    itemImage: asset('reel-poke.jpg'),
     addOns: '+ Edamame · Green tea',
     price: '$16.50',
     when: 'Ordered 2 weeks ago',

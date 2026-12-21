@@ -146,4 +146,53 @@ body:not(.jf-order-only) .app-page[data-order-solo] > [data-widget="promo-webvie
 .app-page.jf-brand-head:has(> .greet-row.is-guest) :is(.jf-fold-member, .jf-fold-track) { display: none; }
 .jf-fold-bar .icon-btn { flex: none; margin-left: 2px; background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .34); color: inherit; }
 .jf-fold-bar .icon-btn svg { color: inherit !important; }
+/* Compact Bento split header with rounded top sheet (never overly tall, photo visible cleanly across whole screen with frosted sheet) */
+.app-page.jf-brand-head > .app-top-header { padding: 10px 16px 8px !important; margin-bottom: 0 !important; }
+.app-page.jf-brand-head > .greet-row { padding: 4px 16px 8px !important; margin: 0 -16px !important; }
+.app-page.jf-brand-head > .greet-row .hello { font-size: 16px !important; margin: 0 !important; }
+.app-page.jf-brand-head > .loyalty-card { margin: 0 -16px !important; padding: 10px 26px 34px !important; }
+.app-page.jf-brand-head > .jf-head-end { padding-bottom: 38px !important; }
+.app-page.jf-brand-head > .greet-row.jf-head-end { padding-bottom: 36px !important; }
+.app-page.jf-brand-head > .loyalty-card.jf-head-end::before { inset: 2px 14px 28px !important; }
+.app-page.jf-brand-head > .jf-head-lift {
+  position: relative; z-index: 3;
+  margin: -22px -16px 0 !important;
+  padding: 18px 16px 24px !important;
+  border-radius: 26px 26px 0 0 !important;
+  background: var(--p-bg-solid, var(--p-bg)) !important;
+  box-shadow: 0 -10px 28px -18px rgba(10, 12, 18, .35) !important;
+}
+/* Bento grid: background photo shows in the TOP hero ONLY (matching Celia's reference),
+   with a clean SOLID rounded sheet below — NOT full-screen photo. */
+body[data-appbg="image"] .app-page.jf-brand-head {
+  background: var(--p-bg-solid, #fff) !important;
+}
+body[data-appbg="image"] .app-page.jf-brand-head > :is(.app-top-header, .greet-row, .loyalty-card) {
+  background: linear-gradient(180deg, rgba(10,12,18,.48) 0%, rgba(10,12,18,.62) 100%), var(--p-bg-img) center / cover no-repeat !important;
+  box-shadow: none !important;
+}
+body[data-appbg="image"] .app-page.jf-brand-head > .jf-head-end {
+  background: linear-gradient(180deg, rgba(10,12,18,.52) 0%, rgba(10,12,18,.72) 100%), var(--p-bg-img) center / cover no-repeat !important;
+}
+.app-page.jf-brand-head > .jf-head-lift,
+body[data-appbg="image"] .app-page.jf-brand-head > .jf-head-lift {
+  background: var(--p-bg-solid, #fff) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-top: 0 !important;
+}
+body[data-appbg="image"].tpl-2 .app-page.jf-brand-head > .jf-head-lift {
+  background: var(--p-bg, #0f0d17) !important;
+}
+.app-page.jf-brand-head > .jf-head-lift ~ :not(.hidden-slot),
+body[data-appbg="image"] .app-page.jf-brand-head > .jf-head-lift ~ :not(.hidden-slot) {
+  margin-left: -16px; margin-right: -16px;
+  padding-left: 16px; padding-right: 16px;
+  background: var(--p-bg-solid, #fff) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body[data-appbg="image"].tpl-2 .app-page.jf-brand-head > .jf-head-lift ~ :not(.hidden-slot) {
+  background: var(--p-bg, #0f0d17) !important;
+}
 @media (prefers-reduced-motion: reduce) { .jf-fold-bar { transition: opacity .12s linear; transform: none; } }

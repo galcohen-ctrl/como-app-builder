@@ -166,19 +166,31 @@ export function initOrderingWidgets(ctx) {
     oaWidget.classList.toggle('no-image', !s.showImage);
     oaWidget.classList.toggle('no-meta', !s.showMeta);
     oaWidget.querySelector('.oa-eyebrow').textContent = memberCopy(ctx, 'ordering:orderAgain:eyebrow', s.eyebrow);
+    const header = oaWidget.querySelector('.oa-header');
+    if (header && !header.querySelector('.oa-view-all')) {
+      const link = document.createElement('button');
+      link.type = 'button';
+      link.className = 'oa-view-all';
+      link.textContent = 'View all orders ›';
+      link.setAttribute('data-oa-view-all', '');
+      header.appendChild(link);
+    }
     const carousel = oaWidget.querySelector('#oa-carousel');
     const dots = oaWidget.querySelector('#oa-dots');
     const orders = oaOrders();
     if (carousel) {
-      carousel.innerHTML = orders.map((o) => (
+      carousel.innerHTML = orders.map((o, idx) => (
         '<div class="oa-card">'
         + '<div class="oa-img" style="background-image:url(' + o.itemImage + ')"></div>'
         + '<div class="oa-body">'
         +   '<div class="oa-name">' + esc(o.itemName) + '</div>'
         +   '<div class="oa-meta">' + esc(o.addOns) + '</div>'
         +   '<div class="oa-price">' + esc(o.price) + '</div>'
+        +   '<div class="oa-actions">'
+        +     '<button class="oa-details-btn" type="button" data-oa-details="' + esc(o.id || idx) + '">View details</button>'
+        +     '<button class="oa-btn" type="button">' + OA_REORDER_SVG + ' ' + esc(memberCopy(ctx, 'ordering:orderAgain:buttonLabel', s.buttonLabel)) + '</button>'
+        +   '</div>'
         + '</div>'
-        + '<button class="oa-btn" type="button">' + OA_REORDER_SVG + ' ' + esc(memberCopy(ctx, 'ordering:orderAgain:buttonLabel', s.buttonLabel)) + '</button>'
         + '</div>'
       )).join('');
     }
@@ -204,7 +216,19 @@ export function initOrderingWidgets(ctx) {
         carousel.scrollTo({ left: i * carousel.offsetWidth, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
         return;
       }
-      if (e.target.closest('.oa-btn')) showToast?.('Added your order to the cart');
+      if (e.target.closest('[data-oa-view-all]')) {
+        if (window.myAccount?.openActivity) window.myAccount.openActivity('home', 'purchases');
+        else showToast?.('Opens Activity filtered to Purchases');
+        return;
+      }
+      const det = e.target.closest('[data-oa-details]');
+      if (det) {
+        const val = det.dataset.oaDetails;
+        if (window.myAccount?.openOrderDetails) window.myAccount.openOrderDetails(val.startsWith('#') ? val : Number(val));
+        else showToast?.('Opens Order details (simulated)');
+        return;
+      }
+      if (e.target.closest('.oa-btn')) showToast?.('Added your order to the cart (simulated)', { variant: 'success' });
     });
     document.querySelectorAll('[data-oa-layout]').forEach((r) => {
       r.addEventListener('click', () => {

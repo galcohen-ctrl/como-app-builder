@@ -17,12 +17,20 @@ const MEMBER = {
   birthday: '1992-03-14', fav: 'Downtown', since: '2023', credit: '$12.50', referral: 'DANA-7K2Q',
 };
 const ORDERS = [
-  { id: '#1042', date: '2026-12-08', when: 'Tue 8 Dec', how: 'Pickup at Downtown', items: 'Creamy pesto rigatoni, sparkling water', total: '$18.50', status: 'Picked up', earned: 19 },
-  { id: '#1017', date: '2026-11-27', when: 'Fri 27 Nov', how: 'Pickup at Downtown', items: 'Truffle burger and fries, cola', total: '$21.00', status: 'Picked up', earned: 21 },
-  { id: '#0988', date: '2026-11-14', when: 'Sat 14 Nov', how: 'Delivery', items: 'Family box for 4, 2 brownies', total: '$61.20', status: 'Delivered', earned: 61 },
-  { id: '#0951', date: '2026-11-01', when: 'Sun 1 Nov', how: 'Pickup at Riverside', items: 'Green bowl, cold brew', total: '$15.40', status: 'Picked up', earned: 15 },
-  { id: '#0930', date: '2026-10-23', when: 'Fri 23 Oct', how: 'Pickup at Downtown', items: 'Latte, almond croissant', total: '$9.90', status: 'Picked up', earned: 10 },
-  { id: '#0902', date: '2026-10-10', when: 'Sat 10 Oct', how: 'Delivery', items: 'Creamy pesto rigatoni', total: '$16.50', status: 'Delivered', earned: 17 },
+  { id: '#10482', date: '2026-12-08', when: 'Tue 8 Dec', how: 'Delivery', items: 'Wagyu Ramen, soft-boiled egg, sparkling water', qty: '1×', subtotal: '$18.00', tax: '$1.50', tip: '$2.50', total: '$22.00', status: 'Delivered', courier: 'Jordan M.', earned: 22 },
+  { id: '#1042', date: '2026-11-27', when: 'Fri 27 Nov', how: 'Pickup at Downtown', items: 'Truffle burger and fries, cola', qty: '1×', subtotal: '$19.00', tax: '$2.00', tip: '$0.00', total: '$21.00', status: 'Picked up', earned: 21 },
+  { id: '#0988', date: '2026-11-14', when: 'Sat 14 Nov', how: 'Delivery', items: 'Family box for 4, 2 brownies', qty: '1×', subtotal: '$51.00', tax: '$4.20', tip: '$6.00', total: '$61.20', status: 'Delivered', courier: 'Alex R.', earned: 61 },
+  { id: '#0951', date: '2026-11-01', when: 'Sun 1 Nov', how: 'Pickup at Riverside', items: 'Green bowl, cold brew', qty: '1×', subtotal: '$14.00', tax: '$1.40', tip: '$0.00', total: '$15.40', status: 'Picked up', earned: 15 },
+  { id: '#0930', date: '2026-10-23', when: 'Fri 23 Oct', how: 'Pickup at Downtown', items: 'Latte, almond croissant', qty: '1×', subtotal: '$9.00', tax: '$0.90', tip: '$0.00', total: '$9.90', status: 'Picked up', earned: 10 },
+  { id: '#0902', date: '2026-10-10', when: 'Sat 10 Oct', how: 'Delivery', items: 'Wagyu ramen', qty: '1×', subtotal: '$15.00', tax: '$1.50', tip: '$0.00', total: '$16.50', status: 'Delivered', courier: 'Maya T.', earned: 17 },
+];
+const SAMPLE_ADDRESSES = [
+  { id: 'addr-1', label: 'Home', line: '91 Orchard St, Apt 4B, New York, NY 10002', isDefault: true },
+  { id: 'addr-2', label: 'Work', line: '245 Park Ave, Floor 12, New York, NY 10167', isDefault: false },
+];
+const SAMPLE_CARDS = [
+  { id: 'card-1', brand: 'Visa', last4: '4242', exp: '08/28', isDefault: true },
+  { id: 'card-2', brand: 'Mastercard', last4: '8819', exp: '11/27', isDefault: false },
 ];
 const VISITS = [
   { date: '2026-12-03', when: 'Thu 3 Dec', how: 'In store at Downtown', total: '$32.00', earned: 32 },
@@ -66,6 +74,7 @@ const I = {
   help: P('<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-1 .8-1 1.5v.5"/><path d="M12 16.8h.01"/>'),
   doc: P('<path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h5"/>'),
   download: P('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>'),
+  card: P('<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6 14.5h4"/>'),
   trash: P('<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>'),
 };
 
@@ -82,6 +91,10 @@ export function initMyAccount(ctx = {}) {
   const S = {
     on: { ...ACCOUNT_SWITCHES },
     prefs: { push: true, email: true, sms: false },
+    addresses: SAMPLE_ADDRESSES.map((a) => ({ ...a })),
+    cards: SAMPLE_CARDS.map((c) => ({ ...c })),
+    pushStack: [],
+    notifFilter: 'unread',
     social: { google: true, apple: false, facebook: false },
     stack: [], del: null, pushed: null, activityFrom: 'account', filter: 'all',
   };
@@ -139,14 +152,18 @@ export function initMyAccount(ctx = {}) {
     return `<div class="ma-ring" data-ma-part="progress" role="img" aria-label="${toNext()} points to your next reward"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="7"/><circle cx="36" cy="36" r="30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"/></svg><span class="ma-ring-in">${toNext()}<small>to go</small></span></div>`;
   };
   function hero() {
-    const loy = shown('loyalty'), prog = shown('progress'), qr = shown('qr');
-    const line = [prog ? `Next reward at ${formatPoints(GOAL)}` : '', extras()].filter(Boolean).join('<br>');
-    const card = !loy
-      ? (qr ? `<button type="button" class="ma-qrbtn" data-ma="qr" data-ma-part="qr">${I.qr}Show QR code</button>` : '')
-      : `<div class="ma-glass">${prog ? miniRing() : ''}<button type="button" class="ma-tx ma-balance" data-ma="go:rewards" data-ma-part="loyalty"><span class="ma-big">${formatPoints(SAMPLE_BALANCE)} points</span>${line ? `<span class="ma-line">${line}</span>` : ''}</button>${qr ? `<button type="button" class="ma-qrtile" data-ma="qr" data-ma-part="qr" aria-label="Show QR code">${I.qr}<span>My code</span></button>` : ''}</div>`;
-    return `<div class="ma-hero"><div class="ma-idrow"><div class="ma-av" aria-hidden="true">${esc(MEMBER.initials)}</div><div class="ma-tx"><strong>${esc(MEMBER.first)} ${esc(MEMBER.last)}</strong><span>Member since ${esc(MEMBER.since)}</span></div><button type="button" class="ma-editchip" data-ma="push:details" data-ma-part="details" aria-label="Edit personal details">${I.pencil}Edit</button></div>${card}</div>`;
+    return `<div class="ma-hero"><div class="ma-idrow"><div class="ma-av" aria-hidden="true">${esc(MEMBER.initials)}</div><div class="ma-tx"><strong>${esc(MEMBER.first)} ${esc(MEMBER.last)}</strong><span>Member since ${esc(MEMBER.since)}</span></div><button type="button" class="ma-editchip" data-ma="push:details" data-ma-part="details" aria-label="Edit personal details">${I.pencil}Edit</button></div></div>`;
   }
-  const orderCard = (o) => `<div class="ma-card ma-order"><div class="ma-order-top"><strong>${esc(o.when)}</strong><span class="ma-chip">${esc(o.status)}</span></div><div class="ma-meta">${esc(o.how)}, order ${esc(o.id)}</div><div class="ma-items">${esc(o.items)}</div><div class="ma-order-foot"><span class="ma-pts"><b>${esc(o.total)}</b><span>+${o.earned} points</span></span><button type="button" class="ma-btn ma-btn-soft ma-btn-sm" data-ma="reorder:${esc(o.id)}">Order again</button></div></div>`;
+  function loyaltyBar() {
+    const loy = shown('loyalty'), prog = shown('progress'), qr = shown('qr'), showGifts = shown('gifts'), g = gifts();
+    if (!loy && !qr) return '';
+    return `<div class="ma-summary-bar" data-ma-part="loyalty">
+      ${loy ? `<button type="button" class="ma-summary-cell" data-ma="go:rewards"><small>Points balance</small><strong>${formatPoints(SAMPLE_BALANCE)} <span>pts</span></strong>${prog ? `<small>${toNext()} to next reward</small>` : ''}</button>` : ''}
+      ${loy && showGifts ? `<button type="button" class="ma-summary-cell ma-summary-div" data-ma="go:gifts"><small>Gifts</small><strong>${g}</strong></button>` : ''}
+      ${qr ? `<button type="button" class="ma-summary-qr" data-ma="qr" data-ma-part="qr" aria-label="Show QR code">${I.qr}</button>` : ''}
+    </div>`;
+  }
+  const orderCard = (o) => `<div class="ma-card ma-order"><div class="ma-order-top"><strong>${esc(o.when)}</strong><span class="ma-chip">${esc(o.status)}</span></div><div class="ma-meta">${esc(o.how)}, order ${esc(o.id)}</div><div class="ma-items">${esc(o.items)}</div><div class="ma-order-foot"><span class="ma-pts"><b>${esc(o.total)}</b><span>+${o.earned} points</span></span><span style="display:inline-flex;gap:6px;"><button type="button" class="ma-btn ma-btn-plain ma-btn-sm" data-ma="orderd:${esc(o.id)}">Details</button><button type="button" class="ma-btn ma-btn-soft ma-btn-sm" data-ma="reorder:${esc(o.id)}">Order again</button></span></div></div>`;
   const ACT_ICON = { order: 'receipt', visit: 'pin', gift: 'gift', shop: 'star', bonus: 'star', expire: 'star', credit: 'wallet' };
   // The row is a container: the main area opens the detail drawer, and orders get their own Order again button below the
   // text (no nested buttons). Tapping it adds the order to the basket without opening the drawer.
@@ -174,20 +191,26 @@ export function initMyAccount(ctx = {}) {
       ${activity().length ? `<div class="ma-list">${activity().slice(0, 3).map(actRow).join('')}</div>` : noActivity()}</section>`;
   }
   function member() {
-    const tiles = [
-      ['inbox', 'Inbox', 'inbox', '<span class="ma-badge" data-inbox-count hidden></span>'],
-      shown('gifts') && ['gift', 'Gifts', 'go:rewards', '', 'gifts'],
-      shown('wallet') && ['wallet', 'Wallet pass', 'sheet:wallet', '', 'wallet'],
-      shown('referral') && ['share', 'Refer a friend', 'sheet:referral', '', 'referral'],
-    ].filter(Boolean);
-    const tileHtml = ([icon, title, act, badge, part = 'inbox']) => `<button type="button" class="ma-tile" data-ma="${act}" data-ma-part="${part}"${act === 'inbox' ? ' data-inbox-open aria-haspopup="dialog"' : ''}>${I[icon]}<span data-jf-authored>${title}</span>${badge}</button>`;
+    const inboxBadge = '<span class="ma-badge" data-inbox-count hidden></span>';
+    const settingsRows = [
+      `<button type="button" class="ma-row" data-ma="push:notifications" data-ma-part="inbox"><span class="ma-ic">${I.inbox}</span><span class="ma-tx"><strong>Notifications</strong></span>${inboxBadge}${I.chev}</button>`,
+      row('receipt', 'Activity', '', 'activity', { part: 'activity' }),
+      row('card', 'Payment methods', '', 'push:payments', { part: 'payments' }),
+      row('pin', 'Saved addresses', '', 'push:addresses', { part: 'addresses' }),
+      shown('wallet') ? row('wallet', 'Wallet pass', '', 'push:wallet', { part: 'wallet' }) : '',
+      shown('referral') ? row('share', 'Refer a friend', '', 'push:referral', { part: 'referral' }) : '',
+      shown('language') ? row('globe', 'Language', esc(currentLang()), 'sheet:language', { part: 'language' }) : '',
+      row('doc', 'Data & Privacy', '', 'push:legal', { part: 'terms' }),
+      shown('help') ? row('help', 'Help & support', '', 'push:help', { part: 'help' }) : '',
+      shown('feedback') ? row('chat', 'Send feedback', '', 'push:feedback', { part: 'feedback' }) : '',
+    ].filter(Boolean).join('');
     return `${hero()}
       <div class="ma-body">
-      <div class="ma-tiles">${tiles.map(tileHtml).join('')}</div>
+      ${loyaltyBar()}
       ${recent()}
-      <div class="ma-sec-head"><h2>Account</h2></div>
-      <div class="ma-list">${row('user', 'Personal details', esc(MEMBER.email), 'push:details', { part: 'details' })}${shown('language') ? row('globe', 'Language', esc(currentLang()), 'sheet:language', { part: 'language' }) : ''}${shown('help') ? row('help', 'Help', `Contact ${B()}`, 'sheet:help', { part: 'help' }) : ''}${shown('feedback') ? row('chat', 'Send feedback', `Tell ${B()} how they did`, 'sheet:feedback', { part: 'feedback' }) : ''}</div>
-      <div class="ma-foot-links"><button type="button" data-ma="sheet:legal" data-ma-part="terms">Terms and privacy</button><button type="button" data-ma="sheet:signout" data-ma-part="signout">Sign out</button></div>
+      <div class="ma-sec-head"><h2>Account settings</h2></div>
+      <div class="ma-list">${settingsRows}</div>
+      <div class="ma-foot-links"><button type="button" class="ma-danger" data-ma="sheet:signout" data-ma-part="signout">Sign out</button></div>
       </div>`;
   }
   // A guest has no My account page: the tab opens Sign in (Gal, Dec 10). Language and Help sit at its foot.
@@ -218,6 +241,89 @@ export function initMyAccount(ctx = {}) {
       <div class="ma-list">${social('google', 'Google')}${social('apple', 'Apple')}${social('facebook', 'Facebook')}<div class="ma-row"><span class="ma-tx"><strong>Email or mobile code</strong><small>Always on</small></span></div></div>
       <p class="ma-meta ma-accepted">You accepted the ${B()} terms when you joined in ${esc(MEMBER.since)}.</p>
       <div class="ma-savebar" data-ma-savebar hidden><button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="save">Save changes</button></div>` },
+    notifications: { title: 'Notifications', body: () => `
+      <div class="ma-notif-tabs" role="tablist" aria-label="Filter notifications">
+        <button type="button" role="tab" aria-selected="${S.notifFilter === 'unread'}" class="${S.notifFilter === 'unread' ? 'active' : ''}" data-ma="notif-filter:unread">Unread (3)</button>
+        <button type="button" role="tab" aria-selected="${S.notifFilter === 'all'}" class="${S.notifFilter === 'all' ? 'active' : ''}" data-ma="notif-filter:all">All</button>
+      </div>
+      <div class="ma-list">
+        <button type="button" class="ma-row" data-ma="inbox-modal"><span class="ma-ic">${I.gift}</span><span class="ma-tx"><strong>A little thank-you, just for you</strong><small>Your complimentary coffee is waiting · 12 min ago</small></span>${I.chev}</button>
+        <button type="button" class="ma-row" data-ma="inbox-modal"><span class="ma-ic">${I.star}</span><span class="ma-tx"><strong>Your points are in</strong><small>You earned 120 points on your last visit · 1 hr ago</small></span>${I.chev}</button>
+        ${S.notifFilter === 'all' ? `<button type="button" class="ma-row" data-ma="inbox-modal"><span class="ma-ic">${I.receipt}</span><span class="ma-tx"><strong>Always a pleasure to see you</strong><small>Your visit is saved in your account · Yesterday</small></span>${I.chev}</button>` : ''}
+      </div>
+      <p class="ma-note">Tap any notification to preview the CE-6529 single-item Reel, no-image fallback, no-CTA, or foreground toast.</p>` },
+    payments: { title: 'Payment methods', body: () => `
+      <p class="ma-note" style="margin-top:0;">Simulated tokenized cards only. Never enter real card details.</p>
+      <div class="ma-list">${S.cards.map((c) => `<button type="button" class="ma-row" data-ma="push:card-manage:${esc(c.id)}"><span class="ma-ic">${I.card}</span><span class="ma-tx"><strong>${esc(c.brand)} •••• ${esc(c.last4)}${c.isDefault ? ' · Default' : ''}</strong><small>Expires ${esc(c.exp)}</small></span>${I.chev}</button>`).join('') || '<div class="ma-row"><span class="ma-tx"><small>No saved cards.</small></span></div>'}</div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="push:card-add">+ Add a payment method</button>` },
+    'card-add': { title: 'Add a payment method', body: () => `
+      <p class="ma-note" style="margin-top:0;">Dummy preview only — no real card number is accepted, stored, or sent.</p>
+      <div class="ma-card" style="padding:12px;font-size:11.5px;color:var(--p-text-muted);">Production uses your payment provider’s tokenized vault (FreedomPay / GP — CE-5591).</div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="card-add-demo">Add sample Visa •••• 1111</button>` },
+    'card-manage': { title: 'Manage card', body: (id) => {
+      const c = S.cards.find((x) => x.id === id);
+      if (!c) return '<p class="ma-note">Card not found.</p>';
+      return `<div class="ma-card" style="padding:14px;margin-bottom:10px;"><strong>${esc(c.brand)} •••• ${esc(c.last4)}</strong><p class="ma-meta" style="margin:4px 0 0;">Expires ${esc(c.exp)}${c.isDefault ? ' · Default payment method' : ''}.</p></div>
+      ${c.isDefault ? '' : `<button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="card-default:${esc(c.id)}">Set as default</button>`}
+      <button type="button" class="ma-btn ma-btn-danger ma-btn-block" data-ma="card-remove-ask:${esc(c.id)}">Remove card</button>`;
+    } },
+    addresses: { title: 'Saved addresses', body: () => `
+      <p class="ma-note" style="margin-top:0;">Choose your default delivery address. Preview data only.</p>
+      <div class="ma-list">${S.addresses.map((a) => `<div class="ma-row"><span class="ma-ic">${I.pin}</span><span class="ma-tx"><strong>${esc(a.label)}${a.isDefault ? ' · Default' : ''}</strong><small>${esc(a.line)}</small></span>${a.isDefault ? '' : `<button type="button" class="ma-btn ma-btn-soft ma-btn-sm" data-ma="addr-default:${esc(a.id)}">Default</button>`}</div>`).join('')}</div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="push:address-add">+ Add an address</button>` },
+    'address-add': { title: 'Add an address', body: () => `
+      <p class="ma-note" style="margin-top:0;">Preview only — saved in memory for this session.</p>
+      <div class="ma-list ma-form">
+        <label class="ma-field"><span>Label (optional)</span><input id="ma-addr-label" placeholder="Home, Work, etc."></label>
+        <label class="ma-field"><span>Street address</span><input id="ma-addr-street" placeholder="123 Main St"></label>
+        <label class="ma-field"><span>Apt / suite (optional)</span><input id="ma-addr-apt" placeholder="Apt 4B"></label>
+        <label class="ma-field"><span>City, State, ZIP</span><input id="ma-addr-city" placeholder="New York, NY 10002"></label>
+      </div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="addr-save">Save address</button>` },
+    legal: { title: 'Data & Privacy', body: () => `
+      <p class="ma-note" style="margin-top:0;">Your data and the documents you agreed to.</p>
+      <div class="ma-list">${docs(true)}</div>
+      <div class="ma-list">${row('download', 'Request a copy of my data', 'We email you a report', 'sheet:report')}${row('trash', 'Deactivate or delete my account', '', 'sheet:delete-choose', { cls: 'ma-danger-row' })}</div>` },
+    help: { title: 'Help & support', body: () => `
+      <p class="ma-note" style="margin-top:0;">Questions about an order or your points? ${B()} answers these.</p>
+      <div class="ma-list ma-form">
+        <label class="ma-field"><span>Reason</span><select><option>Order issue</option><option>Missing points or Gift</option><option>Account &amp; login</option><option>Other</option></select></label>
+        <label class="ma-field"><span>Message</span><textarea rows="3" placeholder="How can we help?"></textarea></label>
+      </div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="toast:Message sent (simulated)">Send message</button>
+      <div class="ma-lbl">Other ways to reach us</div>
+      <div class="ma-list"><button type="button" class="ma-row" data-ma="toast:Opens the phone app"><span class="ma-tx"><strong>Call support</strong><small>+1 (555) 010-0100</small></span></button><button type="button" class="ma-row" data-ma="toast:Opens Instagram DM (simulated)"><span class="ma-tx"><strong>Message us on Instagram</strong><small>@${esc(slug())}</small></span></button></div>` },
+    wallet: { title: 'Wallet pass', body: () => `
+      <p class="ma-note" style="margin-top:0;">Keep your ${B()} card in your phone's wallet and show it at the till.</p>
+      <button type="button" class="ma-btn ma-btn-dark ma-btn-block" data-ma="toast:Opens Apple Wallet">Add to Apple Wallet</button>
+      <button type="button" class="ma-btn ma-btn-soft ma-btn-block" data-ma="toast:Opens Google Wallet">Add to Google Wallet</button>` },
+    referral: { title: 'Refer a friend', body: () => `
+      <p class="ma-note" style="margin-top:0;">Share your code. When a friend joins, you both get a Gift.</p>
+      <div class="ma-card ma-code">${esc(MEMBER.referral)}</div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="toast:Opens the share sheet">Share invite</button>` },
+    feedback: { title: 'Send feedback', body: () => `
+      <p class="ma-note" style="margin-top:0;">${B()} reads this. For an order problem, Help is faster.</p>
+      <div class="ma-list ma-form"><label class="ma-field"><span>Your message</span><textarea rows="4"></textarea></label></div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="toast:Feedback sent">Send</button>` },
+    orderd: { title: 'Order details', body: (id) => {
+      const o = ORDERS.find((x) => x.id === id) || ORDERS[0];
+      if (!o) return '<p class="ma-note">Order not found.</p>';
+      const line = (label, val, strong = false) => `<div class="ma-row"><span class="ma-tx">${strong ? `<strong>${label}</strong>` : `<span>${label}</span>`}</span><b class="ma-val">${esc(val)}</b></div>`;
+      return `<p class="ma-note" style="margin-top:0;">Order ${esc(o.id)} · ${esc(o.when)} · ${esc(o.how)} · <span class="ma-chip">${esc(o.status)}</span></p>
+      <div class="ma-list">
+        <div class="ma-row"><span class="ma-tx"><strong>${esc(o.qty || '1×')} ${esc(o.items)}</strong></span><b class="ma-val">${esc(o.subtotal || o.total)}</b></div>
+        ${line('Subtotal', o.subtotal || o.total)}
+        ${line('Tax', o.tax || '$0.00')}
+        ${line('Tip', o.tip || '$0.00')}
+        ${line('Total paid', o.total, true)}
+      </div>
+      ${o.how === 'Delivery' && o.courier ? `<div class="ma-list"><div class="ma-row"><span class="ma-ic">${I.pin}</span><span class="ma-tx"><small>Delivered by</small><strong>${esc(o.courier)}</strong></span></div></div>` : ''}
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="reorder:${esc(o.id)}">Order again</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="ma-btn ma-btn-soft" data-ma="toast:Opens receipt preview (simulated)">View receipt</button>
+        <button type="button" class="ma-btn ma-btn-soft" data-ma="push:help">Get help</button>
+      </div>`;
+    } },
   };
 
   /* ---------- drawers, with steps inside ---------- */
@@ -260,8 +366,59 @@ export function initMyAccount(ctx = {}) {
       <div class="ma-card ma-code">${esc(MEMBER.referral)}</div>
       <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="done:Opens the share sheet">Share invite</button>`,
     language: () => `${head('Language')}<div class="ma-list">${locales().map((code) => { const l = LANGUAGE_CATALOG.find((x) => x.code === code); const on = code === (ctx.multiLanguage?.locale?.() || 'en'); return `<button type="button" class="ma-row" data-ma="lang:${code}" aria-pressed="${on}"><span class="ma-tx"><strong>${esc(l?.native || code)}</strong></span>${on ? '<span class="ma-link">Selected</span>' : ''}</button>`; }).join('')}</div>`,
-    help: () => `${head('Help')}<p>Questions about an order or your points? ${B()} answers these.</p>
-      <div class="ma-list"><button type="button" class="ma-row" data-ma="done:Opens the phone app"><span class="ma-tx"><strong>Call ${B()}</strong><small>+1 (555) 010-0100</small></span></button><button type="button" class="ma-row" data-ma="done:Opens email"><span class="ma-tx"><strong>Email</strong><small>hello@example.com</small></span></button></div>`,
+    help: () => `${head('Help &amp; support')}<p>Questions about an order or your points? ${B()} answers these.</p>
+      <label class="ma-field"><span>Reason</span><select><option>Order issue</option><option>Missing points or Gift</option><option>Account &amp; login</option><option>Other</option></select></label>
+      <label class="ma-field"><span>Message</span><textarea rows="3" placeholder="How can we help?"></textarea></label>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="done:Message sent (simulated)">Send message</button>
+      <div class="ma-lbl">Other ways to reach us</div>
+      <div class="ma-list"><button type="button" class="ma-row" data-ma="done:Opens the phone app"><span class="ma-tx"><strong>Call support</strong><small>+1 (555) 010-0100</small></span></button><button type="button" class="ma-row" data-ma="done:Opens Instagram DM (simulated)"><span class="ma-tx"><strong>Message us on Instagram</strong><small>@${esc(slug())}</small></span></button></div>`,
+    addresses: () => `${head('Saved addresses')}<p>Choose your default delivery address. Preview data only.</p>
+      <div class="ma-list">${S.addresses.map((a) => `<div class="ma-row"><span class="ma-ic">${I.pin}</span><span class="ma-tx"><strong>${esc(a.label)}${a.isDefault ? ' · Default' : ''}</strong><small>${esc(a.line)}</small></span>${a.isDefault ? '' : `<button type="button" class="ma-btn ma-btn-soft ma-btn-sm" data-ma="addr-default:${esc(a.id)}">Default</button>`}</div>`).join('')}</div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="step:address-add">+ Add an address</button>`,
+    'address-add': () => `${head('Add an address')}<p>Preview only — saved in memory for this session.</p>
+      <label class="ma-field"><span>Label (optional)</span><input id="ma-addr-label" placeholder="Home, Work, etc."></label>
+      <label class="ma-field"><span>Street address</span><input id="ma-addr-street" placeholder="123 Main St"></label>
+      <label class="ma-field"><span>Apt / suite (optional)</span><input id="ma-addr-apt" placeholder="Apt 4B"></label>
+      <label class="ma-field"><span>City, State, ZIP</span><input id="ma-addr-city" placeholder="New York, NY 10002"></label>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="addr-save">Save address</button>`,
+    payments: () => `${head('Payment methods')}<p>Simulated tokenized cards only. Never enter real card details.</p>
+      <div class="ma-list">${S.cards.map((c) => `<button type="button" class="ma-row" data-ma="card-manage:${esc(c.id)}"><span class="ma-ic">${I.card}</span><span class="ma-tx"><strong>${esc(c.brand)} •••• ${esc(c.last4)}${c.isDefault ? ' · Default' : ''}</strong><small>Expires ${esc(c.exp)}</small></span>${I.chev}</button>`).join('') || '<div class="ma-row"><span class="ma-tx"><small>No saved cards.</small></span></div>'}</div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="step:card-add">+ Add a payment method</button>`,
+    'card-add': () => `${head('Add a payment method')}<p>Dummy preview only — no real card number is accepted, stored, or sent.</p>
+      <div class="ma-card" style="padding:10px 12px;margin-bottom:8px;font-size:11px;color:var(--p-text-muted);">Production uses your payment provider’s tokenized vault (FreedomPay / GP — CE-5591).</div>
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="card-add-demo">Add sample Visa •••• 1111</button>`,
+    'card-manage': (id) => {
+      const c = S.cards.find((x) => x.id === id);
+      if (!c) return head('Manage card');
+      return `${head(`${esc(c.brand)} •••• ${esc(c.last4)}`)}<p>Expires ${esc(c.exp)}${c.isDefault ? ' · Default payment method' : ''}.</p>
+      ${c.isDefault ? '' : `<button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="card-default:${esc(c.id)}">Set as default</button>`}
+      <button type="button" class="ma-btn ma-btn-danger ma-btn-block" data-ma="card-remove-ask:${esc(c.id)}">Remove card</button>`;
+    },
+    'card-remove': (id) => {
+      const c = S.cards.find((x) => x.id === id);
+      return `${head('Remove this card?')}<p>Remove ${esc(c ? `${c.brand} •••• ${c.last4}` : 'this card')} from your saved payment methods?</p>
+      <button type="button" class="ma-btn ma-btn-danger ma-btn-block" data-ma="card-remove-confirm:${esc(id)}">Remove card</button>
+      <button type="button" class="ma-btn ma-btn-plain ma-btn-block" data-ma="sback">Keep card</button>`;
+    },
+    orderd: (id) => {
+      const o = ORDERS.find((x) => x.id === id) || ORDERS[0];
+      if (!o) return head('Order details');
+      const line = (label, val, strong = false) => `<div class="ma-row"><span class="ma-tx">${strong ? `<strong>${label}</strong>` : `<span>${label}</span>`}</span><b class="ma-val">${esc(val)}</b></div>`;
+      return `${head(`Order ${esc(o.id)}`)}<p class="ma-meta ma-sub">${esc(o.when)} · ${esc(o.how)} · <span class="ma-chip">${esc(o.status)}</span></p>
+      <div class="ma-list">
+        <div class="ma-row"><span class="ma-tx"><strong>${esc(o.qty || '1×')} ${esc(o.items)}</strong></span><b class="ma-val">${esc(o.subtotal || o.total)}</b></div>
+        ${line('Subtotal', o.subtotal || o.total)}
+        ${line('Tax', o.tax || '$0.00')}
+        ${line('Tip', o.tip || '$0.00')}
+        ${line('Total paid', o.total, true)}
+      </div>
+      ${o.how === 'Delivery' && o.courier ? `<div class="ma-list"><div class="ma-row"><span class="ma-ic">${I.pin}</span><span class="ma-tx"><small>Delivered by</small><strong>${esc(o.courier)}</strong></span></div></div>` : ''}
+      <button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="reorder:${esc(o.id)}">Order again</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+        <button type="button" class="ma-btn ma-btn-soft" data-ma="toast:Opens receipt preview (simulated)">View receipt</button>
+        <button type="button" class="ma-btn ma-btn-soft" data-ma="step:help">Get help</button>
+      </div>`;
+    },
     feedback: () => `${head('Send feedback')}<p>${B()} reads this. For an order problem, Help is faster.</p><label class="ma-field"><span>Your message</span><textarea rows="4"></textarea></label><button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="done:Feedback sent">Send</button>`,
     actd: (key) => {
       const a = activity().find((x) => x.key === key);
@@ -303,7 +460,7 @@ export function initMyAccount(ctx = {}) {
   function renderActivity() {
     const p = activityPage();
     if (!p) return;
-    const back = S.activityFrom === 'more' ? esc(model()?.label?.('more') || 'More') : 'My account';
+    const back = S.activityFrom === 'more' ? esc(model()?.label?.('more') || 'More') : S.activityFrom === 'home' ? 'Home' : 'My account';
     let body;
     if (guest()) {
       body = '<div class="ma-card ma-empty"><strong>Log in to see your activity</strong><p>Your visits, orders and rewards show up here once you log in.</p><button type="button" class="ma-btn ma-btn-primary ma-btn-sm" data-ma="go:login">Join and earn</button></div>';
@@ -359,33 +516,60 @@ export function initMyAccount(ctx = {}) {
     S.stack = []; S.del = null;
   }
   // The pushed page covers the same area as the app's scroll view, so the menu bar stays put.
-  function pushPage(key) {
-    S.pushed = key;
+  function renderPushed() {
+    const entry = S.pushStack[S.pushStack.length - 1];
+    if (!entry) return;
+    const [key, arg] = entry;
+    const def = PAGES[key];
+    if (!def) return;
+    const prev = S.pushStack.length > 1
+      ? PAGES[S.pushStack[S.pushStack.length - 2][0]]?.title || 'Back'
+      : S.returnPage === 'home' ? 'Home' : S.returnPage === 'menu' ? 'Order' : 'My account';
+    const backSpan = layer.querySelector('.ma-push .ma-back span');
+    if (backSpan) backSpan.textContent = prev;
+    layer.querySelector('[data-ma-push-title]').textContent = def.title;
+    layer.querySelector('[data-ma-push-body]').innerHTML = def.body(arg);
+    layer.querySelector('[data-ma-push-body]').scrollTop = 0;
+  }
+  function pushPage(key, arg = '') {
+    const [k, a = arg] = key.includes(':') ? key.split(/:(.*)/s) : [key, arg];
+    if (!PAGES[k]) return;
+    S.pushed = k;
+    S.pushStack.push([k, a]);
     push.style.top = `${shell.offsetTop}px`;
     push.style.height = `${shell.offsetHeight}px`;
-    layer.querySelector('[data-ma-push-title]').textContent = PAGES[key].title;
-    layer.querySelector('[data-ma-push-body]').innerHTML = PAGES[key].body();
-    layer.querySelector('[data-ma-push-body]').scrollTop = 0;
+    renderPushed();
     setOpen(push, true);
     shell.classList.add('ma-pushed');
     syncHero();
   }
   function popPage(instant = false) {
     if (!S.pushed) return;
+    if (!instant && S.pushStack.length > 1) {
+      S.pushStack.pop();
+      S.pushed = S.pushStack[S.pushStack.length - 1][0];
+      renderPushed();
+      return;
+    }
+    const backTo = !instant ? S.returnPage : null;
+    S.returnPage = null;
     if (instant) push.classList.add('no-anim');
     setOpen(push, false);
     shell.classList.remove('ma-pushed');
     S.pushed = null;
+    S.pushStack = [];
     if (instant) requestAnimationFrame(() => push.classList.remove('no-anim'));
     syncHero();
+    if (backTo) window.showPhonePage?.(backTo);
   }
   function setMemberState(state) {
     const button = document.querySelector(`.px-preview-state [data-member-state="${state}"]`);
     if (button) button.click(); else document.body.dataset.memberPreview = state;
     render();
   }
-  function openActivity(from) {
+  function openActivity(from, filter = 'all') {
     S.activityFrom = from;
+    S.filter = filter;
     lastActivity = '';
     go('activity');
   }
@@ -396,12 +580,19 @@ export function initMyAccount(ctx = {}) {
     const [action, arg = ''] = target.dataset.ma.split(/:(.*)/s);
     if (action === 'inbox') return; // inbox.js opens the shared Inbox sheet (data-inbox-open).
     event.preventDefault();
-    if (action === 'go') go(arg);
+    if (action === 'go') {
+      if (arg === 'gifts') {
+        document.body.dataset.giftsFrom = 'account';
+        const gb = shell.querySelector('[data-gifts-back]');
+        if (gb) gb.textContent = '‹ My account';
+      }
+      go(arg);
+    }
     else if (action === 'qr') { closeSheet(); window.openModal?.('qr'); }
     else if (action === 'push') pushPage(arg);
     else if (action === 'pop') popPage();
     else if (action === 'activity') openActivity('account');
-    else if (action === 'activity-back') go(S.activityFrom === 'more' ? 'more' : 'account');
+    else if (action === 'activity-back') go(S.activityFrom === 'more' ? 'more' : S.activityFrom === 'home' ? 'home' : 'account');
     else if (action === 'sheet') openSheet(arg);
     else if (action === 'step') step(arg);
     else if (action === 'sback') { S.stack.pop(); renderSheet('back'); }
@@ -419,6 +610,46 @@ export function initMyAccount(ctx = {}) {
       toast(`${arg[0].toUpperCase()}${arg.slice(1)} ${action === 'link' ? 'connected' : 'unlinked'}`);
     } else if (action === 'save') { layer.querySelector('[data-ma-savebar]').hidden = true; toast('Saved. Check your new email for a code'); }
     else if (action === 'reorder') { go('order'); toast(`Order ${arg} added to your basket`); }
+    else if (action === 'notif-filter') { S.notifFilter = arg; renderPushed(); }
+    else if (action === 'inbox-modal') { window.openModal?.('inbox'); document.querySelector('[data-inbox-open]')?.click(); }
+    else if (action === 'orderd') pushPage('orderd', arg);
+    else if (action === 'addr-default') {
+      S.addresses = S.addresses.map((a) => ({ ...a, isDefault: a.id === arg }));
+      const chosen = S.addresses.find((a) => a.id === arg);
+      if (chosen) document.dispatchEvent(new CustomEvent('como:address-changed', { detail: { line: chosen.line } }));
+      if (S.pushed) renderPushed(); else renderSheet();
+      toast('Default address updated (simulated)');
+    } else if (action === 'addr-save') {
+      const street = layer.querySelector('#ma-addr-street')?.value.trim();
+      const city = layer.querySelector('#ma-addr-city')?.value.trim();
+      if (!street) { toast('Enter a street address'); return; }
+      const label = layer.querySelector('#ma-addr-label')?.value.trim() || 'Saved place';
+      const apt = layer.querySelector('#ma-addr-apt')?.value.trim();
+      const line = [street, apt, city].filter(Boolean).join(', ');
+      S.addresses.push({ id: `addr-${Date.now()}`, label, line, isDefault: false });
+      document.dispatchEvent(new CustomEvent('como:address-changed', { detail: { line } }));
+      if (S.pushed) popPage(); else { S.stack.pop(); renderSheet('back'); }
+      render();
+      toast('Address saved for this preview session');
+    } else if (action === 'card-manage') pushPage('card-manage', arg);
+    else if (action === 'card-default') {
+      S.cards = S.cards.map((c) => ({ ...c, isDefault: c.id === arg }));
+      if (S.pushed) popPage(); else { S.stack.pop(); renderSheet('back'); }
+      render();
+      toast('Default card updated (simulated)');
+    } else if (action === 'card-add-demo') {
+      S.cards.push({ id: `card-${Date.now()}`, brand: 'Visa', last4: '1111', exp: '04/30', isDefault: false });
+      if (S.pushed) popPage(); else { S.stack.pop(); renderSheet('back'); }
+      render();
+      toast('Sample dummy card added (preview only)');
+    } else if (action === 'card-remove-ask') openSheet('card-remove', arg);
+    else if (action === 'card-remove-confirm') {
+      S.cards = S.cards.filter((c) => c.id !== arg);
+      closeSheet();
+      if (S.pushed) popPage();
+      render();
+      toast('Card removed (simulated)');
+    }
     else if (action === 'actd') { if (S.stack.length) step('actd', arg); else openSheet('actd', arg); }
     else if (action === 'filter') { S.filter = arg; renderActivity(); if (event.detail === 0) activityPage()?.querySelector(`[data-ma="filter:${arg}"]`)?.focus({ preventScroll: true }); }
     else if (action === 'lang') {
@@ -466,7 +697,21 @@ export function initMyAccount(ctx = {}) {
     if (switches) S.on = { ...ACCOUNT_SWITCHES, ...switches };
     render();
   }
-  window.myAccount = { render: renderMyAccount, setMemberState, state: S, openSheet, pushPage, popPage, closeSheet, openActivity };
+  function openOrderDetails(idxOrId) {
+    const o = typeof idxOrId === 'number' ? ORDERS[idxOrId] || ORDERS[0] : ORDERS.find((x) => x.id === idxOrId) || ORDERS[0];
+    if (!o) return;
+    const active = shell.querySelector('.app-page.active')?.dataset.page;
+    S.returnPage = active && active !== 'account' ? active : null;
+    if (!page()?.classList.contains('active')) window.showPhonePage?.('account');
+    pushPage('orderd', o.id);
+  }
+  function openSavedAddresses() {
+    const active = shell.querySelector('.app-page.active')?.dataset.page;
+    S.returnPage = active && active !== 'account' ? active : null;
+    if (!page()?.classList.contains('active')) window.showPhonePage?.('account');
+    pushPage('addresses');
+  }
+  window.myAccount = { render: renderMyAccount, setMemberState, state: S, openSheet, pushPage, popPage, closeSheet, openActivity, openOrderDetails, openSavedAddresses };
   window.renderMyAccount = renderMyAccount;
   render();
   return { renderMyAccount };

@@ -772,8 +772,9 @@ export function createJourney(ctx, changed) {
       <div class="jf-dv-row"><span>Valid until</span><b data-jf-gift-until></b></div>
       <div class="jf-dv-terms"><span>Terms</span><p data-jf-gift-terms></p></div>
     </div>`);
-  // My Gifts: every Gift is used the same way, so the passes have one plain button that opens the drawer.
+  // My Gifts: preserve CE-6535 Redeem buttons when present; otherwise open the legacy Gift drawer.
   phone('gifts')?.querySelectorAll('.px-gift-pass > button').forEach(button => {
+    if (button.hasAttribute('data-open-gift-redeem')) return;
     button.removeAttribute('data-phone-action');
     button.textContent = 'View';
     button.setAttribute('onclick', "openModal('gift')");
@@ -846,6 +847,7 @@ export function createJourney(ctx, changed) {
   const firstShop = phone('point-shop')?.querySelector('.px-shop-card');
   if (firstShop) fillShop(firstShop);
   const tapped = target => {
+    if (target.closest?.('[data-open-gift-redeem]')) return null;
     const gift = target.closest?.('#device-frame .px-gift-pass, #device-frame [data-jf-gift]');
     if (gift) return () => { fillGift(gift); window.openModal?.('gift'); };
     const item = target.closest?.('#device-frame .px-shop-card:not(.locked), #device-frame [data-jf-shop]');

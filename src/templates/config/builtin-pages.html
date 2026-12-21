@@ -136,9 +136,32 @@
       <div class="cp-head-row">Buttons <span class="chev">›</span></div>
       <div class="cp-body">
         <div class="cp-field"><label>First button text</label><input class="cp-input-text" data-bp-field="cta1" placeholder="Leave empty to hide the button" /></div>
+        <div class="cp-field"><label>First button opens</label><select class="cp-input-text" data-bp-field="cta1Target"><option value="locations">Locations</option><option value="rewards">Rewards</option><option value="menu">Menu</option></select></div>
         <div class="cp-hint-inline" data-bp-cta1-hint></div>
         <div class="cp-field"><label>Second button text</label><input class="cp-input-text" data-bp-field="cta2" placeholder="Leave empty to hide the button" /></div>
         <div class="cp-hint-inline">Opens your Menu screen.</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ============================== Share Credit ======================== -->
+<template data-bp-template="share-credit">
+  <div class="cp-detail bp-detail" data-detail="bp-share-credit" data-bp-page="share-credit">
+    <div class="cp-detail-header">
+      <button class="cp-back" type="button" aria-label="Back">‹</button>
+      <div class="cp-detail-title">Share Credit</div>
+    </div>
+    <div class="cp-detail-sub">Preview editor — balances and rules sync from Hub 2 in production.</div>
+    <div class="cp-section open">
+      <div class="cp-head-row">Page copy <span class="chev">›</span></div>
+      <div class="cp-body">
+        <div class="cp-field"><label>Headline</label><input class="cp-input-text" data-bp-field="headline" placeholder="e.g. Make their day." /></div>
+        <div class="cp-field"><label>Description</label><textarea class="cp-input-text cp-textarea" data-bp-field="description" rows="3" placeholder="Short supporting text"></textarea></div>
+        <div class="cp-field"><label>Button text</label><input class="cp-input-text" data-bp-field="buttonText" placeholder="e.g. Preview transfer" /></div>
+        <div class="cp-field"><label>Quick amounts (comma separated)</label><input class="cp-input-text" data-bp-field="amountsText" placeholder="10, 25, 50" /></div>
+        <div class="cp-field"><label>Fine print</label><textarea class="cp-input-text cp-textarea" data-bp-field="finePrint" rows="2" placeholder="Optional note shown below the form"></textarea></div>
+        <div class="cp-section-note">Sample balance preview only. Transfers do not run in the builder.</div>
       </div>
     </div>
   </div>
@@ -163,20 +186,9 @@
     <div class="cp-section open">
       <div class="cp-head-row">Direct contact <span class="chev">›</span></div>
       <div class="cp-body">
-        <div class="bp-card">
-          <div class="cp-field"><label>Row 1 title</label><input class="cp-input-text" data-bp-field="direct.0.title" /></div>
-          <div class="cp-field"><label>Row 1 phone number</label><input class="cp-input-text" data-bp-field="direct.0.value" inputmode="tel" /></div>
-        </div>
-        <div class="bp-card">
-          <div class="cp-field"><label>Row 2 title</label><input class="cp-input-text" data-bp-field="direct.1.title" /></div>
-          <div class="cp-field"><label>Row 2 email</label><input class="cp-input-text" data-bp-field="direct.1.value" inputmode="email" /></div>
-        </div>
-        <div class="bp-card">
-          <div class="cp-field"><label>Row 3 title</label><input class="cp-input-text" data-bp-field="direct.2.title" /></div>
-          <div class="cp-field"><label>Row 3 details</label><input class="cp-input-text" data-bp-field="direct.2.value" /></div>
-          <div class="cp-hint-inline">Opens your Locations screen.</div>
-        </div>
-        <div class="cp-section-note">Leave a row's title and value empty to hide it.</div>
+        <div data-bp-contact-rows></div>
+        <button class="cp-secondary-btn" type="button" data-bp-add-contact style="width:100%;margin-top:8px;">+ Add contact row</button>
+        <div class="cp-section-note">1 to 5 rows. Leave a row's title and value empty to hide it on the preview.</div>
       </div>
     </div>
     <div class="cp-section">

@@ -92,10 +92,16 @@ body:not(.oo-connected) .cp-widget-row.cp-oo-widget.locked::after {
    Phone widget: Order Again
    ============================================================ */
 .oa-widget {
-  padding: 10px 14px 6px;
+  padding: 10px 0 6px;
   color: var(--p-text);
 }
-.oa-header { margin-bottom: 8px; }
+.oa-header { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin-bottom: 8px; }
+.oa-header .oa-sub { flex: 1 0 100%; }
+.oa-view-all { border: 0; background: none; padding: 0; color: var(--p-accent); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.oa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.oa-details-btn { border: 1px solid var(--p-border); border-radius: 999px; background: var(--p-panel); color: var(--p-text); padding: 4px 9px; font: inherit; font-size: 9.5px; font-weight: 700; cursor: pointer; }
+.oa-actions .oa-btn { margin-left: 0; }
+.oa-widget[data-oa-layout="strip"] .oa-details-btn { display: none; }
 .oa-eyebrow {
   font-size: 10.5px;
   text-transform: uppercase;

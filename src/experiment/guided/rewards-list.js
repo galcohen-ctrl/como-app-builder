@@ -351,7 +351,7 @@ export function createRewardsAdapter({ ctx, model }) {
       id: `t${id}`,
       specs: [
         { type: 'text', label: 'Heading', placeholder: 'e.g. How our rewards work', find: inline('heading') },
-        { type: 'text', label: 'Text', multiline: true, placeholder: 'e.g. Earn 1 point for every AED you spend.', find: inline('body') },
+        { type: 'text', label: 'Text', multiline: true, placeholder: 'e.g. Earn 1 point for every $1 you spend.', find: inline('body') },
       ],
       open: () => null,
     });

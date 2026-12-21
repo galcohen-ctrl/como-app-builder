@@ -1052,59 +1052,113 @@ export function initMenuSource(ctx) {
     return '<div class="pm-tagrow">' + tags.map(t => `<span class="pm-dtag">${t}</span>`).join('') + '</div>';
   }
 
+  const escHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Interactive member-preview state for connected ordering-provider mode ONLY (not persisted to merchant config).
+  const orderPreview = {
+    fulfillment: 'pickup',
+    address: '91 Orchard St, Apt 4B, New York',
+    query: '',
+    category: 'All',
+    memberView: null, // null = follow merchant state.ordering.layout
+    bagCount: 0,
+    bagTotal: 0,
+  };
+
   function renderOrdering() {
     const o = state.ordering;
     const accent = getComputedStyle(document.body).getPropertyValue('--p-accent').trim() || o.color;
+    const storeName = document.getElementById('phone-brand-name')?.textContent.trim() || 'Store';
     const cats = [
       { name: 'Starters', items: [
-        { name: 'Truffle Arancini', desc: 'Crispy · shaved parmesan', price: '$14', color: SWATCH[0], badge: 'Vegan', tags: ['Gluten'] },
-        { name: 'Burrata', desc: 'Basil oil · sea salt', price: '$16', color: SWATCH[1], tags: ['Veg'] },
+        { id: 'ord-1', name: 'Truffle Arancini', desc: 'Crispy · shaved parmesan', price: '$14.00', num: 14, rating: '4.8', color: SWATCH[0], badge: 'Vegan', tags: ['Gluten'] },
+        { id: 'ord-2', name: 'Burrata', desc: 'Basil oil · sea salt', price: '$16.00', num: 16, rating: '4.7', color: SWATCH[1], tags: ['Veg'] },
       ] },
       { name: 'Mains', items: [
-        { name: 'Wagyu Stack', desc: 'Aged cheddar · brioche', price: '$42', color: SWATCH[1], tags: ['Gluten', 'Dairy'] },
-        { name: 'Sea Bass', desc: 'Fennel · citrus', price: '$36', color: SWATCH[5], badge: 'GF', tags: [] },
+        { id: 'ord-3', name: 'Wagyu Stack', desc: 'Aged cheddar · brioche', price: '$42.00', num: 42, rating: '4.9', color: SWATCH[1], tags: ['Gluten', 'Dairy'] },
+        { id: 'ord-4', name: 'Sea Bass', desc: 'Fennel · citrus', price: '$36.00', num: 36, rating: '4.7', color: SWATCH[5], badge: 'GF', tags: [] },
+      ] },
+      { name: 'Drinks', items: [
+        { id: 'ord-5', name: 'Yuzu Spritz', desc: 'Citrus · sparkling water', price: '$8.50', num: 8.5, rating: '4.6', color: SWATCH[2], tags: [] },
       ] },
     ];
-    const head = appHeader('MENU', 'Powered by ' + orderingApi().provider.name);
+    const head = appHeader('ORDER', 'Powered by ' + orderingApi().provider.name);
     const banner = o.banner ? `<div class="pm-banner">
       <span class="pm-banner-ic">${ICON.star}</span>
       <span><span class="pm-banner-title">You have 240 points</span><span class="pm-banner-sub">60 more to unlock $5 off</span></span>
     </div>` : '';
     const hero = `<div class="pm-hero" style="background-image:${HEROES[o.hero].background}">
-      <div class="pm-hero-txt"><div class="pm-hero-title">Order for pickup</div><div class="pm-hero-sub">Ready in ~15 min</div></div>
+      <div class="pm-hero-txt"><div class="pm-hero-title">${orderPreview.fulfillment === 'pickup' ? 'Order for pickup' : 'Order for delivery'}</div><div class="pm-hero-sub">${orderPreview.fulfillment === 'pickup' ? 'Open now · Ready in ~15 min' : 'Est. arrival 30–45 min'}</div></div>
+    </div>`;
+    const fulfillmentToggle = `<div class="pm-fulfill" role="radiogroup" aria-label="Order method">
+      <button type="button" role="radio" aria-checked="${orderPreview.fulfillment === 'pickup'}" class="${orderPreview.fulfillment === 'pickup' ? 'active' : ''}" data-ord-fulfill="pickup">
+        <strong>Pick Up</strong><span>Ready ~15 min</span>
+      </button>
+      <button type="button" role="radio" aria-checked="${orderPreview.fulfillment === 'delivery'}" class="${orderPreview.fulfillment === 'delivery' ? 'active' : ''}" data-ord-fulfill="delivery">
+        <strong>Delivery</strong><span>30–45 min</span>
+      </button>
+    </div>`;
+    const addressRow = `<div class="pm-addr">
+      <span class="pm-addr-tx">${orderPreview.fulfillment === 'pickup' ? 'Downtown · 124 Main St' : escHtml(orderPreview.address)}</span>
+      <button type="button" class="pm-addr-change" data-ord-change-addr>Change</button>
+    </div>`;
+    const activeView = orderPreview.memberView || o.layout || 'grid';
+    const searchVal = escHtml(orderPreview.query);
+    const searchBar = `<div class="pm-search-row">
+      <input type="search" class="pm-search-input" data-ord-search value="${searchVal}" placeholder="Search in ${escHtml(storeName)}" aria-label="Search menu" />
+    </div>`;
+    const catTabs = `<div class="pm-cat-bar">
+      <div class="pm-cat-tabs" role="tablist" aria-label="Menu categories">
+        ${['All', ...cats.map((c) => c.name)].map((nm) => `<button type="button" role="tab" aria-selected="${orderPreview.category === nm}" class="pm-cat-tab${orderPreview.category === nm ? ' active' : ''}" data-ord-cat="${nm}">${nm}</button>`).join('')}
+      </div>
+      <button type="button" class="pm-view-toggle" data-ord-view-toggle title="Switch list or grid view" aria-label="Switch to ${activeView === 'list' ? 'grid' : 'list'} view">${activeView === 'list' ? '⊞' : '☰'}</button>
     </div>`;
 
-    const body = cats.map(cat => {
+    const q = orderPreview.query.trim().toLowerCase();
+    const filteredCats = cats
+      .filter((cat) => orderPreview.category === 'All' || cat.name === orderPreview.category)
+      .map((cat) => ({
+        ...cat,
+        items: cat.items.filter((i) => !q || i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q)),
+      }))
+      .filter((cat) => cat.items.length > 0);
+
+    const body = filteredCats.length ? filteredCats.map(cat => {
       const sec = `<div class="pm-sec">${cat.name.toUpperCase()}</div>`;
-      if (o.layout === 'list') {
+      if (activeView === 'list') {
         return sec + cat.items.map(i => `<div class="pm-list-item">
           <span class="im" style="background:${i.color}"></span>
-          <span class="tx"><span class="nm">${i.name}</span><span class="ds">${i.desc}</span>${dietBadges(i.tags, o.allergens)}</span>
-          <span class="pr">${i.price}</span>
+          <span class="tx"><span class="nm">${i.name} <span class="pm-rating">★ ${i.rating}</span></span><span class="ds">${i.desc}</span>${dietBadges(i.tags, o.allergens)}<span class="pm-list-pr">${i.price}</span></span>
+          <button type="button" class="pm-add" data-ord-add="${i.id}" data-ord-price="${i.num}" data-ord-name="${i.name}" aria-label="Add ${i.name}">+</button>
         </div>`).join('');
       }
-      if (o.layout === 'hero') {
+      if (activeView === 'hero') {
         return sec + cat.items.map(i => `<div class="pm-show">
           <div class="pm-show-img" style="background:${i.color}">${o.allergens && i.badge ? '<span class="pm-badge">' + i.badge + '</span>' : ''}</div>
           <div class="pm-show-body">
-            <div class="pm-show-name">${i.name}</div>
+            <div class="pm-show-name">${i.name} <span class="pm-rating">★ ${i.rating}</span></div>
             <div class="pm-show-desc">${i.desc}</div>
             ${dietBadges(i.tags, o.allergens)}
-            <div class="pm-show-foot"><span class="pm-card-price">${i.price}</span><button class="pm-add">+</button></div>
+            <div class="pm-show-foot"><span class="pm-card-price">${i.price}</span><button type="button" class="pm-add" data-ord-add="${i.id}" data-ord-price="${i.num}" data-ord-name="${i.name}" aria-label="Add ${i.name}">+</button></div>
           </div>
         </div>`).join('');
       }
       return sec + '<div class="pm-grid">' + cat.items.map(i => `<div class="pm-card">
         <div class="pm-card-img" style="background:${i.color}">${o.allergens && i.badge ? '<span class="pm-badge">' + i.badge + '</span>' : ''}</div>
         <div class="pm-card-body">
-          <div class="pm-card-name">${i.name}</div>
+          <div class="pm-card-name">${i.name} <span class="pm-rating">★ ${i.rating}</span></div>
           ${dietBadges(i.tags, o.allergens)}
-          <div class="pm-card-foot"><span class="pm-card-price">${i.price}</span><button class="pm-add">+</button></div>
+          <div class="pm-card-foot"><span class="pm-card-price">${i.price}</span><button type="button" class="pm-add" data-ord-add="${i.id}" data-ord-price="${i.num}" data-ord-name="${i.name}" aria-label="Add ${i.name}">+</button></div>
         </div>
       </div>`).join('') + '</div>';
-    }).join('');
+    }).join('') : `<div class="pm-empty"><div class="pm-empty-title">No items match “${escHtml(orderPreview.query)}”</div><div class="pm-empty-sub">Try another search or switch category.</div><button type="button" class="pm-empty-btn" data-ord-clear-search>Clear search</button></div>`;
 
-    return `<div style="--pm-accent:${accent}">${head}${banner}${hero}${body}</div>`;
+    const bagBar = orderPreview.bagCount > 0 ? `<button type="button" class="pm-bag-bar" data-ord-bag>
+      <span>${orderPreview.bagCount} ${orderPreview.bagCount === 1 ? 'item' : 'items'} in bag</span>
+      <strong>$${orderPreview.bagTotal.toFixed(2)} · View bag</strong>
+    </button>` : '';
+
+    return `<div style="--pm-accent:${accent}">${head}${banner}${hero}${fulfillmentToggle}${addressRow}${searchBar}${catTabs}${body}${bagBar}</div>`;
   }
 
   function renderManual() {
@@ -1215,6 +1269,67 @@ export function initMenuSource(ctx) {
     setBottomNav(!hideNav);
   }
   document.addEventListener('como:branding-changed', renderPhone);
+  document.addEventListener('como:address-changed', (event) => {
+    if (event.detail?.line) {
+      orderPreview.address = event.detail.line;
+      if (state.approach === 'ordering' && orderingApi().connected) renderPhone();
+    }
+  });
+
+  // Interactive handlers scoped strictly to connected ordering-provider preview DOM.
+  phoneRender?.addEventListener('click', (event) => {
+    const fulfill = event.target.closest('[data-ord-fulfill]');
+    if (fulfill) {
+      orderPreview.fulfillment = fulfill.dataset.ordFulfill;
+      renderPhone();
+      return;
+    }
+    if (event.target.closest('[data-ord-change-addr]')) {
+      if (orderPreview.fulfillment === 'delivery' && window.myAccount?.openSavedAddresses) {
+        window.myAccount.openSavedAddresses();
+      } else {
+        showToast?.(orderPreview.fulfillment === 'pickup' ? 'Opens store picker (simulated)' : 'Opens saved addresses (simulated)');
+      }
+      return;
+    }
+    const catBtn = event.target.closest('[data-ord-cat]');
+    if (catBtn) {
+      orderPreview.category = catBtn.dataset.ordCat;
+      renderPhone();
+      return;
+    }
+    if (event.target.closest('[data-ord-view-toggle]')) {
+      const cur = orderPreview.memberView || state.ordering.layout || 'grid';
+      orderPreview.memberView = cur === 'list' ? 'grid' : 'list';
+      renderPhone();
+      return;
+    }
+    if (event.target.closest('[data-ord-clear-search]')) {
+      orderPreview.query = '';
+      renderPhone();
+      return;
+    }
+    const addBtn = event.target.closest('[data-ord-add]');
+    if (addBtn) {
+      orderPreview.bagCount += 1;
+      orderPreview.bagTotal += Number(addBtn.dataset.ordPrice || 0);
+      renderPhone();
+      showToast?.(`Added ${addBtn.dataset.ordName} to bag (simulated)`, { variant: 'success' });
+      return;
+    }
+    if (event.target.closest('[data-ord-bag]')) {
+      showToast?.(`Checkout bag is simulated (${orderPreview.bagCount} items · $${orderPreview.bagTotal.toFixed(2)})`);
+    }
+  });
+  phoneRender?.addEventListener('input', (event) => {
+    const search = event.target.closest('[data-ord-search]');
+    if (!search) return;
+    const caret = search.selectionStart;
+    orderPreview.query = search.value;
+    renderPhone();
+    const fresh = phoneRender.querySelector('[data-ord-search]');
+    if (fresh) { fresh.focus(); try { fresh.setSelectionRange(caret, caret); } catch {} }
+  });
 
   /* --------------------------------------- react to the settings-modal flow */
 

@@ -1,47 +1,46 @@
 <!-- Rich, opinionated member experiences. Merchants include or exclude them;
      content and colour inherit the single global brand system. -->
-<div class="app-page px-member-experience" data-page="gifts">
-  <header class="px-phone-page-head">
-    <button class="px-phone-back" type="button" onclick="showPhonePage('rewards')" aria-label="Back to Rewards">‹</button>
-    <div><strong>My Gifts</strong><span>Rewards ready to enjoy</span></div>
-    <button class="icon-btn px-profile-icon" type="button" onclick="openAccountPage()" aria-label="Open profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0114 0"/></svg></button>
-  </header>
-  <div class="px-member-scroll">
-    <section class="px-gift-hero">
-      <span class="px-sample-label">Sample member</span>
-      <strong>3 gifts are waiting</strong>
-      <p>Show a gift at the counter to use it in store.</p>
-    </section>
+<div class="app-page px-member-experience px-split-page" data-page="gifts">
+  <div class="px-split-hero">
+    <div class="px-split-hero-top">
+      <span class="px-split-brand" data-phone-brand>Your Business</span>
+    </div>
+    <h1 class="px-split-title">My Gifts</h1>
+  </div>
+  <div class="px-member-scroll px-split-sheet">
+    <button class="px-sheet-back" type="button" data-gifts-back aria-label="Back">‹ Rewards</button>
     <div class="px-filter-row" role="group" aria-label="Gift status">
-      <button class="active" type="button">Available</button><button type="button">Used</button><button type="button">Expired</button>
+      <button class="active" type="button" data-gift-tab="available">Available</button><button type="button" data-gift-tab="used">Redeemed</button><button type="button" data-gift-tab="expired">Expired</button>
     </div>
     <section class="px-gift-list" aria-label="Available gifts">
       <article class="px-gift-pass">
         <div class="px-gift-art coffee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h12v7a5 5 0 01-5 5H10a5 5 0 01-5-5z"/><path d="M17 10h1a3 3 0 010 6h-1M8 4v2M12 4v2"/></svg></div>
-        <div class="px-gift-copy"><span class="px-gift-kind">Birthday gift</span><strong>Any handcrafted drink</strong><small>Expires in 12 days</small></div>
-        <button type="button" data-phone-action="Gift ready to redeem">Use gift</button>
+        <div class="px-gift-copy"><span class="px-gift-kind">Birthday gift · Ready to Use</span><strong>Any handcrafted drink</strong><small>Expires in 12 days</small></div>
+        <button type="button" data-open-gift-redeem="Any handcrafted drink" data-gift-expiry="Expires in 12 days" data-gift-code="12447">Redeem</button>
       </article>
       <article class="px-gift-pass">
         <div class="px-gift-art pastry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18c1-7 5-11 8-11s7 4 8 11z"/><path d="M7 14h10M9 10l2 2 2-2 2 2"/></svg></div>
-        <div class="px-gift-copy"><span class="px-gift-kind">Loyalty reward</span><strong>Pastry on us</strong><small>Valid for 30 days</small></div>
-        <button type="button">View</button>
+        <div class="px-gift-copy"><span class="px-gift-kind">Loyalty reward · Ready to Use</span><strong>Pastry on us</strong><small>Valid for 30 days</small></div>
+        <button type="button" data-open-gift-redeem="Pastry on us" data-gift-expiry="Valid for 30 days" data-gift-code="48219">Redeem</button>
       </article>
       <article class="px-gift-pass">
         <div class="px-gift-art friend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20a6 6 0 0112 0M14 20a5 5 0 018-1"/></svg></div>
-        <div class="px-gift-copy"><span class="px-gift-kind">Welcome gift</span><strong>Free dessert</strong><small>Valid for 14 days</small></div>
-        <button type="button">View</button>
+        <div class="px-gift-copy"><span class="px-gift-kind">Welcome gift · Ready to Use</span><strong>Free dessert</strong><small>Valid for 14 days</small></div>
+        <button type="button" data-open-gift-redeem="Free dessert" data-gift-expiry="Valid for 14 days" data-gift-code="77304">Redeem</button>
       </article>
     </section>
   </div>
 </div>
 
-<div class="app-page px-member-experience" data-page="point-shop">
-  <header class="px-phone-page-head">
-    <button class="px-phone-back" type="button" onclick="showPhonePage('rewards')" aria-label="Back to Rewards">‹</button>
-    <div><strong>Points Shop</strong><span>Turn points into something good</span></div>
-    <button class="icon-btn px-profile-icon" type="button" onclick="openAccountPage()" aria-label="Open profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0114 0"/></svg></button>
-  </header>
-  <div class="px-member-scroll">
+<div class="app-page px-member-experience px-split-page" data-page="point-shop">
+  <div class="px-split-hero">
+    <div class="px-split-hero-top">
+      <span class="px-split-brand" data-phone-brand>Your Business</span>
+    </div>
+    <h1 class="px-split-title">Points Shop</h1>
+  </div>
+  <div class="px-member-scroll px-split-sheet">
+    <button class="px-sheet-back" type="button" onclick="showPhonePage('rewards')" aria-label="Back to Rewards">‹ Rewards</button>
     <section class="px-points-wallet">
       <span class="px-sample-label">Sample member</span>
       <div><span>Available balance</span><strong>1,240</strong><small>points</small></div>

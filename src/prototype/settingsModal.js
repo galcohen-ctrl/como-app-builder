@@ -303,10 +303,8 @@ export function initSettingsModal(ctx) {
     });
 
     const railStatus = overlay.querySelector('[data-submission-rail-status]');
-    const remainingStages = ['accounts', 'listing', 'privacy', 'testing'].filter(key => !stageReady(key)).length;
     if (railStatus) {
-      railStatus.textContent = submissionReady() ? 'Ready' : `${remainingStages} to do`;
-      railStatus.classList.toggle('ready', submissionReady());
+      railStatus.hidden = !isLiveAppMode();
     }
 
     const submitStep = submissionPane.querySelector('[data-submission-step="submit"]');
@@ -379,80 +377,10 @@ export function initSettingsModal(ctx) {
   }
 
   if (submissionPane) {
-    submissionNav.forEach(item => item.addEventListener('click', () => goSubmissionStep(item.dataset.submissionNav)));
-    submissionPane.querySelectorAll('[data-submission-goto]').forEach(item => {
-      item.addEventListener('click', () => goSubmissionStep(item.dataset.submissionGoto));
-    });
-    submissionPane.querySelector('[data-submission-review]').addEventListener('click', () => {
-      showToast('Review request drafted · a CSM would follow up before anything is submitted', { variant: 'success' });
-    });
-    submissionPane.querySelector('[data-connect-account="google"]').addEventListener('click', (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      button.textContent = 'Checking access…';
-      setTimeout(() => {
-        submissionState.accounts.google = true;
-        button.hidden = true;
-        submissionPane.querySelector('[data-account-status="google"]').hidden = false;
-        submissionPane.querySelector('[data-account-card="google"]').classList.add('ready');
-        renderSubmissionState();
-        syncHeader();
-        markDirty('submission');
-        showToast('Google delegated access marked ready for this prototype', { variant: 'success' });
-      }, 450);
-    });
-    submissionPane.querySelectorAll('[data-listing-asset]').forEach(button => {
-      button.addEventListener('click', () => {
-        const key = button.dataset.listingAsset;
-        submissionState.listingAssets[key] = true;
-        button.classList.add('added');
-        button.querySelector(`[data-asset-state="${key}"]`).textContent = 'Ready';
-        button.setAttribute('aria-pressed', 'true');
-        markDirty('submission');
-      });
-    });
-    submissionPane.querySelectorAll('#sm-listing-name, #sm-listing-subtitle').forEach(input => {
-      const counter = submissionPane.querySelector(`[data-count-for="${input.id}"]`);
-      const update = () => { counter.textContent = String(input.value.length); };
-      input.addEventListener('input', update);
-      update();
-    });
-    submissionPane.querySelectorAll('input, textarea, select').forEach(input => {
-      input.addEventListener('input', () => markDirty('submission'));
-      input.addEventListener('change', () => markDirty('submission'));
-    });
-    submissionPane.querySelector('[data-open-test-links]').addEventListener('click', () => {
-      showToast('Native test links would open for iOS and Android');
-    });
-    submissionPane.querySelector('[data-cancel-submission]').addEventListener('click', () => {
-      submissionPane.querySelector('[data-submission-confirmation]').hidden = true;
-      primaryBtn.focus();
-    });
-    submissionPane.querySelector('[data-confirm-submission]').addEventListener('click', () => {
-      const selected = [...submissionPane.querySelectorAll('[data-submit-store]:checked')].map(input => input.dataset.submitStore);
-      if (!selected.length) {
-        showToast('Choose at least one store to prepare', { variant: 'error' });
-        return;
-      }
-      const history = submissionPane.querySelector('[data-submission-history]');
-      selected.forEach(store => {
-        submissionState.prepared[store] = true;
-        const label = store === 'apple' ? 'Apple iOS 3.5.0 (221)' : 'Google Android 3.5.0 (221)';
-        const mark = store === 'apple' ? 'A' : 'G';
-        history.insertAdjacentHTML('afterbegin', `<div class="sm-rows-row"><span class="sm-store-mark ${store}" aria-hidden="true">${mark}</span><div class="sm-rows-text"><div class="sm-rows-name">${label}</div><div class="sm-rows-sub">Prepared just now · waiting for merchant and Como review</div></div><span class="sm-status warn">Ready for review</span></div>`);
-      });
-      submissionPane.querySelector('[data-submission-confirmation]').hidden = true;
-      markDirty('submission');
-      renderSubmissionState();
-      goSubmissionStep('history');
-      showToast(`${selected.length === 2 ? 'Apple and Google requests' : 'Store request'} prepared · nothing was submitted externally`, { variant: 'success' });
-    });
-    if (submissionPane) {
-      const firstWrap = submissionPane.querySelector('[data-submission-mode="first"]');
-      const liveWrapEl = submissionPane.querySelector('[data-submission-mode="live"]');
-      if (firstWrap) firstWrap.hidden = isLiveAppMode();
-      if (liveWrapEl) liveWrapEl.hidden = !isLiveAppMode();
-    }
+    const firstWrap = submissionPane.querySelector('[data-submission-mode="first"]');
+    const liveWrapEl = submissionPane.querySelector('[data-submission-mode="live"]');
+    if (firstWrap) firstWrap.hidden = isLiveAppMode();
+    if (liveWrapEl) liveWrapEl.hidden = !isLiveAppMode();
     if (!isLiveAppMode()) renderSubmissionState();
   }
 
@@ -629,7 +557,7 @@ export function initSettingsModal(ctx) {
       name: (document.getElementById('sm-app-name')?.value || 'Velvet Bistro Rewards').trim(),
       subtitle: (document.getElementById('sm-store-sub')?.value || 'Rewards, menu & ordering').trim(),
       short: 'Earn points and order ahead at Velvet Bistro.',
-      description: (document.getElementById('sm-store-desc')?.value || 'Collect Stars every time you eat with us, unlock rewards you actually want, and order ahead so your table is ready when you are.').trim(),
+      description: (document.getElementById('sm-store-desc')?.value || 'Collect points every time you eat with us, unlock rewards you actually want, and order ahead so your table is ready when you are.').trim(),
       keywords: (document.getElementById('sm-store-keywords')?.value || 'loyalty, rewards, restaurant, order ahead, bistro').trim(),
       support: (document.querySelector('[data-sm-pane="general"] input[type="email"]')?.value || 'hello@velvetbistro.com').trim(),
       website: 'https://velvetbistro.com/support',
@@ -1271,45 +1199,8 @@ export function initSettingsModal(ctx) {
         showToast('Sent to Como for review · your live app stays available', { variant: 'success' });
         return;
       }
-      if (submissionState.step === 'overview') {
-        goSubmissionStep('accounts');
-      } else if (submissionState.step === 'accounts') {
-        if (!submissionState.accounts.apple || !submissionState.accounts.google) {
-          showToast('Connect both merchant-owned developer accounts to continue', { variant: 'error' });
-          submissionPane.querySelector('[data-connect-account="google"]:not([hidden])')?.focus();
-          return;
-        }
-        goSubmissionStep('listing');
-      } else if (submissionState.step === 'listing') {
-        if (!validateListing()) return;
-        renderSubmissionState();
-        goSubmissionStep('privacy');
-      } else if (submissionState.step === 'privacy') {
-        if (!validatePrivacy()) return;
-        renderSubmissionState();
-        goSubmissionStep('testing');
-      } else if (submissionState.step === 'testing') {
-        if (!validateTesting()) return;
-        renderSubmissionState();
-        goSubmissionStep('submit');
-        showToast('Native test candidate approved for submission preparation', { variant: 'success' });
-      } else if (submissionState.step === 'submit') {
-        if (!submissionReady()) {
-          showToast('Complete every setup gate before preparing a submission', { variant: 'error' });
-          return;
-        }
-        const selected = submissionPane.querySelectorAll('[data-submit-store]:checked');
-        if (!selected.length) {
-          showToast('Choose at least one store to prepare', { variant: 'error' });
-          submissionPane.querySelector('[data-submit-store]')?.focus();
-          return;
-        }
-        const confirmation = submissionPane.querySelector('[data-submission-confirmation]');
-        confirmation.hidden = false;
-        confirmation.querySelector('[data-confirm-submission]').focus();
-      } else if (submissionState.step === 'history') {
-        close();
-      }
+      close();
+      document.dispatchEvent(new CustomEvent('como:open-first-submission'));
       return;
     }
 

@@ -38,9 +38,14 @@
 /* Status bar takes the brand colour while the hero is under it. */
 .device-screen.ma-hero-top .status-bar { background: var(--p-accent); color: var(--p-accent-ink, #fff); --p-text: var(--p-accent-ink, #fff); }
 
-/* Header: compact ring hero */
-.ma-hero { position: relative; overflow: hidden; padding: 10px 13px 13px; border-radius: 0 0 20px 20px; background: var(--p-accent); color: var(--p-accent-ink, #fff); }
-.ma-hero::after { content: ""; position: absolute; width: 160px; height: 160px; right: -72px; top: -84px; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); pointer-events: none; }
+/* Curved split header behind rounded sheet (matches Figma 1277:42251 geometry, existing --p-* tokens) */
+.ma-hero { position: relative; overflow: hidden; padding: 14px 14px 40px; border-radius: 0; background: linear-gradient(145deg, color-mix(in srgb, var(--p-accent) 52%, #0d0d14) 0%, color-mix(in srgb, var(--p-accent) 30%, #0d0d14) 100%); color: #fff; }
+body[data-appbg="image"] .ma-hero {
+  background-image: linear-gradient(180deg, rgba(10,12,18,.56) 0%, rgba(10,12,18,.72) 100%), var(--p-bg-img);
+  background-size: cover;
+  background-position: center;
+}
+.ma-hero::after { content: ""; position: absolute; width: 168px; height: 168px; right: -48px; top: -48px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.18) 0%, transparent 70%); pointer-events: none; }
 .ma-idrow { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; }
 .ma-idrow .ma-tx { flex: 1; min-width: 0; }
 .ma-idrow .ma-tx strong { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
@@ -49,6 +54,23 @@
 .ma-editchip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 999px; font-weight: 600; font-size: 12px; background: color-mix(in srgb, currentColor 18%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); transition: transform 140ms var(--ma-ease); }
 .ma-editchip svg { width: 13px; height: 13px; }
 .ma-editchip:active { transform: scale(.96); }
+.ma-summary-bar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-radius: 16px;
+  background: var(--p-panel);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .05), 0 0 0 1px var(--ma-line);
+}
+.ma-summary-cell { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left !important; }
+.ma-summary-cell small { font-size: 10px; color: var(--ma-ink-3); }
+.ma-summary-cell strong { font-size: 17px; font-weight: 800; line-height: 1.1; color: var(--p-text); }
+.ma-summary-cell strong span { font-size: 11px; font-weight: 600; color: var(--ma-ink-3); }
+.ma-summary-div { padding-left: 12px; border-left: 1px solid var(--ma-line) !important; }
+.ma-summary-qr {
+  flex: none; width: 42px; height: 42px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--p-accent) !important; color: var(--p-accent-ink, #fff) !important;
+}
+.ma-summary-qr svg { width: 20px; height: 20px; }
 .ma-glass { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px; border-radius: 15px; background: color-mix(in srgb, currentColor 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent); }
 .ma-balance { flex: 1; min-width: 0; text-align: left; }
 .ma-big { display: block; font-size: 18px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
@@ -63,8 +85,9 @@
 .ma-qrbtn { position: relative; z-index: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; height: 34px; margin-top: 10px; border-radius: 10px; font-weight: 600; font-size: 12px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 85%, transparent); }
 .ma-qrbtn svg { width: 15px; height: 15px; }
 
-/* Body blocks */
+/* Rounded sheet overlapping hero — scoped strictly to Account root so Activity header is never obscured */
 .ma-body { padding: 0 13px 18px; }
+.ma-page [data-ma-root] > .ma-body { position: relative; z-index: 2; margin-top: -24px; padding: 14px 13px 22px; border-radius: 26px 26px 0 0; background: var(--p-bg-solid, var(--p-bg)); }
 .ma-tiles { display: flex; gap: 8px; overflow-x: auto; margin: 14px -13px 0; padding: 2px 13px 5px; scrollbar-width: none; }
 .ma-tiles::-webkit-scrollbar, .ma-carousel::-webkit-scrollbar, .ma-push-body::-webkit-scrollbar, .ma-sheet::-webkit-scrollbar { display: none; }
 .ma-tile { position: relative; flex: 0 0 84px; height: 76px; padding: 10px; border-radius: 13px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; background: var(--p-panel) !important; box-shadow: 0 0 0 1px var(--ma-line); transition: transform 140ms var(--ma-ease); }
@@ -176,12 +199,35 @@ button.ma-row:active { background: color-mix(in srgb, var(--p-text) 5%, transpar
 .ma-wrong { margin: 12px 0 0 !important; }
 .ma-wrong .ma-link { font-size: inherit; }
 
-/* Pushed page inside My account (Personal details) */
+/* Pushed page inside My account — curved split header + Back button (matches Celia's Figma 1277:42251) */
 .ma-push { position: absolute; left: 0; right: 0; top: 28px; height: calc(100% - 98px); z-index: 7; display: flex; flex-direction: column; background: var(--p-bg); box-shadow: -10px 0 24px rgba(0, 0, 0, .08); transform: translateX(100%); visibility: hidden; transition: transform 360ms var(--ma-drawer), visibility 0s linear 360ms; }
 .ma-push.open { transform: translateX(0); visibility: visible; transition: transform 360ms var(--ma-drawer), visibility 0s; }
 .ma-push.no-anim { transition: none !important; }
-.ma-push .ma-page-head { position: relative; flex: none; }
-.ma-push-body { flex: 1; overflow-y: auto; padding: 4px 13px calc(20px + var(--fn-clear, 0px)); scrollbar-width: none; }
+.ma-push .ma-page-head {
+  position: relative; flex: none;
+  padding: 12px 12px 32px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--p-accent) 52%, #0d0d14) 0%, color-mix(in srgb, var(--p-accent) 30%, #0d0d14) 100%);
+  color: #fff;
+  backdrop-filter: none;
+}
+.ma-push .ma-page-head h2 { color: #fff; font-size: 16px; font-weight: 750; }
+.ma-push .ma-back { color: #fff !important; font-weight: 600; font-size: 12px; }
+.ma-push-body {
+  position: relative; z-index: 2;
+  flex: 1; overflow-y: auto;
+  margin-top: -20px; border-radius: 26px 26px 0 0;
+  background: var(--p-bg);
+  padding: 16px 13px calc(24px + var(--fn-clear, 0px));
+  scrollbar-width: none;
+}
+.ma-push-body .ma-btn-primary,
+.ma-push-body .ma-btn-danger,
+.ma-push-body .ma-btn-soft { margin-top: 10px; }
+.ma-push-body .ma-card + .ma-list,
+.ma-push-body .ma-list + .ma-lbl { margin-top: 12px; }
+.ma-notif-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 3px; margin-bottom: 12px; border: 1px solid var(--ma-line); border-radius: 999px; background: var(--p-panel); }
+.ma-notif-tabs button { height: 30px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--ma-ink-3); }
+.ma-notif-tabs button.active { background: var(--p-accent); color: var(--p-accent-ink, #fff); }
 #app-shell { transition: transform 360ms cubic-bezier(.32, .72, 0, 1); }
 #app-shell.ma-pushed { transform: translateX(-24%); }
 .ma-form { padding: 11px 11px 3px; }

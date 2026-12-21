@@ -6,6 +6,81 @@
     #device-frame .device-screen .app-page .px-profile-list button,
     #device-frame .device-screen .app-page .member-contact-list button { text-align: left; }
 
+  /* Split header applies to Rewards ONLY here; Classic Home stays clean & flat (Brand header/Bento owns its own split header). */
+  .app-page[data-page="rewards"] {
+    position: relative;
+    background: var(--p-bg-solid, var(--p-bg));
+  }
+  .app-page[data-page="rewards"]::before {
+    content: "";
+    position: absolute; top: -28px; left: 0; right: 0; height: 146px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--p-accent) 52%, #0d0d14) 0%, color-mix(in srgb, var(--p-accent) 30%, #0d0d14) 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  /* Classic Home with uploaded background photo: show the photo cleanly edge-to-edge across the WHOLE screen
+     with NO split header or white sheet covering it. */
+  body[data-appbg="image"] .app-page[data-page="home"]:not(.jf-brand-head) {
+    background: linear-gradient(180deg, rgba(10,12,18,.28) 0%, rgba(10,12,18,.42) 100%), var(--p-bg-img) center / cover no-repeat !important;
+  }
+  body[data-appbg="image"] .app-page[data-page="home"]:not(.jf-brand-head) > .app-top-header .name,
+  body[data-appbg="image"] .app-page[data-page="home"]:not(.jf-brand-head) > .app-top-header .sub,
+  body[data-appbg="image"] .app-page[data-page="home"]:not(.jf-brand-head) > .greet-row .hello {
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .45);
+  }
+  body[data-appbg="image"] .app-page[data-page="rewards"] {
+    background: linear-gradient(180deg, rgba(10,12,18,.38) 0%, rgba(10,12,18,.48) 100%), var(--p-bg-img) center / cover no-repeat !important;
+  }
+  body[data-appbg="image"] .app-page[data-page="rewards"]::before {
+    display: none;
+  }
+  body[data-appbg="image"] .app-page[data-page="rewards"]::after {
+    top: 88px;
+    border-radius: 26px 26px 0 0;
+    background: rgba(255, 255, 255, .74);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border-top: 1px solid rgba(255, 255, 255, .6);
+  }
+  body[data-appbg="image"].tpl-2 .app-page[data-page="rewards"]::after {
+    background: rgba(18, 16, 28, .72);
+    border-top-color: rgba(255, 255, 255, .14);
+  }
+  .app-page[data-page="rewards"] > * { position: relative; z-index: 1; }
+  .app-page[data-page="rewards"] > .app-top-header {
+    padding: 18px 0 38px;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+  .app-page[data-page="rewards"] > .app-top-header .px-profile-icon { display: none !important; }
+  .rw-head-copy { display: grid; gap: 4px; }
+  .rw-head-brand { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; opacity: .92; color: #fff; }
+  .rw-head-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.02em; color: #fff; line-height: 1.1; }
+  .app-page[data-page="rewards"] > .app-top-header .name,
+  .app-page[data-page="rewards"] > .app-top-header .sub { color: #fff; }
+  .app-page[data-page="rewards"] > .app-top-header .sub { opacity: .86; }
+  .app-page[data-page="rewards"] > .app-top-header .brand-mark {
+    background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff;
+  }
+  .app-page[data-page="rewards"] > .app-top-header .icon-btn {
+    background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.28); color: #fff;
+  }
+  .app-page[data-page="rewards"]::after {
+    content: "";
+    position: absolute; top: 92px; left: 0; right: 0; bottom: 0;
+    border-radius: 26px 26px 0 0;
+    background: var(--p-bg-solid, var(--p-bg));
+    pointer-events: none;
+    z-index: 0;
+  }
+  body[data-appbg="image"] .app-page[data-page="rewards"]::after {
+    background: rgba(255, 255, 255, .74);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border-top: 1px solid rgba(255, 255, 255, .6);
+  }
+
   .app-top-header {
     display: flex; align-items: center; justify-content: space-between;
     padding: 14px 0 10px;

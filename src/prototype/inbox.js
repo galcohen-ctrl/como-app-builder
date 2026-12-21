@@ -46,6 +46,42 @@ export function initInbox({ openModal, closeModal, showPage = (key) => window.sh
     if (status) status.textContent = text;
   }
 
+  function openNotifReel({ title, body, image, cta, showCta = true, target } = {}) {
+    const m = document.querySelector('[data-modal="notif-reel"]');
+    if (!m) return;
+    const sheet = m.querySelector('#notif-reel-sheet');
+    const bg = m.querySelector('#notif-reel-bg');
+    const ttl = m.querySelector('#notif-reel-title');
+    const txt = m.querySelector('#notif-reel-body');
+    const ctaBtn = m.querySelector('#notif-reel-cta');
+    const hasImg = Boolean(image);
+    sheet.classList.toggle('is-no-image', !hasImg);
+    if (bg) bg.style.backgroundImage = hasImg ? `url("${image}")` : '';
+    if (ttl) ttl.textContent = title || 'Notification';
+    if (txt) txt.textContent = body || '';
+    if (ctaBtn) {
+      ctaBtn.hidden = !showCta || !cta;
+      ctaBtn.textContent = cta || 'Open';
+      ctaBtn.dataset.notifTarget = target || '';
+    }
+    openModal?.('notif-reel');
+    m.classList.add('open');
+    m.setAttribute('aria-hidden', 'false');
+  }
+  function showNotifToast({ title, body, image, cta, target } = {}) {
+    const toast = document.getElementById('notif-toast');
+    if (!toast) return;
+    toast.querySelector('#notif-toast-title').textContent = title || 'Notification';
+    toast.querySelector('#notif-toast-body').textContent = body || '';
+    const thumb = toast.querySelector('#notif-toast-thumb');
+    if (thumb) { thumb.hidden = !image; if (image) thumb.src = image; }
+    const ctaEl = toast.querySelector('#notif-toast-cta');
+    if (ctaEl) { ctaEl.textContent = cta || 'Open'; }
+    toast._notifPayload = { title, body, image, cta, showCta: Boolean(cta), target };
+    toast.hidden = false;
+  }
+  window.notifReel = { open: openNotifReel, showToast: showNotifToast };
+
   function renderDetail(message) {
     const detail = modal().querySelector('[data-inbox-detail]');
     detail.replaceChildren();
@@ -59,8 +95,27 @@ export function initInbox({ openModal, closeModal, showPage = (key) => window.sh
       const action = document.createElement('button'); action.type = 'button'; action.className = 'inbox-detail-action'; action.dataset.inboxDestination = message.target; action.textContent = message.action;
       detail.appendChild(action);
     }
+    const reelBar = document.createElement('div');
+    reelBar.className = 'notif-preview-bar';
+    const mk = (label, mode) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.dataset.notifPreview = mode;
+      return b;
+    };
+    reelBar.append(
+      mk('Reel (image)', 'image'),
+      mk('No-image fallback', 'fallback'),
+      mk('No CTA', 'nocta'),
+      mk('Toast first', 'toast'),
+    );
+    reelBar._msg = message;
+    const note = document.createElement('p');
+    note.className = 'notif-preview-note';
+    note.textContent = 'CE-6529 preview · Saved to inbox for 7 days by default (Hub: Include Expired Messages keeps older rows).';
     const unread = document.createElement('button'); unread.type = 'button'; unread.className = 'inbox-mark-unread'; unread.dataset.inboxUnread = message.id; unread.textContent = 'Mark as unread';
-    detail.appendChild(unread);
+    detail.append(reelBar, note, unread);
   }
 
   function render() {
@@ -216,6 +271,41 @@ export function initInbox({ openModal, closeModal, showPage = (key) => window.sh
   }, true);
 
   document.addEventListener('click', (event) => {
+    const toastEl = document.getElementById('notif-toast');
+    if (toastEl && !toastEl.hidden && toastEl.contains(event.target)) {
+      if (event.target.closest('#notif-toast-close')) { toastEl.hidden = true; return; }
+      const p = toastEl._notifPayload || {};
+      toastEl.hidden = true;
+      openNotifReel(p);
+      return;
+    }
+    const notifPreviewBtn = event.target.closest('[data-notif-preview]');
+    if (notifPreviewBtn) {
+      const bar = notifPreviewBtn.closest('.notif-preview-bar');
+      const m = bar?._msg || {};
+      const mode = notifPreviewBtn.dataset.notifPreview;
+      const sampleImg = m.image || `${import.meta.env.BASE_URL}reels/reel-poke.jpg`;
+      if (mode === 'toast') {
+        close(false);
+        showNotifToast({ title: m.title || 'Double points tonight', body: m.preview || m.body || 'Tap to view offer', image: sampleImg, cta: m.action || 'Order now', target: m.target });
+      } else if (mode === 'fallback') {
+        close(false);
+        openNotifReel({ title: m.title || 'Special member note', body: m.body || 'No image attached — centered on your brand color gradient.', image: '', cta: m.action || 'View offer', showCta: true, target: m.target });
+      } else if (mode === 'nocta') {
+        close(false);
+        openNotifReel({ title: m.title || 'Update for Members', body: m.body || 'Informational message with Close-only action.', image: sampleImg, cta: '', showCta: false, target: '' });
+      } else {
+        close(false);
+        openNotifReel({ title: m.title || 'Double points tonight', body: m.body || 'Tap below to open your offer.', image: sampleImg, cta: m.action || 'Open', showCta: Boolean(m.action), target: m.target });
+      }
+      return;
+    }
+    const notifCta = event.target.closest('#notif-reel-cta');
+    if (notifCta) {
+      closeModal?.();
+      if (notifCta.dataset.notifTarget) showPage(notifCta.dataset.notifTarget);
+      return;
+    }
     const trigger = event.target.closest('[data-inbox-open]');
     if (trigger) { open(trigger, event.detail > 0); return; }
     const overlay = modal();

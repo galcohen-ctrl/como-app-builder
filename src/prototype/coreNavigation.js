@@ -371,11 +371,18 @@ export function initCoreNavigation(ctx) {
 
   // ---------- Modals ----------
   function openModal(name) {
-    document.querySelectorAll('.phone-modal').forEach(m => m.classList.toggle('open', m.dataset.modal === name));
+    document.querySelectorAll('.phone-modal').forEach((m) => {
+      const open = m.dataset.modal === name;
+      m.classList.toggle('open', open);
+      if (m.hasAttribute('aria-hidden')) m.setAttribute('aria-hidden', String(!open));
+    });
     state.modal = name;
   }
   function closeModal() {
-    document.querySelectorAll('.phone-modal').forEach(m => m.classList.remove('open'));
+    document.querySelectorAll('.phone-modal').forEach((m) => {
+      m.classList.remove('open');
+      if (m.hasAttribute('aria-hidden')) m.setAttribute('aria-hidden', 'true');
+    });
     state.modal = null;
   }
   window.openModal = openModal;
