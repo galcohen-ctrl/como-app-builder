@@ -205,12 +205,14 @@ body.er-enabled .cp-field:has(#mr-item-expires) {
   z-index: 900;
   transform-origin: top right;
   opacity: 0;
+  visibility: hidden;
   transform: scale(0.96) translateY(-4px);
   pointer-events: none;
-  transition: opacity 140ms var(--ease-out, ease), transform 160ms var(--ease-out, ease);
+  transition: opacity 140ms var(--ease-out, ease), transform 160ms var(--ease-out, ease), visibility 140ms;
 }
 .er-popover.open {
   opacity: 1;
+  visibility: visible;
   transform: scale(1) translateY(0);
   pointer-events: auto;
 }
@@ -754,12 +756,14 @@ body.er-enabled #preview-area > .px-preview-state {
   box-shadow: 0 4px 12px rgba(15, 18, 40, 0.08), 0 18px 40px rgba(15, 18, 40, 0.16);
   padding: 5px;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   z-index: 400;
-  transition: opacity 140ms var(--ease-out, ease), transform 160ms var(--ease-out, ease);
+  transition: opacity 140ms var(--ease-out, ease), transform 160ms var(--ease-out, ease), visibility 140ms;
 }
 .er-view-menu.open {
   opacity: 1;
+  visibility: visible;
   transform: translateX(-50%) translateY(0) scale(1);
   pointer-events: auto;
 }
@@ -862,6 +866,72 @@ body.er-enabled #preview-area > .px-preview-state {
 }
 .er-widget-hidden {
   display: none !important;
+}
+
+/* ---------- 8. Cross-app page gating, Panel 2 header actions, rail icons & legacy Webview toggle ---------- */
+body.er-enabled .jf-qhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+body.er-enabled .er-p2-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+body.er-enabled .er-p2-title-row > #jf-q-title {
+  margin: 0;
+  min-width: 0;
+}
+body.er-enabled .er-p2-actions {
+  margin-left: auto;
+  flex: none;
+}
+body.er-enabled .jf-side-row .er-rail-dots {
+  margin-left: auto;
+  flex: none;
+}
+/* Hide legacy Webview "Members only" toggle in ?flow=edit — unified into the Audience popover */
+body.er-enabled .ms-toggle-row:has([data-wv-opt="membersonly"]) {
+  display: none !important;
+}
+.er-page-hidden {
+  display: none !important;
+}
+.er-page-ghost {
+  opacity: 0.42 !important;
+  outline: 1.5px dashed rgba(109, 40, 217, 0.45);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+.nav-item[data-er-guest-gate],
+.more-tile[data-er-guest-gate] {
+  position: relative;
+}
+.nav-item[data-er-guest-gate]::after,
+.more-tile[data-er-guest-gate]::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 10px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--como, #6d28d9);
+  opacity: 0.65;
+}
+/* All screens gallery badge when Viewing as Guest redirects a gated screen frame to Sign-up */
+.review-gated-note {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--como, #6d28d9);
+  background: var(--como-soft, #f1ebfd);
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  margin-left: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {

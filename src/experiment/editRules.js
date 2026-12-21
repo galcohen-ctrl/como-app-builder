@@ -167,32 +167,133 @@ export function initEditRules(ctx, { s } = {}) {
     return res;
   }
 
+  /* ---------- Canonical cross-app rule resolver (one key per page/widget across Nav bar, More, Home, Rewards) ---------- */
+  const NO_RULE_KEYS = new Set(['profile', 'about', 'story', 'contact', 'account', 'activity', 'home', 'more']);
+  const PAGE_TITLE_MAP = {
+    rewards: 'Rewards', locations: 'Locations', menu: 'Menu',
+    gifts: 'My Gifts', 'point-shop': 'Point Shop',
+    referral: 'Refer a Friend', 'share-credit': 'Share Credit',
+  };
+  function pageRuleMeta(pageKey) {
+    if (!pageKey || NO_RULE_KEYS.has(pageKey)) return null;
+    if (pageKey === 'rewards' || pageKey === 'locations' || pageKey === 'menu' || pageKey === 'share-credit' || pageKey === 'gifts' || pageKey === 'point-shop') {
+      return { key: `page:${pageKey}`, name: PAGE_TITLE_MAP[pageKey] || pageKey, dates: false, isPage: true };
+    }
+    if (pageKey === 'referral') {
+      return { key: 'page:referral', name: 'Refer a Friend', dates: true, isPage: true };
+    }
+    if (pageKey.startsWith('cpage-')) {
+      const label = document.querySelector(`.more-tile[data-tile-key="${CSS.escape(pageKey)}"] .t-name`)?.textContent.trim()
+        || document.querySelector(`.nav-item[data-nav="${CSS.escape(pageKey)}"] span`)?.textContent.trim()
+        || 'Custom page';
+      return { key: `page:${pageKey}`, name: label, dates: true, isPage: true };
+    }
+    return null;
+  }
+  function panel3RuleMeta(screen, itemKey) {
+    if (!itemKey || NO_RULE_KEYS.has(itemKey)) return null;
+    // Canonical shared keys across Home / Rewards / More / Menu bar
+    if (itemKey === 'gifts' && screen === 'rewards') return { key: 'page:gifts', name: 'My Gifts', dates: false, isPage: true };
+    if (itemKey === 'gifts' && screen === 'more') return { key: 'page:gifts', name: 'My Gifts', dates: false, isPage: true };
+    if (itemKey === 'points' && screen === 'rewards') return { key: 'page:point-shop', name: 'Point Shop', dates: false, isPage: true };
+    if ((itemKey === 'point-shop' || itemKey === 'jf-shop')) return { key: 'page:point-shop', name: 'Point Shop', dates: false, isPage: true };
+    if (itemKey === 'punch' || itemKey === 'jf-punch') return { key: 'widget:jf-punch', name: 'Punch Card', dates: false, isPage: false };
+    if (itemKey === 'referral' || itemKey === 'share-credit' || itemKey.startsWith('cpage-')) return pageRuleMeta(itemKey);
+    if (screen === 'pages' && itemKey) {
+      const key = itemKey.startsWith('cpage-') ? itemKey : `cpage-${itemKey}`;
+      return pageRuleMeta(key);
+    }
+    // Home single-item & content blocks
+    if (itemKey === 'jf-gifts') return { key: 'widget:jf-gifts', name: 'Gifts & Deals', dates: true, isPage: false };
+    if (itemKey === 'social') return { key: 'widget:social', name: 'Social links', dates: true, isPage: false };
+    if (/^(text-divider|image-banner|rw-block|pg-text)-/.test(itemKey)) {
+      const label = document.querySelector('#jf-sp-head h2')?.textContent.trim() || itemKey;
+      return { key: `widget:${itemKey}`, name: label, dates: true, isPage: false };
+    }
+    // Rewards added blocks use numeric dataset.rwBlock keys (e.g. "1", "2")
+    if (screen === 'rewards' && itemKey) {
+      const rwRow = document.querySelector(`#rw-widget-list [data-rw-block="${CSS.escape(String(itemKey))}"]`);
+      const rwType = rwRow?.dataset.rwBlockType;
+      if (rwType === 'image' || rwType === 'text') {
+        const label = document.querySelector('#jf-sp-head h2')?.textContent.trim() || (rwType === 'image' ? 'Image banner' : 'Text');
+        return { key: `widget:rw-block-${itemKey}`, name: label, dates: true, isPage: false };
+      }
+    }
+    return null;
+  }
+  function ruleMetaForListRow(screen, rowKey) {
+    if (screen === 'home') return panel3RuleMeta('home', rowKey);
+    if (screen === 'rewards') return panel3RuleMeta('rewards', rowKey);
+    if (screen === 'more') return panel3RuleMeta('more', rowKey);
+    return null;
+  }
+
   function hiddenCountOnCurrentScreen() {
     const activePage = document.querySelector('#app-shell .app-page.active')?.dataset.page || 'home';
-    if (activePage !== 'home') return 0;
     let count = 0;
     const seen = new Set();
-    // Promo cards currently belonging to Home promo widgets
-    document.querySelectorAll('.app-page[data-page="home"] > .promo-cards-widget:not(.hidden-slot)').forEach((widget) => {
-      const wKey = widget.dataset.widget;
-      const prefix = `promo:${wKey}:`;
-      for (const [k, hidden] of state.hiddenCounts) {
-        if (k.startsWith(prefix) && hidden && !seen.has(k)) { seen.add(k); count += 1; }
-      }
+    const addKey = (k) => { if (!seen.has(k) && state.hiddenCounts.get(k)) { seen.add(k); count += 1; } };
+
+    // Any bottom-bar tabs hidden from current persona/date on ANY screen
+    document.querySelectorAll('#bottom-nav .nav-item[data-nav]').forEach((item) => {
+      const meta = pageRuleMeta(item.dataset.nav);
+      if (meta && !item.classList.contains('slot-hidden')) addKey(meta.key);
     });
-    // Single-item widgets enabled on Home
-    ['jf-gifts', 'social'].forEach((wKey) => {
-      const el = document.querySelector(`.app-page[data-page="home"] > [data-widget="${wKey}"]`);
-      if (el && !el.classList.contains('hidden-slot') && state.hiddenCounts.get(`widget:${wKey}`)) {
-        count += 1;
+
+    if (activePage === 'home') {
+      document.querySelectorAll('.app-page[data-page="home"] > .promo-cards-widget:not(.hidden-slot)').forEach((widget) => {
+        const prefix = `promo:${widget.dataset.widget}:`;
+        for (const [k, hidden] of state.hiddenCounts) {
+          if (k.startsWith(prefix) && hidden) addKey(k);
+        }
+      });
+      document.querySelectorAll('.app-page[data-page="home"] > [data-widget]:not(.hidden-slot)').forEach((el) => {
+        const w = el.dataset.widget;
+        if (['jf-gifts', 'social', 'jf-punch', 'jf-shop'].includes(w) || /^(text-divider|image-banner)-/.test(w)) {
+          const meta = panel3RuleMeta('home', w);
+          if (meta) addKey(meta.key);
+        }
+      });
+      const reelsChip = document.querySelector('.app-page[data-page="home"] > .phone-reels-chip');
+      if (reelsChip && !reelsChip.classList.contains('hidden-slot')) {
+        for (const [k, hidden] of state.hiddenCounts) {
+          if (k.startsWith('reel:') && hidden) addKey(k);
+        }
       }
-    });
-    // Menu Reels enabled on Home
-    const reelsChip = document.querySelector('.app-page[data-page="home"] > .phone-reels-chip');
-    if (reelsChip && !reelsChip.classList.contains('hidden-slot')) {
-      for (const [k, hidden] of state.hiddenCounts) {
-        if (k.startsWith('reel:') && hidden && !seen.has(k)) { seen.add(k); count += 1; }
-      }
+    } else if (activePage === 'rewards') {
+      ['gifts', 'points', 'punch'].forEach((rk) => {
+        const el = document.querySelector(`#rewards-stage [data-rw-tile="${rk}"]`);
+        if (el && !el.classList.contains('hidden-slot')) {
+          const meta = panel3RuleMeta('rewards', rk);
+          if (meta) addKey(meta.key);
+        }
+      });
+      document.querySelectorAll('#rewards-stage .promo-cards-widget:not(.hidden-slot)').forEach((widget) => {
+        const prefix = `promo:${widget.dataset.widget}:`;
+        for (const [k, hidden] of state.hiddenCounts) {
+          if (k.startsWith(prefix) && hidden) addKey(k);
+        }
+      });
+      document.querySelectorAll('#rewards-stage [data-widget^="rw-block-"]:not(.hidden-slot)').forEach((el) => {
+        addKey(`widget:${el.dataset.widget}`);
+      });
+    } else if (activePage === 'more') {
+      document.querySelectorAll('.more-grid .more-tile:not(.hidden-slot)').forEach((tile) => {
+        const meta = pageRuleMeta(tile.dataset.tileKey || tile.dataset.memberPage);
+        if (meta) addKey(meta.key);
+      });
+    } else if (activePage.startsWith('cpage-')) {
+      document.querySelectorAll(`.app-page[data-page="${CSS.escape(activePage)}"] [data-widget]:not(.hidden-slot)`).forEach((el) => {
+        const w = el.dataset.widget;
+        if (/^promo-cards-\d+$/.test(w)) {
+          const prefix = `promo:${w}:`;
+          for (const [k, hidden] of state.hiddenCounts) {
+            if (k.startsWith(prefix) && hidden) addKey(k);
+          }
+        } else {
+          addKey(`widget:${w}`);
+        }
+      });
     }
     return count;
   }
@@ -203,15 +304,15 @@ export function initEditRules(ctx, { s } = {}) {
     if (!hasAud && !hasD) return '';
     return `<span class="er-item-dots" title="${esc(audLabel(r))} · ${esc(dateLabel(r))}">${hasAud ? IC_USERS : ''}${hasD ? IC_CAL : ''}</span>`;
   }
-  function widgetHasAnyRule(widgetKey) {
+  function widgetHasAnyRule(widgetKey, screen = 'home') {
     if (widgetKey === 'profile') return false;
-    if (widgetKey === 'promo-cards' || widgetKey === 'promo-cards-2') {
+    if (widgetKey === 'promo-cards' || /^promo-cards-\d+$/.test(widgetKey)) {
       const prefix = `promo:${widgetKey}:`;
       let aud = false;
       let dt = false;
       for (const [k, r] of state.rules) {
         if (!k.startsWith(prefix)) continue;
-        if (r.audience === 'tags') aud = true;
+        if (r.audience === 'tags' || r.audience === 'members') aud = true;
         if (hasDates(r)) dt = true;
       }
       return { aud, dt };
@@ -221,13 +322,18 @@ export function initEditRules(ctx, { s } = {}) {
       let dt = false;
       for (const [k, r] of state.rules) {
         if (!k.startsWith('reel:')) continue;
-        if (r.audience === 'tags') aud = true;
+        if (r.audience === 'tags' || r.audience === 'members') aud = true;
         if (hasDates(r)) dt = true;
       }
       return { aud, dt };
     }
-    const r = getRule(`widget:${widgetKey}`);
-    return { aud: r.audience === 'tags', dt: hasDates(r) };
+    const meta = ruleMetaForListRow(screen, widgetKey);
+    if (!meta) return false;
+    const r = getRule(meta.key);
+    return {
+      aud: r.audience === 'tags' || r.audience === 'members',
+      dt: meta.dates && hasDates(r),
+    };
   }
 
   function usedTags() {
@@ -269,6 +375,9 @@ export function initEditRules(ctx, { s } = {}) {
     // Single-item widgets default cleanly
     state.rules.set('widget:jf-gifts', { audience: 'members', tags: [], start: '', end: '' });
     state.rules.set('widget:social', { audience: 'everyone', tags: [], start: '', end: '' });
+    // Whole-page More/Hub demos (shared canonically across More & promoted Menu bar tabs)
+    state.rules.set('page:share-credit', { audience: 'tags', tags: ['gold', 'vip'], start: '', end: '' });
+    state.rules.set('page:referral', { audience: 'everyone', tags: [], start: '2026-12-01', end: '2026-12-31' });
   }
 
   /* ---------- Floating Origin-Aware Popover ---------- */
@@ -366,6 +475,7 @@ export function initEditRules(ctx, { s } = {}) {
           </div>
           <div class="er-pop-hint">Matches any selected tag (OR). Removed tags match no one.</div>
         ` : ''}
+        ${op.isPage && r.audience !== 'everyone' ? `<div class="er-pop-hint">Guests see sign-up when they tap this page.${r.audience === 'tags' ? ' Members without a matching tag won’t see it.' : ''}</div>` : ''}
         <div class="er-pop-foot">
           <span class="er-pop-summary">${esc(audLabel(r))}</span>
           <button type="button" class="er-pop-done" data-er-done="1">Done</button>
@@ -550,18 +660,21 @@ export function initEditRules(ctx, { s } = {}) {
     }));
   }
 
-  function makeHeaderButtons(key, name) {
+  function makeHeaderButtons(key, name, { allowDates = true, isPage = false } = {}) {
     const r = getRule(key);
     const wrap = document.createElement('div');
     wrap.className = 'er-head-actions';
     wrap.dataset.erKey = key;
+    wrap.dataset.erDates = String(allowDates);
+    const audActive = r.audience === 'members' || r.audience === 'tags';
     wrap.innerHTML = `
       <button type="button" class="er-icon-btn" data-er-pop="audience" title="Audience (${esc(audLabel(r))})" aria-label="Audience">
-        ${IC_USERS}${r.audience === 'tags' ? '<span class="er-dot"></span>' : ''}
-      </button>
+        ${IC_USERS}${audActive ? '<span class="er-dot"></span>' : ''}
+      </button>`
+      + (allowDates ? `
       <button type="button" class="er-icon-btn" data-er-pop="dates" title="Dates (${esc(dateLabel(r))})" aria-label="Dates">
         ${IC_CAL}${hasDates(r) ? '<span class="er-dot"></span>' : ''}
-      </button>`;
+      </button>` : '');
     wrap.querySelectorAll('[data-er-pop]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -570,7 +683,7 @@ export function initEditRules(ctx, { s } = {}) {
           closePopover();
           return;
         }
-        state.openPop = { kind, key, name, anchor: btn };
+        state.openPop = { kind, key, name, anchor: btn, isPage };
         state.calView = null;
         state.calHovered = '';
         syncHeaderButtons();
@@ -580,37 +693,76 @@ export function initEditRules(ctx, { s } = {}) {
     return wrap;
   }
 
-  /* ---------- Attach header icons in Panel 3 (single-item widgets) & Panel 4 (items) ---------- */
-  const SINGLE_ITEM_WIDGETS = new Set(['jf-gifts', 'social']);
+  /* ---------- Attach header icons in Panel 2 (pages), Panel 3 (sections/sub-pages) & Panel 4 (items) ---------- */
   let currentL4Meta = null; // { key, name }
 
   function syncHeaderButtons() {
-    // 1. Panel 3 (#jf-sp-head) — ONLY Gifts & Deals and Social links (NEVER Points card or collections!)
-    const l3Head = document.getElementById('jf-sp-head');
-    if (l3Head) {
-      const existing = l3Head.querySelector(':scope > .er-head-actions');
-      const panelKey = window.journeyExperiment?.ui?.list?.home?.open || null;
-      const shouldShow = panelKey && SINGLE_ITEM_WIDGETS.has(panelKey);
-      if (shouldShow) {
-        const targetKey = `widget:${panelKey}`;
-        if (!existing || existing.dataset.erKey !== targetKey) {
+    const je = window.journeyExperiment?.ui;
+    const screen = je?.returnTask || null;
+
+    // 1. Panel 2 (#jf-q-title header) — whole-page Audience (and Dates where approved)
+    const p2Card = document.querySelector('#jf-q-title')?.closest('.jf-qcard');
+    if (p2Card) {
+      const existing = p2Card.querySelector('.er-p2-actions');
+      const pMeta = pageRuleMeta(screen);
+      if (pMeta) {
+        const qhead = p2Card.querySelector('.jf-qhead');
+        const qheadVisible = Boolean(qhead && qhead.offsetParent !== null);
+        const titleEl = p2Card.querySelector('#jf-q-title');
+        if (!existing || existing.dataset.erKey !== pMeta.key) {
           existing?.remove();
-          l3Head.appendChild(makeHeaderButtons(targetKey, panelKey === 'jf-gifts' ? 'Gifts & Deals' : 'Social links'));
+          const btns = makeHeaderButtons(pMeta.key, pMeta.name, { allowDates: pMeta.dates, isPage: true });
+          btns.classList.add('er-p2-actions');
+          if (qheadVisible) {
+            qhead.appendChild(btns);
+          } else if (titleEl) {
+            let titleRow = titleEl.parentElement?.classList.contains('er-p2-title-row') ? titleEl.parentElement : null;
+            if (!titleRow) {
+              titleRow = document.createElement('div');
+              titleRow.className = 'er-p2-title-row';
+              titleEl.parentNode.insertBefore(titleRow, titleEl);
+              titleRow.appendChild(titleEl);
+            }
+            titleRow.appendChild(btns);
+          }
         } else {
-          updateActionButtons(existing, targetKey);
+          updateActionButtons(existing, pMeta.key);
         }
       } else {
         existing?.remove();
       }
     }
 
-    // 2. Panel 4 (#l4-body .cp-detail.show .cp-detail-header) — Promo cards & Menu Reels ONLY
+    // 2. Panel 3 (#jf-sp-head) — Home widgets, Rewards Hub/blocks, More sub-pages, Custom pages
+    const l3Head = document.getElementById('jf-sp-head');
+    if (l3Head) {
+      const existing = l3Head.querySelector(':scope > .er-head-actions');
+      const openKey = je?.list?.[screen]?.open || null;
+      let meta = panel3RuleMeta(screen, openKey);
+      // Fallback: Custom page opened via openCustomPagePanel (from global Custom pages rail)
+      if (!meta) {
+        const pgDetail = document.querySelector('#jf-sp-body .cp-detail.pg-editor[data-detail^="cpage-"], #l3-body .cp-detail.pg-editor[data-detail^="cpage-"]');
+        if (pgDetail?.dataset.detail) meta = pageRuleMeta(pgDetail.dataset.detail);
+      }
+      if (meta) {
+        if (!existing || existing.dataset.erKey !== meta.key) {
+          existing?.remove();
+          l3Head.appendChild(makeHeaderButtons(meta.key, meta.name, { allowDates: meta.dates, isPage: meta.isPage }));
+        } else {
+          updateActionButtons(existing, meta.key);
+        }
+      } else {
+        existing?.remove();
+      }
+    }
+
+    // 3. Panel 4 (#l4-body .cp-detail.show .cp-detail-header) — Promo cards & Menu Reels ONLY
     const l4Head = document.querySelector('#l4-body > .cp-detail.show > .cp-detail-header');
     if (l4Head && currentL4Meta?.key) {
       const existing = l4Head.querySelector(':scope > .er-head-actions');
       if (!existing || existing.dataset.erKey !== currentL4Meta.key) {
         existing?.remove();
-        l4Head.appendChild(makeHeaderButtons(currentL4Meta.key, currentL4Meta.name));
+        l4Head.appendChild(makeHeaderButtons(currentL4Meta.key, currentL4Meta.name, { allowDates: true, isPage: false }));
       } else {
         updateActionButtons(existing, currentL4Meta.key);
       }
@@ -621,11 +773,12 @@ export function initEditRules(ctx, { s } = {}) {
     const r = getRule(key);
     const audBtn = wrap.querySelector('[data-er-pop="audience"]');
     const dateBtn = wrap.querySelector('[data-er-pop="dates"]');
+    const audActive = r.audience === 'members' || r.audience === 'tags';
     if (audBtn) {
       audBtn.title = `Audience (${audLabel(r)})`;
       audBtn.classList.toggle('active', state.openPop?.key === key && state.openPop?.kind === 'audience');
       audBtn.querySelector('.er-dot')?.remove();
-      if (r.audience === 'tags') audBtn.insertAdjacentHTML('beforeend', '<span class="er-dot"></span>');
+      if (audActive) audBtn.insertAdjacentHTML('beforeend', '<span class="er-dot"></span>');
     }
     if (dateBtn) {
       dateBtn.title = `Dates (${dateLabel(r)})`;
@@ -635,15 +788,16 @@ export function initEditRules(ctx, { s } = {}) {
     }
   }
 
-  /* ---------- Home row quiet dots (never on Points card, 100% idempotent) ---------- */
+  /* ---------- Quiet passive rule icons on list rows & left-rail screens (never on Points card) ---------- */
   function syncHomeRowDots() {
+    const screen = window.journeyExperiment?.ui?.returnTask || 'home';
     document.querySelectorAll('#jf-lc-list > .jf-lc-row[data-lc-key]').forEach((li) => {
       const key = li.dataset.lcKey;
       const main = li.querySelector('.jf-lc-main');
       if (!main) return;
       const existing = main.querySelector(':scope > .er-row-dots');
       if (key === 'profile') { existing?.remove(); return; }
-      const info = widgetHasAnyRule(key);
+      const info = widgetHasAnyRule(key, screen);
       const sig = info && (info.aud || info.dt) ? `${info.aud ? 'a' : ''}${info.dt ? 'd' : ''}` : '';
       if (!sig) { existing?.remove(); return; }
       if (existing?.dataset.sig === sig) return;
@@ -657,16 +811,151 @@ export function initEditRules(ctx, { s } = {}) {
       if (chev) main.insertBefore(dots, chev);
       else main.appendChild(dots);
     });
+    // Visible journey left-rail screen buttons (reflects canonical page rules, including promoted Menu bar pages!)
+    document.querySelectorAll('.jf-rail-tab[data-rail-tab] > .jf-side-row').forEach((btn) => {
+      const pageKey = btn.parentElement.dataset.railTab;
+      const meta = pageRuleMeta(pageKey);
+      const existing = btn.querySelector(':scope > .er-rail-dots');
+      if (!meta) { existing?.remove(); return; }
+      const r = getRule(meta.key);
+      const aud = r.audience === 'members' || r.audience === 'tags';
+      const dt = meta.dates && hasDates(r);
+      const sig = aud || dt ? `${aud ? 'a' : ''}${dt ? 'd' : ''}` : '';
+      if (!sig) { existing?.remove(); return; }
+      if (existing?.dataset.sig === sig) return;
+      existing?.remove();
+      const dots = document.createElement('span');
+      dots.className = 'er-row-dots er-rail-dots';
+      dots.dataset.sig = sig;
+      dots.title = `${audLabel(r)} · ${dateLabel(r)}`;
+      dots.innerHTML = `${aud ? IC_USERS : ''}${dt ? IC_CAL : ''}`;
+      btn.appendChild(dots);
+    });
+    // Custom pages list rows (.pg-row[data-pg-key]) and section rows (.pg-section-list [data-pg-widget-key])
+    document.querySelectorAll('.pg-row[data-pg-key]').forEach((row) => {
+      const meta = pageRuleMeta(row.dataset.pgKey);
+      const existing = row.querySelector(':scope > .er-row-dots');
+      if (!meta) { existing?.remove(); return; }
+      const r = getRule(meta.key);
+      const aud = r.audience === 'members' || r.audience === 'tags';
+      const dt = meta.dates && hasDates(r);
+      const sig = aud || dt ? `${aud ? 'a' : ''}${dt ? 'd' : ''}` : '';
+      if (!sig) { existing?.remove(); return; }
+      if (existing?.dataset.sig === sig) return;
+      existing?.remove();
+      const dots = document.createElement('span');
+      dots.className = 'er-row-dots';
+      dots.dataset.sig = sig;
+      dots.title = `${audLabel(r)} · ${dateLabel(r)}`;
+      dots.innerHTML = `${aud ? IC_USERS : ''}${dt ? IC_CAL : ''}`;
+      const editBtn = row.querySelector('.w-edit-icon');
+      if (editBtn) row.insertBefore(dots, editBtn);
+      else row.appendChild(dots);
+    });
+    document.querySelectorAll('.pg-section-list .cp-widget-row[data-pg-widget-key]').forEach((row) => {
+      const wKey = row.dataset.pgWidgetKey;
+      const existing = row.querySelector(':scope > .er-row-dots');
+      if (!wKey || /^promo-cards-\d+$/.test(wKey)) {
+        const info = wKey ? widgetHasAnyRule(wKey, 'pages') : false;
+        const sig = info && (info.aud || info.dt) ? `${info.aud ? 'a' : ''}${info.dt ? 'd' : ''}` : '';
+        if (!sig) { existing?.remove(); return; }
+        if (existing?.dataset.sig === sig) return;
+        existing?.remove();
+        const dots = document.createElement('span');
+        dots.className = 'er-row-dots';
+        dots.dataset.sig = sig;
+        dots.title = 'Has audience or date rules';
+        dots.innerHTML = `${info.aud ? IC_USERS : ''}${info.dt ? IC_CAL : ''}`;
+        const editBtn = row.querySelector('.w-edit-icon');
+        if (editBtn) row.insertBefore(dots, editBtn);
+        else row.appendChild(dots);
+        return;
+      }
+      const r = getRule(`widget:${wKey}`);
+      const aud = r.audience === 'members' || r.audience === 'tags';
+      const dt = hasDates(r);
+      const sig = aud || dt ? `${aud ? 'a' : ''}${dt ? 'd' : ''}` : '';
+      if (!sig) { existing?.remove(); return; }
+      if (existing?.dataset.sig === sig) return;
+      existing?.remove();
+      const dots = document.createElement('span');
+      dots.className = 'er-row-dots';
+      dots.dataset.sig = sig;
+      dots.title = `${audLabel(r)} · ${dateLabel(r)}`;
+      dots.innerHTML = `${aud ? IC_USERS : ''}${dt ? IC_CAL : ''}`;
+      const editBtn = row.querySelector('.w-edit-icon');
+      if (editBtn) row.insertBefore(dots, editBtn);
+      else row.appendChild(dots);
+    });
   }
 
-  /* ---------- Single-item widget visibility on the phone (Gifts & Deals, Social links) ---------- */
+  /* ---------- Phone preview visibility: widgets, Rewards sections, More tiles & bottom Menu bar ---------- */
+  function evalPageForPreview(pageKey) {
+    const meta = pageRuleMeta(pageKey);
+    if (!meta) return { visible: true, ghost: false, guestGate: false, expired: false, scheduled: false, reason: '' };
+    const r = getRule(meta.key);
+    const expired = meta.dates && isExpired(r);
+    const scheduled = meta.dates && isScheduled(r);
+    // Guest stays visible for Audience-only gating (tapping triggers Sign-up); schedule still hides!
+    const guestAudienceGate = state.viewAs === 'guest' && (r.audience === 'members' || r.audience === 'tags') && !expired && !scheduled;
+    if (guestAudienceGate) {
+      state.hiddenCounts.delete(meta.key);
+      return { visible: true, ghost: false, guestGate: true, expired: false, scheduled: false, reason: 'Sign-up for guests' };
+    }
+    const ev = evaluateRule(meta.key);
+    return { ...ev, guestGate: false };
+  }
+
   function applySingleWidgetVisibility() {
-    ['jf-gifts', 'social'].forEach((wKey) => {
-      const el = document.querySelector(`.app-page[data-page="home"] > [data-widget="${wKey}"]`);
-      if (!el) return;
+    // 1. Home widgets (Gifts & Deals, Social links, Punch Card, Point Shop, Text dividers, Image banners)
+    document.querySelectorAll('.app-page[data-page="home"] > [data-widget]').forEach((el) => {
+      const wKey = el.dataset.widget;
+      const meta = panel3RuleMeta('home', wKey);
+      if (!meta) return;
       el.querySelector(':scope > .er-ghost-badge')?.remove();
       if (el.classList.contains('hidden-slot')) {
         el.classList.remove('er-ghost', 'er-widget-hidden');
+        state.hiddenCounts.delete(meta.key);
+        return;
+      }
+      const ev = evaluateRule(meta.key);
+      el.classList.toggle('er-widget-hidden', !ev.visible && !ev.ghost);
+      el.classList.toggle('er-ghost', ev.ghost);
+      if (ev.ghost) {
+        const badge = document.createElement('span');
+        badge.className = 'er-ghost-badge';
+        badge.innerHTML = `${ev.expired || ev.scheduled ? IC_CAL : IC_USERS}${esc(ev.reason)}`;
+        el.prepend(badge);
+      }
+    });
+
+    // 2. Rewards built-in Hub sections & added Text/Image blocks
+    ['gifts', 'points', 'punch'].forEach((rk) => {
+      const el = document.querySelector(`#rewards-stage [data-rw-tile="${rk}"]`);
+      const meta = panel3RuleMeta('rewards', rk);
+      if (!el || !meta) return;
+      el.querySelector(':scope > .er-ghost-badge')?.remove();
+      if (el.classList.contains('hidden-slot')) {
+        el.classList.remove('er-ghost', 'er-widget-hidden');
+        state.hiddenCounts.delete(meta.key);
+        return;
+      }
+      const ev = evaluateRule(meta.key);
+      el.classList.toggle('er-widget-hidden', !ev.visible && !ev.ghost);
+      el.classList.toggle('er-ghost', ev.ghost);
+      if (ev.ghost) {
+        const badge = document.createElement('span');
+        badge.className = 'er-ghost-badge';
+        badge.innerHTML = `${IC_USERS}${esc(ev.reason)}`;
+        el.prepend(badge);
+      }
+    });
+    document.querySelectorAll('#rewards-stage [data-widget^="rw-block-"]').forEach((el) => {
+      const wKey = el.dataset.widget;
+      el.querySelector(':scope > .er-ghost-badge')?.remove();
+      if (el.classList.contains('hidden-slot')) {
+        el.classList.remove('er-ghost', 'er-widget-hidden');
+        state.hiddenCounts.delete(`widget:${wKey}`);
         return;
       }
       const ev = evaluateRule(`widget:${wKey}`);
@@ -678,6 +967,61 @@ export function initEditRules(ctx, { s } = {}) {
         badge.innerHTML = `${ev.expired || ev.scheduled ? IC_CAL : IC_USERS}${esc(ev.reason)}`;
         el.prepend(badge);
       }
+    });
+
+    // 2b. Custom page content blocks (Text Block, Text Divider, Image Banner inside cpage-*)
+    document.querySelectorAll('.app-page[data-page^="cpage-"] [data-widget]').forEach((el) => {
+      const wKey = el.dataset.widget;
+      if (!wKey || /^promo-cards-\d+$/.test(wKey)) return;
+      el.querySelector(':scope > .er-ghost-badge')?.remove();
+      if (el.classList.contains('hidden-slot')) {
+        el.classList.remove('er-ghost', 'er-widget-hidden');
+        state.hiddenCounts.delete(`widget:${wKey}`);
+        return;
+      }
+      const ev = evaluateRule(`widget:${wKey}`);
+      el.classList.toggle('er-widget-hidden', !ev.visible && !ev.ghost);
+      el.classList.toggle('er-ghost', ev.ghost);
+      if (ev.ghost) {
+        const badge = document.createElement('span');
+        badge.className = 'er-ghost-badge';
+        badge.innerHTML = `${ev.expired || ev.scheduled ? IC_CAL : IC_USERS}${esc(ev.reason)}`;
+        el.prepend(badge);
+      }
+    });
+
+    // 3. Whole-page visibility on More grid tiles & bottom Menu bar (shared canonical page:* rule)
+    document.querySelectorAll('.more-grid .more-tile').forEach((tile) => {
+      const pageKey = tile.dataset.tileKey || tile.dataset.memberPage;
+      const meta = pageRuleMeta(pageKey);
+      if (!meta || tile.classList.contains('hidden-slot')) {
+        tile.classList.remove('er-page-hidden', 'er-page-ghost');
+        tile.removeAttribute('data-er-guest-gate');
+        return;
+      }
+      const ev = evalPageForPreview(pageKey);
+      tile.classList.toggle('er-page-hidden', !ev.visible && !ev.ghost);
+      tile.classList.toggle('er-page-ghost', ev.ghost);
+      tile.toggleAttribute('data-er-guest-gate', ev.guestGate);
+      if (ev.guestGate) tile.title = 'Guests see sign-up when they tap this';
+      else if (ev.ghost) tile.title = ev.reason;
+      else tile.removeAttribute('title');
+    });
+    document.querySelectorAll('#bottom-nav .nav-item[data-nav]').forEach((item) => {
+      const pageKey = item.dataset.nav;
+      const meta = pageRuleMeta(pageKey);
+      if (!meta || item.classList.contains('slot-hidden')) {
+        item.classList.remove('er-page-hidden', 'er-page-ghost');
+        item.removeAttribute('data-er-guest-gate');
+        return;
+      }
+      const ev = evalPageForPreview(pageKey);
+      item.classList.toggle('er-page-hidden', !ev.visible && !ev.ghost);
+      item.classList.toggle('er-page-ghost', ev.ghost);
+      item.toggleAttribute('data-er-guest-gate', ev.guestGate);
+      if (ev.guestGate) item.title = 'Guests see sign-up when they tap this';
+      else if (ev.ghost) item.title = ev.reason;
+      else item.removeAttribute('title');
     });
   }
 
@@ -936,7 +1280,10 @@ export function initEditRules(ctx, { s } = {}) {
       menu.querySelectorAll('[data-er-as]').forEach((b) => b.addEventListener('click', (e) => {
         e.stopPropagation();
         state.viewAs = b.dataset.erAs;
-        ctx.setPreviewState?.(state.viewAs === 'guest' ? 'guest' : 'returning', { dirty: false });
+        const targetMember = state.viewAs === 'guest' ? 'guest' : 'returning';
+        const nativeBtn = document.querySelector(`.px-preview-state [data-member-state="${targetMember}"]`);
+        if (nativeBtn) nativeBtn.click();
+        else document.body.dataset.memberPreview = targetMember;
         closeViewMenu();
         applyLoyaltySchemeToPhone();
         emitChange();
@@ -948,6 +1295,15 @@ export function initEditRules(ctx, { s } = {}) {
       });
     }
   }
+
+  // Intercept Guest taps on Audience-gated bottom-bar tabs & More tiles -> trigger Sign-up screen!
+  document.addEventListener('click', (e) => {
+    const gated = e.target.closest('#bottom-nav .nav-item[data-er-guest-gate], .more-grid .more-tile[data-er-guest-gate]');
+    if (!gated || state.viewAs !== 'guest') return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.showPhonePage?.('login');
+  }, true);
 
   /* ---------- Global click/escape listeners ---------- */
   document.addEventListener('click', (e) => {
@@ -976,6 +1332,22 @@ export function initEditRules(ctx, { s } = {}) {
   document.querySelectorAll('#app-shell .app-page').forEach((p) => {
     pageObs.observe(p, { attributes: true, attributeFilter: ['class'] });
   });
+  // Re-evaluate gating when tiles/tabs are added, toggled, or promoted to More / bottom Menu bar.
+  // Disconnect around our own DOM writes so toggling er-* classes never triggers a MutationObserver loop.
+  const navGridTargets = [...document.querySelectorAll('.more-grid, #bottom-nav')];
+  const navGridOpts = { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] };
+  const navGridObs = new MutationObserver(() => {
+    navGridObs.disconnect();
+    try {
+      applySingleWidgetVisibility();
+      syncHomeRowDots();
+      syncPreviewControls();
+    } finally {
+      navGridObs.takeRecords();
+      navGridTargets.forEach((el) => navGridObs.observe(el, navGridOpts));
+    }
+  });
+  navGridTargets.forEach((el) => navGridObs.observe(el, navGridOpts));
   window.addEventListener('resize', () => { if (state.openPop) positionPopover(state.openPop.anchor); });
 
   const observer = new MutationObserver(() => {
@@ -1014,6 +1386,14 @@ export function initEditRules(ctx, { s } = {}) {
     clearActiveL4: () => {
       currentL4Meta = null;
       closePopover();
+    },
+    getGuestGatedPages: () => {
+      const out = ['account'];
+      for (const [k, r] of state.rules) {
+        if (!k.startsWith('page:')) continue;
+        if (r.audience === 'members' || r.audience === 'tags') out.push(k.slice(5));
+      }
+      return out;
     },
     sync,
   };

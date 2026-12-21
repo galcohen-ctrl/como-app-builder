@@ -207,7 +207,10 @@ export function initPages(ctx) {
     // A hosted page already owns L3. Suppress the Home factories' automatic L3 drill.
     const editHere = !saved && docked(page);
     const instance = factory({ stage: page.stage, config: root, list: page.list, saved, restoring: !!saved || editHere });
-    if (instance) page.widgets.push(instance);
+    if (instance) {
+      page.widgets.push(instance);
+      if (instance.row && instance.key) instance.row.dataset.pgWidgetKey = instance.key;
+    }
     if (instance?.row && ctx.fullJourney) {
       instance.row.querySelector('.w-del-icon').insertAdjacentHTML('beforebegin',
         `<button type="button" class="w-edit-icon pg-edit-section" aria-label="Edit ${esc(instance.row.querySelector('.w-name').textContent)}">${ICON.pencil}</button>`);
@@ -242,6 +245,12 @@ export function initPages(ctx) {
     section = { row, editor, inline };
     row.classList.add('l4-active');
     ctx.openL4Panel(editor);
+    const wKey = row.dataset.pgWidgetKey || key;
+    const isPromoContainer = wKey && /^promo-cards-\d+$/.test(wKey);
+    if (wKey && !isPromoContainer && window.__comoEditRules?.enabled) {
+      const label = editor.querySelector('.cp-detail-title')?.textContent.trim() || row.querySelector('.w-name')?.textContent.trim() || 'Section';
+      window.__comoEditRules.setActiveL4(`widget:${wKey}`, label);
+    }
     editor.querySelector('.cp-back')?.focus({ preventScroll: true });
   }
   document.getElementById('l4-body')?.addEventListener('click', (event) => {
@@ -252,6 +261,7 @@ export function initPages(ctx) {
   }, true);
   document.addEventListener('como:navchange', () => {
     if (!section || document.body.classList.contains('l4-open')) return;
+    window.__comoEditRules?.clearActiveL4?.();
     const { row, editor, inline } = section;
     section = null;
     if (inline) {
@@ -460,6 +470,7 @@ export function initPages(ctx) {
         const where = reach(page);
         const row = document.createElement('div');
         row.className = 'cp-widget-row on pg-row';
+        row.dataset.pgKey = keyOf(page);
         row.classList.toggle('l3-active', docked(page));
         row.innerHTML = `<span class="w-name">${esc(page.name)}</span>
           <span class="pg-status ${where.length ? 'ok' : 'warn'}" title="${esc(where.join(', '))}">${where.length ? esc(where.length === 1 ? where[0] : `${where[0]} +${where.length - 1}`) : 'Not linked yet'}</span>
@@ -484,12 +495,14 @@ export function initPages(ctx) {
   let returnTo = null;
   const STEP_NAMES = { menu: () => 'tab setup', more: () => 'More' };
   function openPagePanel(page) {
-    return ctx.openCustomPagePanel?.({
+    const res = ctx.openCustomPagePanel?.({
       key: `pages:${keyOf(page)}`, name: page.name, noun: 'Custom pages',
       panel: { open: () => page.detail },
       onDone: () => window.closeDrill('cp-pages'),
       onClose: () => { openRef = null; },
     });
+    requestAnimationFrame(() => window.__comoEditRules?.sync?.());
+    return res;
   }
   function openPage(page, { origin = null } = {}) {
     editing = page;

@@ -109,6 +109,7 @@ export function phoneSnapshot(ctx) {
     member: document.body.dataset.memberPreview || 'returning',
     fonts: [...document.querySelectorAll('link[data-google-font]')].map((link) => link.href),
     screenTargets: ctx.getAppScreenTargets?.() || {},
+    guestGatedPages: window.__comoEditRules?.getGuestGatedPages?.() || [],
     inbox: ctx.exportInbox?.(),
   };
 }
@@ -210,6 +211,23 @@ export function initReviewGallery(ctx) {
       entry.item.style.order = String(index);
     });
     const nextPayload = phoneSnapshot(ctx);
+    const isGuest = nextPayload.member === 'guest';
+    const gatedSet = new Set(nextPayload.guestGatedPages || []);
+    selected.forEach((screen) => {
+      const entry = entries.get(screen.key);
+      if (!entry) return;
+      const gated = isGuest && gatedSet.has(screen.key);
+      entry.item.classList.toggle('is-guest-gated', gated);
+      let note = entry.item.querySelector('.review-gated-note');
+      if (gated && !note) {
+        note = document.createElement('span');
+        note.className = 'review-gated-note';
+        note.textContent = 'Sign-up for guests';
+        entry.title.after(note);
+      } else if (!gated && note) {
+        note.remove();
+      }
+    });
     const nextSignature = JSON.stringify(nextPayload);
     if (nextSignature !== signature) {
       signature = nextSignature;
@@ -239,7 +257,7 @@ export function initReviewGallery(ctx) {
       signature = null;
     }
   });
-  ['como:draft-dirty', 'como:screenstate', 'como:branding-changed', 'como:draft-restored'].forEach((event) => document.addEventListener(event, schedule));
+  ['como:draft-dirty', 'como:screenstate', 'como:branding-changed', 'como:draft-restored', 'como:edit-rules-changed'].forEach((event) => document.addEventListener(event, schedule));
   const observer = new MutationObserver(schedule);
   observer.observe(document.getElementById('device-frame'), { subtree: true, childList: true, characterData: true, attributes: true });
   observer.observe(document.body, { attributes: true, attributeFilter: ['style', 'class', 'data-member-preview', 'data-icon-style'] });
@@ -268,6 +286,7 @@ export function initReviewPhone(initialPage) {
   // ?review-modal=qr opens that sheet on the first update (the reveal's My QR phone); later updates keep the phone's own state.
   let pendingModal = new URLSearchParams(location.search).get('review-modal');
   let screenTargets = {};
+  let guestGatedPages = [];
   let websiteVisit;
   let reelIndex = 0;
   let reelTimer;
@@ -333,7 +352,8 @@ export function initReviewPhone(initialPage) {
   }
 
   function showPage(key) {
-    const target = screenTargets[key] || key;
+    const guestGate = document.body.dataset.memberPreview === 'guest' && guestGatedPages.includes(key);
+    const target = guestGate ? 'login' : (screenTargets[key] || key);
     const actualKey = target === 'home' && document.body.classList.contains('tpl-3') ? 'home-t3' : target;
     const page = [...document.querySelectorAll('.app-page')].find((element) => element.dataset.page === actualKey);
     if (!page) return;
@@ -348,6 +368,7 @@ export function initReviewPhone(initialPage) {
   function receive(payload) {
     if (!payload || typeof payload.html !== 'string') return;
     screenTargets = payload.screenTargets || {};
+    guestGatedPages = payload.guestGatedPages || [];
     const previousScroll = document.getElementById('app-shell')?.scrollTop || 0;
     const previousModal = document.querySelector('.phone-modal.open')?.dataset.modal;
     const inboxScroll = document.querySelector('[data-inbox-scroll]')?.scrollTop || 0;
