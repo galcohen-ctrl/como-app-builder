@@ -105,7 +105,7 @@ export function initResponsive() {
     }
 
     const launchActive = preview.classList.contains('launch-preview-active');
-    const rawScale = launchActive
+    const rawScale = launchActive && !preview.classList.contains('launch-playing')
       ? Math.min(1, (inlineSpace - 56) / 640, (blockSpace - 36) / 660)
       : Math.min(1, inlineSpace / 320, blockSpace / 660);
     const scale = Math.max(launchActive ? 0.2 : 0.42, Number.isFinite(rawScale) ? rawScale : 1);

@@ -7,14 +7,14 @@ export const NEEDS_NATIVE = ['order-again', 'menu-categories'];
 const NATIVE_NOTE = 'Order Again and Menu need in-app ordering. With a website link, your Home starts with the Order online card instead.';
 const WEBSITE_NOTE = 'With a website link, Order Again and Menu aren’t available, so this Home starts with the Order online card.';
 const homes = {
-  shortcuts: { title: 'Order the usual', icon: 'reorder', tile: 'Their last order first, then their points.', rows: ['order-again', 'profile'], native: true },
+  shortcuts: { title: 'Order the usual', short: 'Last order first', icon: 'reorder', tile: 'Their last order first, then their points.', rows: ['order-again', 'profile'], native: true },
   // Brand header (Gal and Celia, Dec 1; Celia's "Split-Header Hero"): the Member's points sit at the top, in the brand color.
-  menu: { title: 'Browse the menu', icon: 'menu', tile: 'Their points in your brand header, then your menu.', rows: ['profile', 'menu-categories'], native: true, layout: 'brand' },
-  photo: { title: 'Go straight to Order', icon: 'photo', tile: 'One full-screen photo with an Order button.', rows: [ORDER_CARD],
+  menu: { title: 'Browse the menu', short: 'Points, then your menu', icon: 'menu', tile: 'Their points in your brand header, then your menu.', rows: ['profile', 'menu-categories'], native: true, layout: 'brand' },
+  photo: { title: 'Go straight to Order', short: 'One full-screen photo', icon: 'photo', tile: 'One full-screen photo with an Order button.', rows: [ORDER_CARD],
     note: 'As the only section, the card fills the screen. In the builder you can put the button at the top, center or bottom.' },
-  rewards: { title: 'Check my rewards', icon: 'points', tile: 'Their points in your brand header, then Gifts and the Punch Card.', rows: ['profile', 'jf-gifts', 'jf-punch'], layout: 'brand' },
-  gifts: { title: 'Find a Gift', icon: 'gifts', tile: 'Their points, then the Gifts and Deals to use today.', rows: ['profile', 'jf-gifts'] },
-  stamps: { title: 'Fill my Punch Card', icon: 'punch', tile: 'The Punch Card first, then Gifts and Deals.', rows: ['jf-punch', 'jf-gifts'] },
+  rewards: { title: 'Check my rewards', short: 'Points in a bold header', icon: 'points', tile: 'Their points in your brand header, then Gifts and the Punch Card.', rows: ['profile', 'jf-gifts', 'jf-punch'], layout: 'brand' },
+  gifts: { title: 'Find a Gift', short: 'Gift photos up front', icon: 'gifts', tile: 'Their points, then the Gifts and Deals to use today.', rows: ['profile', 'jf-gifts'] },
+  stamps: { title: 'Fill my Punch Card', short: 'Punch Card first', icon: 'punch', tile: 'The Punch Card first, then Gifts and Deals.', rows: ['jf-punch', 'jf-gifts'] },
 };
 // Each Home's look (Gal, 2026-11-26), set through the builder's own Branding controls: logo position and size (slider
 // 30–120), "Show business name", and the app background. Colors are tones of the merchant's own app color (or the

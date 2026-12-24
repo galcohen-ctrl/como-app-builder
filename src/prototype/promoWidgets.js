@@ -102,7 +102,7 @@ export function initPromoWidgets(ctx) {
           if (c.action === 'webview') {
             if (!openWebsitePreview(c.webviewUrl, c.webviewOptions, undefined, pcWidget.closest('.app-page')?.dataset.page)) showToast('Add a website address first.', { variant: 'error' });
           }
-          else if (c.action === 'inbox') window.openModal?.('inbox');
+          else if (c.action === 'inbox') window.myAccount?.openNotifications();
           else if (c.action === 'account') window.openAccountPage?.();
           else if (c.action && c.action !== 'none') window.showPhonePage?.(c.action);
         };
@@ -643,7 +643,7 @@ export function initPromoWidgets(ctx) {
       +       '<div class="cp-radio" data-bind-radio="' + idp + '-cta-style" data-value="outline">Outline</div>'
       +       '<div class="cp-radio" data-bind-radio="' + idp + '-cta-style" data-value="link">Link</div>'
       +       '<div class="cp-radio" data-bind-radio="' + idp + '-cta-style" data-value="none">None</div></div></div>'
-      +     '<div class="cp-field"><label>Corners</label><div class="cp-radio-group">'
+      +     '<div class="cp-field"><label>Card style</label><div class="cp-radio-group">'
       +       '<div class="cp-radio" data-bind-radio="' + idp + '-corners" data-value="sharp">Sharp</div>'
       +       '<div class="cp-radio active" data-bind-radio="' + idp + '-corners" data-value="rounded">Rounded</div></div></div>'
       +   '</div></div>'
@@ -1149,7 +1149,7 @@ export function initPromoWidgets(ctx) {
       if (bannerAction === 'none') return;
       if (bannerAction === 'webview') {
         if (!openWebsitePreview(bannerWvUrl.value, bannerOptions, undefined, el.closest('.app-page')?.dataset.page)) showToast('Add a website address first.', { variant: 'error' });
-      } else if (bannerAction === 'inbox') window.openModal?.('inbox');
+      } else if (bannerAction === 'inbox') window.myAccount?.openNotifications();
       else if (bannerAction === 'account') window.openAccountPage?.();
       else window.showPhonePage?.(bannerAction);
     };

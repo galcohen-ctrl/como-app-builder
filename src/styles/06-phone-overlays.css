@@ -88,6 +88,9 @@
     display: flex; flex-direction: column; justify-content: flex-end;
     background: linear-gradient(155deg, var(--p-accent), color-mix(in srgb, var(--p-accent) 55%, #000));
   }
+  .notif-reel-modal.open .notif-reel-sheet { background: linear-gradient(155deg, var(--p-accent), color-mix(in srgb, var(--p-accent) 55%, #000)); transform: none; animation: notifReelIn 320ms cubic-bezier(.32, .72, 0, 1); }
+  @keyframes notifReelIn { from { transform: translateY(100%); } }
+  @media (prefers-reduced-motion: reduce) { .notif-reel-modal.open .notif-reel-sheet { animation: none; } }
   .notif-reel-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
   .notif-reel-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,.78) 100%); }
   .notif-reel-sheet.is-no-image .notif-reel-bg, .notif-reel-sheet.is-no-image .notif-reel-scrim { display: none; }

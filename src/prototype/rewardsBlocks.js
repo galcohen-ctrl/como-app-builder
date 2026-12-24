@@ -124,7 +124,7 @@ export function initRewardsBlocks(ctx) {
           event.stopPropagation();
           if (action === 'webview') {
             if (!openWebsitePreview(b.url, b.options || {}, undefined, el.closest('.app-page')?.dataset.page)) showToast?.('Add a website address first.', { variant: 'error' });
-          } else if (action === 'inbox') window.openModal?.('inbox');
+          } else if (action === 'inbox') window.myAccount?.openNotifications();
           else if (action === 'account') window.openAccountPage?.();
           else window.showPhonePage?.(action);
         };

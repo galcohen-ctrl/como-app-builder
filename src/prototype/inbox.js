@@ -80,7 +80,15 @@ export function initInbox({ openModal, closeModal, showPage = (key) => window.sh
     toast._notifPayload = { title, body, image, cta, showCta: Boolean(cta), target };
     toast.hidden = false;
   }
-  window.notifReel = { open: openNotifReel, showToast: showNotifToast };
+  // My account › Notifications lists the same messages; tapping one opens it as a reel and marks it read.
+  function openMessageReel(id) {
+    const message = state.messages.find((item) => item.id === id);
+    if (!message) return;
+    markInboxRead(state, id);
+    syncBadges();
+    openNotifReel({ title: message.title, body: message.body, image: message.image, cta: message.action, target: message.target });
+  }
+  window.notifReel = { open: openNotifReel, showToast: showNotifToast, openMessage: openMessageReel, messages: () => state.messages.slice(0, 5) };
 
   function renderDetail(message) {
     const detail = modal().querySelector('[data-inbox-detail]');
@@ -303,6 +311,7 @@ export function initInbox({ openModal, closeModal, showPage = (key) => window.sh
     const notifCta = event.target.closest('#notif-reel-cta');
     if (notifCta) {
       closeModal?.();
+      window.myAccount?.popPage(true);
       if (notifCta.dataset.notifTarget) showPage(notifCta.dataset.notifTarget);
       return;
     }

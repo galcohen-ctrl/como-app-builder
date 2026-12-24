@@ -6,6 +6,7 @@ import { initEditRules } from './editRules.js';
 import { esc } from './journey-copy.js';
 import { templateKeys, homeTemplate, homeSectionInfo, homeNote, soloCardInfo, brandHeadInfo, homeLook, brightFallback, ORDER_CARD } from './home-templates.js';
 import { navIcon } from './nav-icons.js';
+import { homeThumb } from './guided/home-thumbs.js';
 import { mountRevealPhones, unmountRevealPhones } from './guided/reveal-phones.js';
 import { createHomeAdapter } from './guided/home-list.js';
 import { createRewardsAdapter } from './guided/rewards-list.js';
@@ -24,7 +25,7 @@ export function initFullJourney(ctx, launch) {
   const header = document.getElementById('bridge-header');
   const surface = document.getElementById('bridge-surface');
   const drawer = document.getElementById('bridge-drawer');
-  const ui = { stage: 'wizard', question: 'business', logoColors: [], task: null, child: null, tools: false, deep: false, full: false, guideSeen: false, buildStep: 0, error: '', draftURL: '', category: '', item: '', price: '', savedStage: null, modal: false, languageOpen: false, languageQuery: '', languageMessage: '', languageFocus: null };
+  const ui = { stage: 'wizard', question: 'business', logoColors: [], task: null, child: null, tools: false, deep: false, full: false, guideSeen: false, buildStep: 0, error: '', draftURL: '', category: '', item: '', price: '', savedStage: null, modal: false, languageOpen: false, languageQuery: '', languageMessage: '', languageFocus: null, homeReordered: false, homeUndo: null, homeDragKey: null };
   let model;
   let scheduled = false;
   let listsReady = false;
@@ -146,8 +147,9 @@ export function initFullJourney(ctx, launch) {
       ${choiceRow('Color theme', [['light','Light'],['soft','Soft tint'],['dark','Dark']].map(([value, title]) => ['brand-theme', value, title, `<span class="jf-theme-swatch" data-theme="${value}"><i></i><i></i></span>`, theme === value, `jf-theme-${value}`]))}
       <h2 class="jf-section-heading">Fonts</h2>
       ${choiceRow('Fonts', FONT_STYLES.map(([value, title, , stack]) => ['brand-font', value, title, `<span class="jf-font-sample" style="font-family:${esc(stack)}">Aa</span>`, font === value, `jf-font-${value}`]))}
-      <h2 class="jf-section-heading">Corners</h2>
-      ${choiceRow('Corners', SHAPES.map(([value, title]) => ['brand-shape', value, title, `<span class="jf-shape-sample" data-shape="${value}"></span>`, shape === value, `jf-shape-${value}`]))}
+      <h2 class="jf-section-heading">Button &amp; card style</h2>
+      <p class="jf-inline-help">Controls how sharp or rounded cards and buttons look.</p>
+      ${choiceRow('Button & card style', SHAPES.map(([value, title]) => ['brand-shape', value, title, `<span class="jf-shape-sample" data-shape="${value}"></span>`, shape === value, `jf-shape-${value}`]))}
       <h2 class="jf-section-heading">Tagline <small>Optional</small></h2>
       <label class="jf-field">One short line under your business name<input id="jf-tagline" data-j-field="tagline" maxlength="60" placeholder="e.g. Fresh food, real rewards" value="${esc(tagline)}"></label>`;
   }
@@ -263,13 +265,14 @@ export function initFullJourney(ctx, launch) {
         <button type="button" class="jf-nav-others-toggle" id="jf-nav-others-toggle" data-j-action="nav-others" aria-expanded="${open}" aria-controls="jf-nav-others">
           Or choose a different page${picked ? ` <span class="jf-nav-others-count">${picked} added</span>` : ''} <span class="jf-nav-others-chev" aria-hidden="true">›</span></button>
         ${open ? `<div class="jf-nav-others" id="jf-nav-others" role="menu" aria-label="Other pages">
-          ${atMaximum ? '<p class="br-note jf-nav-others-full">Your menu bar holds 5 pages. Uncheck one to add another.</p>' : ''}
+          ${atMaximum ? '<p class="br-note jf-nav-others-full">Menu bar is full (5/5) — remove a tab above first.</p>' : ''}
           ${group('Ready to use', others.filter(key => !hub.includes(key) && !content(key)))}${group('From Hub', others.filter(key => hub.includes(key)))}${group('Your content', others.filter(content))}
           <div class="jf-nav-others-group"><p class="jf-nav-others-h">Something else</p>${custom}</div>
           <div class="jf-nav-others-foot"><span>${atMaximum ? 'Menu bar full' : `${navRoom() - selected.length} of ${navRoom()} free tab${navRoom() === 1 ? '' : 's'} left`}</span><button type="button" class="jf-nav-others-done" data-j-action="nav-others-done">Done</button></div>
         </div>` : ''}
       </div>`;
-    return `<p class="visually-hidden" role="status" aria-live="polite">${atMaximum ? 'Your menu bar is full.' : ''}</p>
+    const left = navRoom() - selected.length;
+    return `<p class="jf-nav-room" role="status">${atMaximum ? '<b>That’s all 5 tabs.</b> Uncheck a page to swap it for another.' : `You can add <b>${left} more</b>.`}</p>
       <div class="jf-navigation-tiles" role="group" aria-label="Pages to include">${choices.map(([value,title,description]) => {
         const on = selected.includes(value);
         const full = !on && atMaximum, disabled = full;
@@ -365,11 +368,33 @@ export function initFullJourney(ctx, launch) {
     const rows = model.includedHomeSections();
     const info = row => rows.length === 1 && row === ORDER_CARD ? soloCardInfo : row === 'profile' && s.homeLayout === 'brand' ? brandHeadInfo : homeSectionInfo[row] || [row, ''];
     const note = key ? homeNote(key, s.order.kind) : '';
-    return `<div class="jf-home-tiles ${keys.length === 3 ? 'three' : ''}">${radioTiles('template', 'Starting Home', keys.map(k => [k, homeTemplate(k).icon, esc(homeTemplate(k).title), esc(homeTemplate(k).tile)]), key)}</div>
-      ${key ? `<section class="jf-legend" aria-labelledby="jf-legend-title"><h2 id="jf-legend-title">What Members see on this Home</h2>
-        <ol class="jf-legend-list">${rows.map((row, i) => { const [name, what] = info(row); return `<li data-section="${esc(row)}" data-j-target="${esc(sectionTarget(row))}"><span class="jf-legend-num" aria-hidden="true">${i + 1}</span><span class="jf-legend-text"><b>${esc(name)}</b><span>${esc(what)}</span></span></li>`; }).join('')}</ol>
-        ${note ? `<p class="jf-legend-note">${esc(note)}</p>` : ''}
-        <p class="jf-legend-note">You can add, remove or reorder sections later in the builder.</p></section>` : ''}`;
+    const logo = document.querySelector('.app-page[data-page="home"] .brand-mark.has-logo')?.style.backgroundImage;
+    const brand = { name: s.business.name, initials: initialsOf(s.business.name), logo: logo && logo !== 'none' ? logo : '' };
+    const brandPinned = row => row === 'profile' && s.homeLayout === 'brand';
+    const undo = ui.homeUndo
+      ? `<div class="jf-home-undo" role="status"><span>Switched to <b>${esc(homeTemplate(key).title)}</b> — custom order replaced.</span><button type="button" data-j-action="home-undo">Undo</button></div>`
+      : '';
+    return `<div class="jf-wf-grid" role="radiogroup" aria-label="Starting Home layout">${keys.map(k => {
+        const t = homeTemplate(k), on = key === k;
+        return `<button type="button" class="jf-wf-card${on ? ' is-selected' : ''}" id="jf-template-${k}" data-j-action="template" data-value="${k}" role="radio" aria-checked="${on}">
+          ${homeThumb(k, brand)}
+          <span class="jf-wf-meta"><b>${esc(t.title)}</b><span class="jf-wf-ck" aria-hidden="true">${on ? '✓' : ''}</span></span>
+          <small>${esc(t.short)}</small>
+        </button>`;
+      }).join('')}</div>${undo}
+      ${key ? `<section class="jf-legend" aria-labelledby="jf-legend-title"><div class="jf-legend-head"><h2 id="jf-legend-title">Sections on this Home</h2><span>Drag rows (or use ↑ ↓) to reorder</span></div>
+        <ol class="jf-legend-list jf-home-drag-list" id="jf-home-drag-list">${rows.map((row, i) => {
+          const [name, what] = info(row);
+          const locked = brandPinned(row);
+          const prevLocked = i > 0 && brandPinned(rows[i - 1]);
+          return `<li class="jf-home-drag-item${locked ? ' is-locked' : ''}" ${locked ? '' : 'draggable="true"'} data-section="${esc(row)}" data-j-target="${esc(sectionTarget(row))}">
+            <span class="jf-drag-grip" aria-hidden="true">${locked ? '•' : '⋮⋮'}</span>
+            <span class="jf-legend-num" aria-hidden="true">${i + 1}</span>
+            <span class="jf-legend-text"><b>${esc(name)}${locked ? ' <small class="jf-lock-tag">Header</small>' : ''}</b><span>${esc(what)}</span></span>
+            ${locked ? '<span class="jf-move-btns"></span>' : `<span class="jf-move-btns"><button type="button" class="jf-move-btn" data-j-action="home-move" data-value="${esc(row)}" data-dir="-1" aria-label="Move ${esc(name)} up" ${i === 0 || prevLocked ? 'disabled' : ''}>↑</button><button type="button" class="jf-move-btn" data-j-action="home-move" data-value="${esc(row)}" data-dir="1" aria-label="Move ${esc(name)} down" ${i === rows.length - 1 ? 'disabled' : ''}>↓</button></span>`}
+          </li>`;
+        }).join('')}</ol>
+        ${note ? `<p class="jf-legend-note">${esc(note)}</p>` : ''}</section>` : ''}`;
   }
   // The list's numbers beside the phone, level with each section's top; sections scrolled out of view lose their number.
   function syncHomePins() {
@@ -506,19 +531,33 @@ export function initFullJourney(ctx, launch) {
         <span class="jf-navigation-tile-top"><span class="jf-navigation-icon">${navigationIcon(icon)}</span><span class="jf-navigation-check" aria-hidden="true">${on ? '✓' : ''}</span></span>
         <b id="jf-${action}-${value}-title">${title}</b><span class="jf-navigation-description" id="jf-${action}-${value}-desc">${description}</span></button>`; }).join('')}</div>`;
   }
+  function setOffering(want) {
+    if (s.order.offered !== want) { ui.homeCustomized = false; ui.homeReordered = false; ui.homeUndo = null; }
+    const hadMenu = s.extras.includes('menu');
+    model.setOrderingOffered(want);
+    if (hadMenu && !s.extras.includes('menu')) ctx.showToast?.('Menu is off your menu bar: with online ordering, your Order tab shows your menu.');
+    if (ui.setupView && !eligibleHomes().includes(s.homeTemplate)) { model.chooseHome(eligibleHomes()[0]); applyHomeLook(s.homeTemplate); }
+    model.show('home');
+    if (want) ui.flash = `#app-shell .app-page[data-page="home"] [data-widget="${ORDER_CARD}"], #bottom-nav [data-nav="order"]`;
+  }
   function offeringUI() {
     const picked = s.order.offered === null ? null : s.order.offered ? 'yes' : 'no';
     return `${radioTiles('offering', 'Online ordering', [
-      ['yes','order','Yes, offer online ordering','Add an Order tab so Members can place an order.'],
+      ['yes','order','Yes, offer online ordering','Includes linking to your existing ordering website or in-app ordering.'],
       ['no','loyalty','Continue without ordering','Start with rewards. You can add ordering later.'],
     ], picked)}
-      <p class="br-note">You can connect your ordering provider after setup.</p>`;
+      ${ui.stage === 'wizard' ? '<div class="jf-skip-row"><button type="button" class="jf-skip-link" data-j-action="offering-skip">Not sure yet, decide later</button></div>' : ''}`;
   }
   function methodUI() {
     const choices = [['website','web','Ordering website','Members follow your existing website link.'],['native','order','In-app with Deliverect','Members order inside your app.'],['later','later','Not sure yet','Decide later in its own step.']];
     const picked = s.order.kind || (s.order.deferred ? 'later' : null);
     return `${radioTiles('method', 'How Members order', choices, picked)}
       <p class="br-note">${picked === 'website' ? 'You’ll add your ordering link later, in the Online ordering step.' : picked === 'native' ? 'You’ll connect Deliverect later, in the Online ordering step.' : 'You can change this later.'}</p>`;
+  }
+  // Where the merchant is in the whole job, so the setup questions don't read as the end of it.
+  function phaseSteps() {
+    const now = ui.stage === 'wizard' ? 0 : ui.stage === 'review' ? 2 : 1;
+    return `<ol class="jf-phases" aria-label="Progress">${['Quick setup', 'Customize screens', 'Publish'].map((name, i) => `<li${i === now ? ' aria-current="step"' : ''}>${name}</li>`).join('')}</ol>`;
   }
   function wizard() {
     const q = ui.question;
@@ -530,8 +569,8 @@ export function initFullJourney(ctx, launch) {
       offering: ['Do you want Members to order through your app?', 'Choose whether to include ordering alongside rewards.'],
       method: ['How do Members order online?', 'Choose the experience you want to provide.'],
       link: ['Where do Members order?', 'Use your existing ordering website, or finish the link later.'],
-      home: ['What should Members see first?', 'Pick what your Home puts at the top. You can add the rest later, on your Home screen.'],
-      navigation: ['Choose your menu bar', ''],
+      home: ['Pick a starting Home layout', 'Tap any option to preview it on the phone. Drag rows below to reorder anytime.'],
+      navigation: ['Choose your menu bar', `Up to 5 tabs. ${model.hasOrdering() ? 'Home, Order and Rewards' : 'Home and Rewards'} are always there.`],
     }[q];
     const content = {
       business: businessUI, logo: brandUI, color: colorUI, language: wizardLanguageUI, link: linkUI, home: homeUI, navigation: navigationUI,
@@ -539,8 +578,11 @@ export function initFullJourney(ctx, launch) {
       method: methodUI,
     }[q]();
     const steps = questions();
-    return `${q === steps[0] ? '<p class="jf-intro">A few questions so we can customize your App Builder. You can change any answer later.</p>' : ''}${heading(`Question ${steps.indexOf(q) + 1} of ${steps.length}`, meta[0], meta[1])}${content}
-      <div class="br-actions">${q === steps[0] || ui.returnToDraft ? '<span></span>' : button('back','Back')}${button('next',ui.returnToDraft ? 'Return to my draft' : q === 'home' ? 'Use this Home' : q === 'navigation' ? (ui.editingAnswers ? 'Save answers' : 'Show my app') : 'Continue',currentComplete() ? '' : 'disabled',true)}</div>`;
+    const qNum = steps.indexOf(q) + 1;
+    const isLast = q === 'navigation' && !ui.editingAnswers && !ui.returnToDraft;
+    const nextLabel = ui.returnToDraft ? 'Return to my draft' : q === 'home' ? 'Use this Home' : q === 'navigation' ? (ui.editingAnswers ? 'Save answers' : 'Preview & customize →') : 'Continue';
+    return `${heading(`Question ${qNum} of ${steps.length}`, meta[0], meta[1])}${content}
+      <div class="br-actions">${q === steps[0] || ui.returnToDraft ? '<span></span>' : button('back','Back')}<span class="jf-cta-stack">${button('next',nextLabel,currentComplete() ? '' : 'disabled',true)}${isLast ? '<span class="jf-cta-helper">Next: review &amp; edit each screen</span>' : ''}</span></div>`;
   }
   function plan() {
     const tasks = model.tasks();
@@ -893,7 +935,6 @@ export function initFullJourney(ctx, launch) {
         <li class="jf-side-item jf-side-review ${reviewing ? 'current' : ''} ${reviewing || tasks.every(through) ? '' : 'is-locked'}" style="view-transition-name: jf-step-review" ${reviewing || tasks.every(through) ? '' : 'title="Finish every screen first"'}><button type="button" class="jf-side-row" ${reviewing || tasks.every(through) ? 'data-j-action="review"' : 'disabled'} ${reviewing ? 'aria-current="step"' : ''}><span class="jf-side-mark" aria-hidden="true">★</span><span class="jf-side-name">Review &amp; submit</span></button>
           ${reviewing ? `<p class="jf-side-intro">${allDone ? 'Every screen is done. Check the whole app, then continue to submission.' : 'See every screen together. Finish the open screens before you submit.'}</p>` : ''}</li>
       </ol>
-      <p class="jf-side-later"><b>After launch</b>Audiences: choose which Members see a screen or section. We’ll suggest it once your app is live.</p>
       <div class="jf-side-foot"><button type="button" class="jf-side-link" data-j-action="start-over">Start over</button></div>`;
   }
   function currentDetail(key) {
@@ -977,7 +1018,7 @@ export function initFullJourney(ctx, launch) {
     const splashCustom = !document.getElementById('launch-upload-result')?.hidden;
     const layout = s.homeLayout === 'brand' ? 'brand' : 'classic';
     return [
-      { id: 'logo', label: 'Logo', title: 'Happy with your logo?', why: 'It sits at the top of every screen and on your splash screen.', more: 'brand-logo',
+      { id: 'logo', label: 'Logo', title: 'Happy with your logo?', why: 'It sits at the top of every screen and on your opening screen.', more: 'brand-logo',
         hl: '.app-page.active .app-top-header .brand-mark, .app-page.active .app-top-header .brand-text',
         body: `<div class="jf-qopts">${qOpt('initials', 'initials', esc(initialsOf(s.business.name)), 'Keep my initials', 'On your app color', !uploaded)}
           <label class="jf-qopt jf-qopt-upload" aria-pressed="${uploaded}"><span class="jf-qopt-ic" aria-hidden="true">↑</span><span><b>${uploaded ? 'Your logo is in the app' : 'Upload my logo'}</b><small>PNG, JPG, WebP or SVG · we’ll suggest colors from it</small></span><span class="jf-qopt-r" aria-hidden="true"></span><input type="file" id="jf-q-logo" data-j-file="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label></div>`,
@@ -1009,11 +1050,11 @@ export function initFullJourney(ctx, launch) {
       ...(ui.full ? [{ id: 'header', label: 'App header & navigation', title: 'What should your app header show?',
         why: 'Choose your name and tagline at the top, then style the menu bar at the bottom.',
         hl: '.app-page.active .app-top-header, #bottom-nav', body: '', summary: 'Name, tagline and menu bar style' }] : []),
-      { id: 'corners', label: 'Corners & icons', title: 'Square, soft or round?', why: 'Every card and button in your app uses these corners. Pick an icon look below.', more: 'brand-shapes',
+      { id: 'corners', label: 'Button & card style', title: 'Square, soft or round?', why: 'Controls how sharp or rounded cards and buttons look. Pick an icon look below.', more: 'brand-shapes',
         hl: '',
         body: `<div class="jf-qopts jf-qopts-3">${SHAPES.map(([value, title]) => qOpt('brand-shape', value, `<span class="jf-shape-pv" data-shape="${value}"><b></b></span>`, title, '', shape === value, `id="jf-shape-${value}"`)).join('')}</div>`,
         summary: SHAPES.find(([value]) => value === shape)?.[1] || 'Mixed' },
-      { id: 'splash', label: 'Splash screen', title: 'Your splash screen', why: 'The first thing Members see for a second or two when the app opens.',
+      { id: 'splash', label: 'Opening screen', title: 'Your opening screen', why: 'The first image Members see while your app loads.',
         hl: '',
         body: `${s.origin === 'existing' ? `<div class="jf-build-note"><span class="jf-build-pill">Needs new app build</span><p>Replacing a packaged opening screen won’t go live with <b>Update my app</b>. Your live app stays available while Como handles the store build. <button type="button" class="jf-build-link" data-j-action="open-store-submission">Open App submission</button></p></div>` : ''}<div class="jf-qopts">${qOpt('q-splash', 'default', esc(initialsOf(s.business.name)), 'My logo on my brand color', 'Recommended to start', !splashCustom)}
           ${qOpt('q-splash', 'upload', '▶', splashCustom ? 'Your own image or video' : 'Upload an image, GIF or video', 'Up to 10 MB', splashCustom)}</div>
@@ -1058,7 +1099,7 @@ export function initFullJourney(ctx, launch) {
     const shapes = document.querySelector('.cp-detail[data-detail="brand-shapes"]');
     shapes?.querySelectorAll('.brand-shape-control').forEach(el => el.classList.toggle('jf-dup', !ui.full));
     const corners = shapes?.querySelector('.cp-subhead');
-    if (corners?.textContent.trim() === 'Corners') dup(corners);
+    if (corners?.textContent.trim() === 'Corners' || corners?.textContent.trim() === 'Button & card style') dup(corners);
     dup(document.getElementById('gf-logo-zone'));
     // Their "i" tips repeat the file types the question already lists.
     document.querySelectorAll('.cp-detail[data-detail="brand-logo"] .ms-info, .cp-detail[data-detail="brand-launch"] .ms-info').forEach(dup);
@@ -2252,7 +2293,7 @@ export function initFullJourney(ctx, launch) {
     if (key === 'branding') return [
       ['brand-logo', s.logo ? 'Check your logo' : 'Add your logo', 'Logo', () => s.logo && coachDone(key, 'brand-logo')],
       ['brand-colours', s.color ? 'Check your colours' : 'Choose your colours', 'Colours', () => s.color && coachDone(key, 'brand-colours')],
-      ['brand-launch', 'Check the splash screen', 'Splash screen'],
+      ['brand-launch', 'Check the opening screen', 'Opening screen'],
     ].map(([id, text, label, done]) => ({ id, text, label, done, target: () => visible(`.workspace > .config-column .w-name[data-drill="${id}"]`) }));
     const rows = configRows();
     // Ordering widgets stay locked until ordering is connected, so they can't be a step yet.
@@ -2378,7 +2419,7 @@ export function initFullJourney(ctx, launch) {
     ].map(step => ({ ...step, node: step.group ? visible(step.target)?.parentElement : visible(step.target) })).filter(step => step.node);
     const label = esc(model.tasks().find(item => item.key === ui.returnTask)?.label || model.label(ui.returnTask));
     const pageSteps = ui.returnTask === 'branding' ? [
-      { target: `${panel} .brand-basics`, title: 'Your brand basics', text: 'Logo, colours and splash screen. Click a row to open its settings in the next panel.' },
+      { target: `${panel} .brand-basics`, title: 'Your brand basics', text: 'Logo, colours and opening screen. Click a row to open its settings in the next panel.' },
       { target: `${panel} .branding-tune-section`, title: 'Advanced branding', text: 'Fine-tune the app header, fonts, and shapes &amp; icons.' },
     ] : [
       { target: `${panel} .cp-widget-row`, group: true, title: 'These are the sections on this page', text: 'They appear on the phone in this order. Use a section’s switch to show or hide it.' },
@@ -2840,7 +2881,7 @@ export function initFullJourney(ctx, launch) {
     const next = nextTaskAfter(key);
     const confirmLabel = `Done · ${next ? `next: ${esc(next.label)}` : 'review your app'}`;
     const kicker = index >= 0 ? esc(tasks[index].label) : 'App basics';
-    const deepLink = !['languages','translation','navigation'].includes(key) ? `<span class="jf-deep-link"><small>Optional</small>${button('customize',`${SLIDERS}Customize in depth`,`data-value="${key}" title="${key === 'branding' ? 'Splash screen, header and every brand control.' : 'Every control for this page.'} You come back to this step afterwards."`)}</span>` : '';
+    const deepLink = !['languages','translation','navigation'].includes(key) ? `<span class="jf-deep-link"><small>Optional</small>${button('customize',`${SLIDERS}Customize in depth`,`data-value="${key}" title="${key === 'branding' ? 'Opening screen, header and every brand control.' : 'Every control for this page.'} You come back to this step afterwards."`)}</span>` : '';
     const sub = key === 'navigation' ? 'Your menu bar holds up to 5 pages.' : key === 'translation' ? `Members see ${esc(localeName(model.main()))} wherever there’s no translation.` : key === 'order' ? (s.order.kind === 'website' ? 'Add the link Members use to order on your website. The Order tab opens it.' : s.order.kind === 'native' ? 'Connect your ordering provider so Members can order inside the app.' : 'Choose how Members order online.') : 'Check the preview, change only what you need, then choose Done.';
     return `<div class="jf-task-body">${heading(kicker, title, sub)}
       ${content}</div>${key !== 'translation' ? `<div class="br-actions jf-step-actions"><span></span><span class="jf-step-forward">${deepLink}${button('confirm-task',confirmLabel,completed ? '' : 'disabled',true)}</span></div>` : ''}`;
@@ -3018,7 +3059,7 @@ export function initFullJourney(ctx, launch) {
       ? `${!wizardMode && !building && !['saved', 'ready'].includes(ui.stage) ? button('plan', `${SCREENS_ICON}All screens`, existingOverview ? 'aria-current="page"' : '') : ''}${updateBtn}`
       : `${['editor','task','plan','review','generated'].includes(ui.stage) ? appStatus : ''}${answering ? button('answers-cancel', ui.answersFrom?.stage === 'ready' ? 'Back to my draft' : 'Back to my app') : ''}${!wizardMode && !building && !['saved', 'ready'].includes(ui.stage) ? `${button('plan',`${SCREENS_ICON}All screens`)}${ui.full ? button('guided', ui.guidedFrom && ui.guidedFrom !== 'review' ? 'Back to guided setup' : 'Guided setup') : button('editor','Full editor')}` : ''}${!['saved', 'ready'].includes(ui.stage) && !building ? button('save-exit','Pause here') : ''}`;
     header.innerHTML = `<div class="br-identity"><span class="br-logo">C</span><div><b>Como App Builder</b><small>${s.origin === 'existing' ? 'Editing an existing app' : 'Building your first app'} · ${esc(s.business.name)}</small></div></div>
-      <div class="br-header-status">${ui.stage === 'ready' ? '' : wizardMode ? (answering ? 'Editing your setup answers' : '') : ui.stage === 'saved' ? `${remaining} ${remaining === 1 ? 'screen' : 'screens'} left to set up` : ''}</div>
+      <div class="br-header-status">${answering ? 'Editing your setup answers' : s.origin !== 'existing' && ui.stage !== 'saved' ? phaseSteps() : ui.stage === 'saved' ? `${remaining} ${remaining === 1 ? 'screen' : 'screens'} left to set up` : ''}</div>
       <nav aria-label="App building controls">${s.origin === 'existing' && ['editor','task','plan','review','generated'].includes(ui.stage) ? appStatus : ''}${navControls}</nav>`;
     if (ui.stage === 'editor' && !deepMode) header.insertAdjacentHTML('beforeend',button('return-task',ui.returnTask ? 'Back to guided setup' : 'Back to overview'));
     let rail = document.getElementById('jf-task-collapsed');
@@ -3230,8 +3271,10 @@ export function initFullJourney(ctx, launch) {
   document.addEventListener('click', event => {
     const node=event.target.closest('[data-j-action]');
     if(!node || node.disabled) return;
-    const action=node.dataset.jAction; const value=node.dataset.value;
+    let action=node.dataset.jAction; const value=node.dataset.value;
     ui.error='';
+    // "Not sure yet" is the same answer as "Continue without ordering", and goes straight to the next question.
+    if(action==='offering-skip'){setOffering(false);action='next';}
     if(action.startsWith('tr2-')){trList.action(action,value);render();return;}
     if(action==='language-open'){ui.languageOpen=!ui.languageOpen;ui.languageFocus=ui.languageOpen?'jf-language-search':'jf-language-trigger';}
     else if(['language-toggle','language-default','language-remove'].includes(action)) chooseLanguage(action,value);
@@ -3244,16 +3287,19 @@ export function initFullJourney(ctx, launch) {
       const family=FONT_STYLES.find(([key])=>key===value)?.[2]||'';
       Promise.all([pickFont('title',family),pickFont('body',value==='elegant'?'Lato':family)]).then(()=>{ui.languageFocus=`jf-font-${value}`;render();});return;
     }
-    else if(action==='offering'){if(s.order.offered!==(value==='yes')) ui.homeCustomized=false;const hadMenu=s.extras.includes('menu');model.setOrderingOffered(value==='yes');
-      if(hadMenu&&!s.extras.includes('menu')) ctx.showToast?.('Menu is off your menu bar: with online ordering, your Order tab shows your menu.');
-      if(ui.setupView&&!eligibleHomes().includes(s.homeTemplate)){model.chooseHome(eligibleHomes()[0]);applyHomeLook(s.homeTemplate);}
-      model.show('home');if(value==='yes')ui.flash=`#app-shell .app-page[data-page="home"] [data-widget="${ORDER_CARD}"], #bottom-nav [data-nav="order"]`;}
+    else if(action==='offering'){setOffering(value==='yes');ui.languageFocus=`jf-offering-${value}`;}
     else if(action==='template'){
       const keys=eligibleHomes(), i=keys.indexOf(s.homeTemplate);
       const key=value;
       const from=s.homeTemplate;
+      if(from&&from!==key&&ui.homeReordered){
+        ui.homeUndo={from,sections:[...model.currentSections()]};
+      } else if(from!==key){
+        ui.homeUndo=null;
+      }
       model.chooseHome(key);
       applyHomeLook(key);
+      if(from!==key) ui.homeReordered=false;
       model.show('home');
       // From Setup answers the change replaces the Home's sections, so it can be undone (Gal, Nov 30: warn before it).
       if(ui.setupView&&from&&from!==key) ctx.showToast?.(`Your Home now starts with ${homeTemplate(key).title}.`,{actionLabel:'Undo',onAction:()=>{model.chooseHome(from);applyHomeLook(from);model.show('home');render();}});
@@ -3266,6 +3312,29 @@ export function initFullJourney(ctx, launch) {
         shell.animate(calm?[{opacity:.5},{opacity:1}]:[{opacity:.35,transform:`translateX(${dir*28}px)`},{opacity:1,transform:'none'}],{duration:calm?120:240,easing:'cubic-bezier(.23,1,.32,1)'});
       }
       ui.languageFocus=node.id;
+    }
+    else if(action==='home-move'){
+      const dir=Number(node.dataset.dir)||0;
+      const order=[...model.includedHomeSections()];
+      const fromIdx=order.indexOf(value), toIdx=fromIdx+dir;
+      const brandLocked=row=>row==='profile'&&s.homeLayout==='brand';
+      if(fromIdx>=0&&toIdx>=0&&toIdx<order.length&&!brandLocked(order[fromIdx])&&!brandLocked(order[toIdx])){
+        order.splice(fromIdx,1); order.splice(toIdx,0,value);
+        model.orderSections(order);
+        ui.homeReordered=true; ui.homeUndo=null;
+        syncHomePins();
+      }
+    }
+    else if(action==='home-undo'&&ui.homeUndo){
+      const {from,sections}=ui.homeUndo;
+      ui.homeUndo=null;
+      model.chooseHome(from);
+      model.orderSections(sections);
+      applyHomeLook(from);
+      ui.homeReordered=true;
+      model.show('home');
+      syncHomePins();
+      ui.languageFocus=`jf-template-${from}`;
     }
     else if(action==='method'){
       if(value==='later'){model.setOrderingKind(null);s.order.deferred=true;}else{s.order.deferred=false;model.setOrderingKind(value);}
@@ -3658,6 +3727,50 @@ export function initFullJourney(ctx, launch) {
       controls[next]?.focus();
     }
   }, true);
+  // Q5 starting Home drag-and-drop reordering (delegated on #bridge-surface so re-renders never duplicate listeners).
+  surface.addEventListener('dragstart', e => {
+    const li = e.target.closest('.jf-home-drag-item[draggable="true"]');
+    if (!li) return;
+    ui.homeDragKey = li.dataset.section;
+    li.classList.add('is-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', ui.homeDragKey); } catch {}
+  });
+  surface.addEventListener('dragend', () => {
+    ui.homeDragKey = null;
+    surface.querySelectorAll('.jf-home-drag-item').forEach(el => el.classList.remove('is-dragging', 'drop-above', 'drop-below'));
+  });
+  surface.addEventListener('dragover', e => {
+    if (!ui.homeDragKey) return;
+    const li = e.target.closest('.jf-home-drag-item');
+    if (!li || li.dataset.section === ui.homeDragKey || li.classList.contains('is-locked')) return;
+    e.preventDefault();
+    const r = li.getBoundingClientRect();
+    const above = e.clientY < r.top + r.height / 2;
+    surface.querySelectorAll('.jf-home-drag-item').forEach(el => el.classList.remove('drop-above', 'drop-below'));
+    li.classList.add(above ? 'drop-above' : 'drop-below');
+  });
+  surface.addEventListener('drop', e => {
+    if (!ui.homeDragKey) return;
+    const li = e.target.closest('.jf-home-drag-item');
+    if (!li || li.dataset.section === ui.homeDragKey || li.classList.contains('is-locked')) return;
+    e.preventDefault();
+    const r = li.getBoundingClientRect();
+    const above = e.clientY < r.top + r.height / 2;
+    const current = [...model.includedHomeSections()];
+    const dragged = ui.homeDragKey;
+    const target = li.dataset.section;
+    const next = current.filter(k => k !== dragged);
+    const idx = next.indexOf(target) + (above ? 0 : 1);
+    const brandTop = s.homeLayout === 'brand' && next[0] === 'profile';
+    next.splice(brandTop ? Math.max(1, idx) : idx, 0, dragged);
+    ui.homeDragKey = null;
+    ui.homeReordered = true;
+    ui.homeUndo = null;
+    model.orderSections(next);
+    render();
+    syncHomePins();
+  });
   ctx.goToStep('home');
   document.body.classList.remove('side-collapsed');
   captureSamples();

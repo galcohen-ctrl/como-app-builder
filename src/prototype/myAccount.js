@@ -241,17 +241,14 @@ export function initMyAccount(ctx = {}) {
       <div class="ma-list">${social('google', 'Google')}${social('apple', 'Apple')}${social('facebook', 'Facebook')}<div class="ma-row"><span class="ma-tx"><strong>Email or mobile code</strong><small>Always on</small></span></div></div>
       <p class="ma-meta ma-accepted">You accepted the ${B()} terms when you joined in ${esc(MEMBER.since)}.</p>
       <div class="ma-savebar" data-ma-savebar hidden><button type="button" class="ma-btn ma-btn-primary ma-btn-block" data-ma="save">Save changes</button></div>` },
-    notifications: { title: 'Notifications', body: () => `
-      <div class="ma-notif-tabs" role="tablist" aria-label="Filter notifications">
-        <button type="button" role="tab" aria-selected="${S.notifFilter === 'unread'}" class="${S.notifFilter === 'unread' ? 'active' : ''}" data-ma="notif-filter:unread">Unread (3)</button>
-        <button type="button" role="tab" aria-selected="${S.notifFilter === 'all'}" class="${S.notifFilter === 'all' ? 'active' : ''}" data-ma="notif-filter:all">All</button>
-      </div>
-      <div class="ma-list">
-        <button type="button" class="ma-row" data-ma="inbox-modal"><span class="ma-ic">${I.gift}</span><span class="ma-tx"><strong>A little thank-you, just for you</strong><small>Your complimentary coffee is waiting · 12 min ago</small></span>${I.chev}</button>
-        <button type="button" class="ma-row" data-ma="inbox-modal"><span class="ma-ic">${I.star}</span><span class="ma-tx"><strong>Your points are in</strong><small>You earned 120 points on your last visit · 1 hr ago</small></span>${I.chev}</button>
-        ${S.notifFilter === 'all' ? `<button type="button" class="ma-row" data-ma="inbox-modal"><span class="ma-ic">${I.receipt}</span><span class="ma-tx"><strong>Always a pleasure to see you</strong><small>Your visit is saved in your account · Yesterday</small></span>${I.chev}</button>` : ''}
-      </div>
-      <p class="ma-note">Tap any notification to preview the CE-6529 single-item Reel, no-image fallback, no-CTA, or foreground toast.</p>` },
+    notifications: { title: 'Notifications', body: () => {
+      const all = window.notifReel?.messages() || [], unread = all.filter((m) => !m.read), unreadOnly = S.notifFilter === 'unread';
+      const tab = (key, label) => `<button type="button" role="tab" aria-selected="${S.notifFilter === key}" class="${S.notifFilter === key ? 'active' : ''}" data-ma="notif-filter:${key}">${label}</button>`;
+      const icon = { gift: I.gift, sparkles: I.star, receipt: I.receipt };
+      const rows = (unreadOnly ? unread : all).map((m) => `<button type="button" class="ma-row" data-ma="notif-open:${m.id}"><span class="ma-ic">${icon[m.icon] || I.chat}</span><span class="ma-tx"><strong>${esc(m.title)}</strong><small>${esc(m.preview)} · ${esc(m.time)}</small></span>${I.chev}</button>`).join('');
+      return `<div class="ma-notif-tabs" role="tablist" aria-label="Filter notifications">${tab('unread', unread.length ? `Unread (${unread.length})` : 'Unread')}${tab('all', 'All')}</div>
+      ${rows ? `<div class="ma-list">${rows}</div>` : '<p class="ma-meta">You’re all caught up.</p>'}`;
+    } },
     payments: { title: 'Payment methods', body: () => `
       <p class="ma-note" style="margin-top:0;">Simulated tokenized cards only. Never enter real card details.</p>
       <div class="ma-list">${S.cards.map((c) => `<button type="button" class="ma-row" data-ma="push:card-manage:${esc(c.id)}"><span class="ma-ic">${I.card}</span><span class="ma-tx"><strong>${esc(c.brand)} •••• ${esc(c.last4)}${c.isDefault ? ' · Default' : ''}</strong><small>Expires ${esc(c.exp)}</small></span>${I.chev}</button>`).join('') || '<div class="ma-row"><span class="ma-tx"><small>No saved cards.</small></span></div>'}</div>
@@ -611,7 +608,7 @@ export function initMyAccount(ctx = {}) {
     } else if (action === 'save') { layer.querySelector('[data-ma-savebar]').hidden = true; toast('Saved. Check your new email for a code'); }
     else if (action === 'reorder') { go('order'); toast(`Order ${arg} added to your basket`); }
     else if (action === 'notif-filter') { S.notifFilter = arg; renderPushed(); }
-    else if (action === 'inbox-modal') { window.openModal?.('inbox'); document.querySelector('[data-inbox-open]')?.click(); }
+    else if (action === 'notif-open') { window.notifReel?.openMessage(arg); renderPushed(); }
     else if (action === 'orderd') pushPage('orderd', arg);
     else if (action === 'addr-default') {
       S.addresses = S.addresses.map((a) => ({ ...a, isDefault: a.id === arg }));
@@ -711,7 +708,14 @@ export function initMyAccount(ctx = {}) {
     if (!page()?.classList.contains('active')) window.showPhonePage?.('account');
     pushPage('addresses');
   }
-  window.myAccount = { render: renderMyAccount, setMemberState, state: S, openSheet, pushPage, popPage, closeSheet, openActivity, openOrderDetails, openSavedAddresses };
+  function openNotifications() {
+    if (guest()) { window.showPhonePage?.('login'); return; }
+    const active = shell.querySelector('.app-page.active')?.dataset.page;
+    S.returnPage = active && active !== 'account' ? active : null;
+    if (!page()?.classList.contains('active')) window.showPhonePage?.('account');
+    pushPage('notifications');
+  }
+  window.myAccount = { openNotifications, render: renderMyAccount, setMemberState, state: S, openSheet, pushPage, popPage, closeSheet, openActivity, openOrderDetails, openSavedAddresses };
   window.renderMyAccount = renderMyAccount;
   render();
   return { renderMyAccount };

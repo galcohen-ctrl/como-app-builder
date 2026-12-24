@@ -1,5 +1,6 @@
 // The configurable opening experience is demonstrated here. Native OS launch
 // assets remain the responsibility of the mobile build pipeline.
+import { phoneHome } from './phoneHome.js';
 import { decorateImage, bindImageInput, syncImageInput } from './imageUploads.js';
 
 export function initLaunchScreen(ctx) {
@@ -15,7 +16,8 @@ export function initLaunchScreen(ctx) {
 
   let media = null;
   let playback = null;
-  let timer;
+  let timers = [];
+  let endNow = null;
   let uploadVersion = 0;
   // Drafts reset on reload in this prototype. Object URLs keep large videos out
   // of localStorage while preserving same-session draft/published restoration.
@@ -40,7 +42,7 @@ export function initLaunchScreen(ctx) {
       const element = document.createElement('div');
       element.className = 'launch-screen-media launch-screen-image';
       element.setAttribute('role', 'img');
-      element.setAttribute('aria-label', 'Custom launch screen');
+      element.setAttribute('aria-label', 'Custom opening screen');
       element.style.backgroundImage = `url("${media.url}")`;
       element.dataset.imageAnimated = String(Boolean(media.animated));
       return element;
@@ -59,7 +61,9 @@ export function initLaunchScreen(ctx) {
   }
 
   function stopPlayback({ handoff = false } = {}) {
-    clearTimeout(timer);
+    timers.forEach(clearTimeout);
+    timers = [];
+    endNow?.();
     if (!playback) {
       canvas.querySelector('video')?.pause();
       play.disabled = false;
@@ -68,9 +72,15 @@ export function initLaunchScreen(ctx) {
     }
     const node = playback;
     playback = null;
+    let done = false;
     const finalise = () => {
+      if (done) return;
+      done = true;
+      endNow = null;
       node.querySelector('video')?.pause();
       node.remove();
+      preview.classList.remove('launch-playing');
+      document.dispatchEvent(new CustomEvent('como:launch-previewchange'));
       canvas.querySelector('video')?.pause();
       play.disabled = false;
       play.querySelector('span').textContent = 'Preview app opening';
@@ -79,9 +89,10 @@ export function initLaunchScreen(ctx) {
     // Fading + scaling the launch out (rather than yanking it) reveals home the
     // way iOS does when its own launch storyboard hands off to the app.
     if (handoff && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Home stays on the big phone for a moment before the two phones come back.
       node.classList.add('is-exiting');
-      node.addEventListener('transitionend', finalise, { once: true });
-      setTimeout(finalise, 500);
+      endNow = finalise;
+      setTimeout(finalise, 2000);
       return;
     }
     finalise();
@@ -159,7 +170,7 @@ export function initLaunchScreen(ctx) {
     media = { url, kind, name: file.name };
     render();
     ctx.markDirty?.();
-    if (kind !== 'video') ctx.showToast?.('Launch image added · press and hold it in the preview to reframe', { variant: 'success' });
+    if (kind !== 'video') ctx.showToast?.('Opening image added · press and hold it in the preview to reframe', { variant: 'success' });
   }
 
   upload.addEventListener('click', () => input.click());
@@ -181,25 +192,68 @@ export function initLaunchScreen(ctx) {
     render();
     ctx.markDirty?.();
   });
+  // The whole opening, as a Member lives it: the phone's home screen, a tap on the app, the opening screen, then Home.
   play.addEventListener('click', () => {
     stopPlayback();
     const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    playback = document.createElement('div');
-    playback.className = 'launch-screen-content launch-playback';
-    playback.setAttribute('aria-label', 'App opening preview');
-    playback.append(content(animate));
-    if (media?.kind !== 'video') {
-      const hairline = document.createElement('span');
-      hairline.className = 'launch-loading-hairline';
-      hairline.setAttribute('aria-hidden', 'true');
-      playback.append(hairline);
-    }
-    document.querySelector('#device-frame > .device-screen').append(playback);
-    if (animate) canvas.querySelector('video')?.play().catch(() => {});
+    const logo = brand?.classList.contains('has-logo') ? brand.style.backgroundImage : '';
+    const home = phoneHome({
+      name: document.getElementById('phone-brand-name')?.textContent.trim() || 'Your app',
+      initials: brand?.textContent.trim() || '?', logo,
+    });
+    const run = document.createElement('div');
+    run.className = 'launch-playback';
+    run.setAttribute('role', 'img');
+    run.setAttribute('aria-label', 'App opening preview');
+    run.append(home);
+    playback = run;
+    document.querySelector('#device-frame > .device-screen').append(run);
     play.disabled = true;
     play.querySelector('span').textContent = 'Playing opening…';
+    // One phone while it plays, so it can be bigger.
+    preview.classList.add('launch-playing');
+    document.dispatchEvent(new CustomEvent('como:launch-previewchange'));
     ctx.setResponsiveView?.('preview', { persist: false });
-    timer = setTimeout(() => stopPlayback({ handoff: true }), 2200);
+    const icon = home.querySelector('.is-mine .ph-icon');
+    const box = (node) => {
+      const outer = run.getBoundingClientRect(), r = node.getBoundingClientRect(), scale = outer.width / run.offsetWidth || 1;
+      return { x: (r.left - outer.left) / scale, y: (r.top - outer.top) / scale, w: r.width / scale, h: r.height / scale };
+    };
+    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+    at(1300, () => {
+      const target = box(icon), finger = home.querySelector('.ph-finger');
+      finger.style.left = `${target.x + target.w / 2}px`;
+      finger.style.top = `${target.y + target.h / 2}px`;
+      finger.classList.add('is-in');
+    });
+    at(2100, () => { home.classList.add('is-pressed'); });
+    at(2350, () => { home.classList.remove('is-pressed'); });
+    at(2450, () => {
+      const from = box(icon);
+      const splash = document.createElement('div');
+      splash.className = 'launch-screen-content launch-playback-splash';
+      splash.append(content(animate));
+      if (media?.kind !== 'video') {
+        const hairline = document.createElement('span');
+        hairline.className = 'launch-loading-hairline';
+        splash.append(hairline);
+      }
+      run.append(splash);
+      if (animate) {
+        const easing = 'cubic-bezier(.3, .8, .25, 1)';
+        splash.animate([
+          { clipPath: `inset(${from.y}px ${run.offsetWidth - from.x - from.w}px ${run.offsetHeight - from.y - from.h}px ${from.x}px round 14px)`, opacity: .4 },
+          { opacity: 1, offset: .35 },
+          { clipPath: 'inset(0px 0px 0px 0px round 34px)', opacity: 1 },
+        ], { duration: 520, easing });
+        home.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }], { duration: 520, easing, fill: 'forwards' });
+      }
+      // Members land on Home, whatever page the preview was on.
+      window.showPhonePage?.('home');
+      const length = media?.kind === 'video' ? Math.min(6000, Math.max(2600, (canvas.querySelector('video')?.duration || 0) * 1000)) : 2600;
+      at(520 + length, () => stopPlayback({ handoff: true }));
+    });
   });
   new MutationObserver(syncVisibility).observe(section, { attributes: true, attributeFilter: ['class'] });
   // imageAdjust bakes the reframed result straight onto the layer's background;

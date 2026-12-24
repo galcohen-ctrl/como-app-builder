@@ -62,7 +62,7 @@
   transition: opacity .35s ease-out, transform .35s cubic-bezier(.2, .8, .2, 1);
   will-change: opacity, transform;
 }
-.launch-playback.is-exiting { opacity: 0; transform: scale(1.04); }
+.launch-playback.is-exiting { pointer-events: none; opacity: 0; transform: scale(1.04); }
 
 /* Indeterminate loading hairline — a thin sweep at the bottom that reads as
    "opening, not stuck." Hidden for videos so it never sits on top of the media. */
@@ -93,3 +93,24 @@
   .preview-area.launch-preview-active { padding-top: 76px; }
   .launch-preview-active .launch-preview-label { font-size: 12px; }
 }
+
+/* While the opening plays: one bigger phone */
+.preview-area.launch-playing :is(.launch-preview-start, .launch-preview-arrow) { display: none !important; }
+.launch-playback { border-radius: 34px; overflow: hidden; }
+.launch-playback-splash { position: absolute; inset: 0; }
+/* The made-up phone home screen (phoneHome.js) */
+.phone-home { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0 18px 18px; color: white; background: radial-gradient(120% 60% at 15% 0%, #7fa8e8, transparent 70%), radial-gradient(110% 60% at 100% 45%, #d58fb4, transparent 70%), linear-gradient(180deg, #4d6fb8, #3b3f7d 60%, #252a55); }
+.ph-time { height: 52px; padding: 9px 10px 0; font-size: 12px; font-weight: 700; }
+.ph-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 8px; }
+.ph-app { display: grid; justify-items: center; gap: 5px; min-width: 0; }
+.ph-app small { max-width: 66px; overflow: hidden; font-size: 10px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+.ph-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 13px; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); transition: transform .16s ease-out, filter .16s ease-out; }
+.ph-icon svg { width: 29px; height: 29px; }
+.is-mine .ph-icon { background: var(--p-accent) center / contain no-repeat; color: white; font-size: 19px; font-weight: 750; }
+.is-mine .ph-icon.has-logo { background-color: white; }
+.phone-home.is-pressed .is-mine .ph-icon { transform: scale(.86); filter: brightness(.72); }
+.ph-dock { display: grid; grid-template-columns: repeat(4, 1fr); margin: auto -8px 0; padding: 12px 8px; border-radius: 26px; background: rgba(255, 255, 255, .24); }
+.ph-finger { position: absolute; left: 60%; top: 78%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgba(255, 255, 255, .5); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 4px 14px rgba(0, 0, 0, .3); opacity: 0; transition: left .65s cubic-bezier(.3, .7, .2, 1), top .65s cubic-bezier(.3, .7, .2, 1), opacity .25s, transform .16s; }
+.ph-finger.is-in { opacity: 1; }
+.is-pressed .ph-finger { transform: scale(.72); }
+@media (prefers-reduced-motion: reduce) { .ph-finger, .ph-icon { transition: none; } }
