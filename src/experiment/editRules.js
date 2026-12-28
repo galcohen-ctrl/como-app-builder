@@ -5,7 +5,6 @@
  * - Dates (optional Start + End; hides automatically outside range, no Expired archive)
  * - Item-level ONLY on collection widgets (Featured promotions, Menu Reels chip)
  * - Single-item widgets (Gifts & Deals, Social links) get optional header popovers in L3
- * - Points card gets clean 3-way Loyalty scheme (Points | Tiers | Visits) + matching toggles
  *   with ZERO Audience/Dates controls
  * - Preview stage gets single dynamic "Viewing as ▾" dropdown + "Show hidden" checkbox
  */
@@ -74,7 +73,7 @@ const getMonthCells = (year, month) => {
 };
 const blankRule = () => ({ audience: 'everyone', tags: [], start: '', end: '' });
 
-export function initEditRules(ctx, { s } = {}) {
+export function initEditRules(ctx, { s, loyalty } = {}) {
   if (window.__comoEditRules) {
     window.__comoEditRules.sync();
     return window.__comoEditRules;
@@ -86,13 +85,6 @@ export function initEditRules(ctx, { s } = {}) {
     rules: new Map(), // key -> { audience, tags, start, end }
     viewAs: 'returning', // 'guest' | 'returning' | tagId
     showHidden: false,
-    scheme: 'points', // 'points' | 'tiers' | 'visits'
-    tierBadge: true,
-    tierBenefits: [
-      { id: 'bronze', label: 'Bronze', rule: '0–499 pts', copy: 'Birthday pastry + 5% off reward' },
-      { id: 'silver', label: 'Silver', rule: '500–1,499 pts', copy: 'Priority seating + $10 off reward' },
-      { id: 'gold', label: 'Gold', rule: '1,500+ pts', copy: 'Complimentary wine pairing' },
-    ],
     openPop: null, // { kind: 'audience'|'dates', key, name, anchor }
     viewMenuOpen: false,
     tagQuery: '',
@@ -1025,198 +1017,6 @@ export function initEditRules(ctx, { s } = {}) {
     });
   }
 
-  /* ---------- Points card: clean 3-way Loyalty scheme + Tier benefits Panel 4 ---------- */
-  function applyLoyaltySchemeToPhone() {
-    const lc = document.querySelector('.loyalty-card');
-    if (!lc) return;
-    const lbl = lc.querySelector('.lc-label');
-    const pts = lc.querySelector('.lc-points');
-    const nextTxt = lc.querySelector('.lc-next-txt');
-    const ringB = lc.querySelector('.lc-ring-label b');
-    const ringS = lc.querySelector('.lc-ring-label span');
-    const barSpan = lc.querySelector('.lc-bar span');
-
-    // Tier badge (only when Tiers scheme + toggle ON)
-    let badge = lc.querySelector('.er-tier-badge');
-    if (state.scheme === 'tiers' && state.tierBadge) {
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'er-tier-badge';
-        lc.querySelector('.lc-body')?.prepend(badge);
-      }
-      const tierLabel = state.viewAs === 'vip' ? 'VIP' : state.viewAs === 'silver' ? 'Silver' : state.viewAs === 'bronze' ? 'Bronze' : 'Gold';
-      badge.textContent = `★ ${tierLabel}`;
-    } else {
-      badge?.remove();
-    }
-
-    // Stamps container (only when Visits + stamps progress)
-    let stamps = lc.querySelector('.er-stamps');
-    if (state.scheme === 'visits' && lc.dataset.loyalty === 'stamps') {
-      if (!stamps) {
-        stamps = document.createElement('div');
-        stamps.className = 'er-stamps';
-        stamps.innerHTML = Array.from({ length: 10 }, (_, i) => `<span class="er-stamp ${i < 7 ? 'on' : ''}">✓</span>`).join('');
-        lc.querySelector('.lc-next')?.appendChild(stamps);
-      }
-    } else {
-      stamps?.remove();
-    }
-
-    if (state.scheme === 'visits') {
-      if (lbl) lbl.textContent = 'Visit card';
-      if (pts) pts.innerHTML = '<b>7</b> visits';
-      if (nextTxt) nextTxt.textContent = '3 more visits to your free entree';
-      if (ringB) ringB.textContent = '7';
-      if (ringS) ringS.textContent = '/10';
-      if (barSpan) barSpan.style.width = '70%';
-    } else if (state.scheme === 'tiers') {
-      if (lbl) lbl.textContent = 'Rewards balance';
-      if (pts) pts.innerHTML = '<b>1,240</b> points';
-      if (nextTxt) nextTxt.textContent = '260 points to Gold reward';
-      if (ringB) ringB.textContent = '1,240';
-      if (ringS) ringS.textContent = '/1,500';
-      if (barSpan) barSpan.style.width = '83%';
-    } else {
-      if (lbl) lbl.textContent = 'Rewards balance';
-      if (pts) pts.innerHTML = '<b>74</b> points';
-      if (nextTxt) nextTxt.textContent = '26 points to $10 off';
-      if (ringB) ringB.textContent = '74';
-      if (ringS) ringS.textContent = '/100';
-      if (barSpan) barSpan.style.width = '74%';
-    }
-  }
-
-  function ensureTierBenefitsDrill() {
-    let drill = document.querySelector('.cp-detail[data-detail="er-tier-benefits"]');
-    if (drill) return drill;
-    drill = document.createElement('div');
-    drill.className = 'cp-detail';
-    drill.dataset.detail = 'er-tier-benefits';
-    drill.innerHTML = `
-      <div class="cp-detail-header">
-        <button class="cp-back" id="er-tb-back" type="button">‹</button>
-        <div class="cp-detail-title">Tier benefits</div>
-      </div>
-      <div class="cp-section open"><div class="cp-body" id="er-tb-body"></div></div>`;
-    document.getElementById('cp-home')?.appendChild(drill);
-    drill.querySelector('#er-tb-back').addEventListener('click', () => {
-      currentL4Meta = null;
-      window.closeL4Panel?.();
-    });
-    return drill;
-  }
-
-  function openTierBenefitsPanel() {
-    const drill = ensureTierBenefitsDrill();
-    const body = drill.querySelector('#er-tb-body');
-    body.innerHTML = state.tierBenefits.map((tb) => `
-      <div class="er-tb-field">
-        <label>${esc(tb.label)}<small>${esc(tb.rule)}</small></label>
-        <input class="cp-input-text" value="${esc(tb.copy)}" data-er-tb="${esc(tb.id)}" />
-      </div>`).join('')
-      + '<div class="cp-section-note">Manually maintained. Keep copy aligned with Campaign Center in Hub 2.</div>';
-    body.querySelectorAll('[data-er-tb]').forEach((inp) => inp.addEventListener('input', () => {
-      const item = state.tierBenefits.find((t) => t.id === inp.dataset.erTb);
-      if (item) { item.copy = inp.value; ctx.markDirty?.('content'); }
-    }));
-    currentL4Meta = null; // no Audience/Dates icons on Tier benefits
-    window.openL4Panel?.(drill);
-  }
-
-  function enhanceProfilePanel() {
-    const profile = document.querySelector('.cp-detail[data-detail="profile"]');
-    if (!profile || profile.querySelector('.er-scheme-box')) return;
-
-    const group = profile.querySelector('[data-bind-radio="loyalty-layout"]')?.parentElement;
-    const loyBody = group?.closest('.cp-body');
-    const box = document.createElement('div');
-    box.className = 'er-scheme-box';
-    box.innerHTML = `
-      <div class="er-scheme-label">Loyalty scheme</div>
-      <div class="er-seg" role="group" aria-label="Loyalty scheme">
-        <button type="button" data-er-scheme="points">Points</button>
-        <button type="button" data-er-scheme="tiers">Tiers</button>
-        <button type="button" data-er-scheme="visits">Visits</button>
-      </div>
-      <div class="er-scheme-note">Synced from Hub 2. Choose how it appears on Home.</div>`;
-    if (loyBody) loyBody.insertBefore(box, loyBody.firstElementChild);
-    else profile.insertBefore(box, profile.querySelector('[data-state-section="loggedin"]') || null);
-
-    // Add Visits/Stamps and Off options to existing loyalty-layout radio group
-    if (group && !group.querySelector('[data-value="stamps"]')) {
-      const stampsOpt = document.createElement('div');
-      stampsOpt.className = 'cp-radio';
-      stampsOpt.dataset.bindRadio = 'loyalty-layout';
-      stampsOpt.dataset.value = 'stamps';
-      stampsOpt.textContent = 'Stamps';
-      group.appendChild(stampsOpt);
-      stampsOpt.addEventListener('click', () => {
-        group.querySelectorAll('.cp-radio').forEach((r) => r.classList.toggle('active', r === stampsOpt));
-        const lc = document.querySelector('.loyalty-card');
-        if (lc) lc.dataset.loyalty = 'stamps';
-        applyLoyaltySchemeToPhone();
-        ctx.markDirty?.('content');
-      });
-    }
-    const minOpt = group?.querySelector('[data-value="minimal"]');
-    if (minOpt) minOpt.textContent = 'Off';
-    group?.querySelectorAll('[data-bind-radio="loyalty-layout"]').forEach((opt) => {
-      opt.addEventListener('click', () => requestAnimationFrame(applyLoyaltySchemeToPhone));
-    });
-
-    // Tier badge toggle + Tier benefits row inside Loyalty display body
-    if (loyBody && !loyBody.querySelector('.er-tier-toggle-row')) {
-      const tierRow = document.createElement('div');
-      tierRow.className = 'cp-toggle-row er-tier-toggle-row';
-      tierRow.innerHTML = '<span class="lbl">Tier badge</span><span class="toggle on" id="er-tier-badge-toggle" role="switch" aria-checked="true"></span>';
-      loyBody.insertBefore(tierRow, loyBody.querySelector('.cp-section-note') || null);
-      const tog = tierRow.querySelector('#er-tier-badge-toggle');
-      tog.addEventListener('click', () => {
-        state.tierBadge = !state.tierBadge;
-        tog.classList.toggle('on', state.tierBadge);
-        tog.setAttribute('aria-checked', String(state.tierBadge));
-        applyLoyaltySchemeToPhone();
-        ctx.markDirty?.('content');
-      });
-
-      const tbBtn = document.createElement('button');
-      tbBtn.type = 'button';
-      tbBtn.className = 'er-tier-row-btn';
-      tbBtn.innerHTML = '<span>Tier benefits</span><span>3 tiers ›</span>';
-      tbBtn.addEventListener('click', openTierBenefitsPanel);
-      loyBody.insertBefore(tbBtn, loyBody.querySelector('.cp-section-note') || null);
-    }
-
-    function syncSchemeUI() {
-      box.querySelectorAll('[data-er-scheme]').forEach((b) => b.classList.toggle('active', b.dataset.erScheme === state.scheme));
-      const barOpt = group?.querySelector('[data-value="bar"]');
-      const stampsOpt = group?.querySelector('[data-value="stamps"]');
-      const lc = document.querySelector('.loyalty-card');
-      if (barOpt) barOpt.style.display = state.scheme === 'visits' ? 'none' : '';
-      if (stampsOpt) stampsOpt.style.display = state.scheme === 'visits' ? '' : 'none';
-      if (state.scheme === 'visits' && lc?.dataset.loyalty === 'bar') {
-        lc.dataset.loyalty = 'stamps';
-        group?.querySelectorAll('.cp-radio').forEach((r) => r.classList.toggle('active', r.dataset.value === 'stamps'));
-      } else if (state.scheme !== 'visits' && lc?.dataset.loyalty === 'stamps') {
-        lc.dataset.loyalty = 'ring';
-        group?.querySelectorAll('.cp-radio').forEach((r) => r.classList.toggle('active', r.dataset.value === 'ring'));
-      }
-      const tierTog = loyBody?.querySelector('.er-tier-toggle-row');
-      const tbBtn = loyBody?.querySelector('.er-tier-row-btn');
-      if (tierTog) tierTog.style.display = state.scheme === 'tiers' ? '' : 'none';
-      if (tbBtn) tbBtn.style.display = state.scheme === 'tiers' ? '' : 'none';
-      applyLoyaltySchemeToPhone();
-    }
-
-    box.querySelectorAll('[data-er-scheme]').forEach((b) => b.addEventListener('click', () => {
-      state.scheme = b.dataset.erScheme;
-      syncSchemeUI();
-      ctx.markDirty?.('content');
-    }));
-    syncSchemeUI();
-  }
-
   /* ---------- Single upgraded "Viewing as ▾" dropdown menu (with conditional "Show hidden") ---------- */
   let previewBar = null;
   function closeViewMenu() {
@@ -1285,7 +1085,7 @@ export function initEditRules(ctx, { s } = {}) {
         if (nativeBtn) nativeBtn.click();
         else document.body.dataset.memberPreview = targetMember;
         closeViewMenu();
-        applyLoyaltySchemeToPhone();
+        loyalty?.apply();
         emitChange();
       }));
       menu.querySelector('#er-show-hidden')?.addEventListener('change', (e) => {
@@ -1357,16 +1157,16 @@ export function initEditRules(ctx, { s } = {}) {
   observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   function sync() {
-    enhanceProfilePanel();
     applySingleWidgetVisibility();
     syncHomeRowDots();
     syncHeaderButtons();
-    applyLoyaltySchemeToPhone();
+    loyalty?.apply();
     syncPreviewControls();
   }
 
   const api = {
     enabled: true,
+    viewAs: () => state.viewAs,
     icUsers: IC_USERS,
     icCal: IC_CAL,
     getRule,

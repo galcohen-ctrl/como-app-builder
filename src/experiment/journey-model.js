@@ -516,11 +516,12 @@ export function createJourney(ctx, changed) {
     }
     if (fold) {
       const mark = header?.querySelector('.brand-mark'), logo = mark?.classList.contains('has-logo') ? mark.style.backgroundImage : '';
+      const unit = home.querySelector('.loyalty-card')?.dataset.scheme === 'visits' ? 'visits' : 'pts';
       const points = home.querySelector('.loyalty-card .lc-points b')?.textContent.trim() || '1,240';
       const width = home.querySelector('.loyalty-card .lc-bar span')?.style.width || '83%';
       const profile = header?.querySelector('.icon-btn')?.outerHTML.replace(/\sid="[^"]*"/g, '') || '';
       const html = `<div class="jf-fold-bar"><span class="jf-fold-logo ${logo ? 'has-logo' : ''}" ${logo ? `style="background-image:${logo.replace(/"/g, '&quot;')}"` : ''}>${logo ? '' : esc(mark?.textContent.trim() || '')}</span>
-        <span class="jf-fold-mid"><span class="jf-fold-member"><b>${SAMPLE_MEMBER}</b><span>★ ${esc(points)} pts</span></span><span class="jf-fold-track"><span style="width:${esc(width)}"></span></span>
+        <span class="jf-fold-mid"><span class="jf-fold-member"><b>${SAMPLE_MEMBER}</b><span>★ ${esc(points)} ${unit}</span></span><span class="jf-fold-track"><span style="width:${esc(width)}"></span></span>
           <span class="jf-fold-guest"><b>Welcome!</b><span class="jf-fold-join">Join and earn</span></span></span>${profile}</div>`;
       if (fold._html !== html) { fold.innerHTML = html; fold._html = html; }
     }
@@ -877,11 +878,12 @@ export function createJourney(ctx, changed) {
     const slot = document.getElementById('rw-points-slot');
     if (!slot) return;
     const card = phone('home')?.querySelector('.loyalty-card');
+    const unit = card?.dataset.scheme === 'visits' ? 'visits' : 'pts';
     const points = card?.querySelector('.lc-points b')?.textContent.trim() || '1,240';
     const width = card?.querySelector('.lc-bar span')?.style.width || '83%';
     const gifts = state.memberEmpty ? 0 : SAMPLE_GIFTS.length;
     const present = gifts ? `<button type="button" class="rw-mb-gifts" data-jf-page="gifts" aria-label="${gifts} Gifts to use">${GIFT_ICON}<b>${gifts}</b></button>` : '';
-    const html = `<div class="rw-member-bar"><span class="jf-fold-mid"><span class="jf-fold-member"><b>${SAMPLE_MEMBER}</b><span>★ ${esc(points)} pts</span></span><span class="jf-fold-track"><span style="width:${esc(width)}"></span></span>
+    const html = `<div class="rw-member-bar"><span class="jf-fold-mid"><span class="jf-fold-member"><b>${SAMPLE_MEMBER}</b><span>★ ${esc(points)} ${unit}</span></span><span class="jf-fold-track"><span style="width:${esc(width)}"></span></span>
       <span class="jf-fold-guest"><b>Welcome!</b><span class="jf-fold-join">Join and earn</span></span></span>${present}</div>`;
     if (slot._html !== html) { slot.innerHTML = html; slot._html = html; }
   }

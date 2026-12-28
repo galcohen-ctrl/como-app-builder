@@ -36,7 +36,7 @@ export function rowThumb(screen, key, kind) {
   if (/^text-divider-\d+$/.test(key)) return asset('new-new_divider.png');
   if (/^image-banner-\d+$/.test(key)) return asset('new-new_image.png');
   const live = {
-    profile: () => `sec-profile-${active('[data-bind-radio="loyalty-layout"]', 'value') || 'ring'}.png`,
+    profile: () => { const style = active('[data-bind-radio="loyalty-layout"]', 'value') || 'ring'; return style === 'stamps' ? 'sec-jf-punch-cards.png' : `sec-profile-${style}.png`; },
     'jf-gifts': () => `sec-jf-gifts-${document.querySelector('.cp-detail[data-detail="jf-gifts"] .jf-block-layout .active')?.dataset.jfLayout || 'cards'}.png`,
     'jf-punch': () => 'sec-jf-punch-cards.png', 'jf-shop': () => 'new-jf-shop.png', social: () => 'new-social.png', 'menu-reels': () => 'new-menu-reels.png',
     'order-again': () => `sec-order-again-${active('[data-oa-layout]', 'oaLayout') || 'hero'}.png`,
@@ -65,18 +65,10 @@ export function homeQuestion(key, { adapter }) {
     // Brand header (Dec 1): the points live in the header, so moving or removing them is a Home layout choice in Branding.
     kind: 'html', title: 'Your points header', why: 'Members see their points first, in your brand color. As they scroll, it folds into a slim bar that stays on top.',
     body: '<p class="jf-wk-note">To move the points or take them off Home, switch Home layout to Classic in Branding.</p><button type="button" class="jf-qlink jf-wk-goto" data-j-action="task" data-value="branding">Go to Branding →</button>',
-    more: true, moreWhat: 'greeting, points look, QR button',
+    unfold: true,
   };
-  if (key === 'profile') {
-    const radio = value => document.querySelector(`[data-bind-radio="loyalty-layout"][data-value="${value}"]`);
-    return {
-      title: 'How should Members see their points?', why: 'Their points come from Hub. You choose how the card shows them.', kind: 'thumbs',
-      options: [['ring', 'Ring', asset('sec-profile-ring.png')], ['bar', 'Bar', asset('sec-profile-bar.png')], ['minimal', 'Just the number', asset('sec-profile-minimal.png')]],
-      get: () => document.querySelector('[data-bind-radio="loyalty-layout"].active')?.dataset.value || 'ring',
-      set: value => radio(value)?.click(),
-      more: true, moreWhat: 'greeting, QR button, wallet pass',
-    };
-  }
+  // The same settings as the live-app editor, already open: loyalty scheme, progress style and what the card shows.
+  if (key === 'profile') return { kind: 'editor', title: 'How should Members see their points?', why: 'Their loyalty scheme comes from Hub. You choose how the card shows it.', unfold: true };
   if (key === 'jf-gifts') return layoutQ('gifts', 'Gifts & Deals', true);
   // Ordering sections (Gal, Nov 30: every section is customizable). Before ordering is connected they show sample dishes.
   const sample = adapter.rows().find(r => r.key === key)?.locked ? ' Until you connect online ordering, Members see sample dishes here.' : '';

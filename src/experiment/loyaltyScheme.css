@@ -1,0 +1,131 @@
+/* Points card: Loyalty scheme settings, and how Tiers and Visits look on the phone (loyaltyScheme.js). */
+/* The live-app editor already has "Viewing as", so the card's own Logged in / Guest switch and its empty header go. */
+body.er-enabled [data-detail="profile"] > .cp-detail-header,
+body.er-enabled [data-detail="profile"] .cp-header-switch {
+  display: none !important;
+}
+.er-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #f1f2f7;
+  padding: 3px;
+  border-radius: 9px;
+  gap: 2px;
+}
+.er-seg button {
+  border: none;
+  background: transparent;
+  padding: 6.5px 5px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 620;
+  color: var(--muted, #696e82);
+  cursor: pointer;
+}
+.er-seg button.active {
+  background: #fff;
+  color: var(--ink, #171923);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(15, 18, 40, 0.09);
+}
+.er-scheme-box {
+  padding: 0 0 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft, #f0f0f6);
+}
+.er-scheme-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted, #696e82);
+  margin-bottom: 6px;
+}
+.er-scheme-note {
+  font-size: 11px;
+  color: var(--muted, #696e82);
+  margin: 6px 0 10px;
+  line-height: 1.38;
+}
+.er-tier-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line-soft, #f0f0f6);
+  background: transparent;
+  padding: 11px 0 4px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink, #171923);
+  cursor: pointer;
+  text-align: left;
+}
+.er-tier-row-btn span:last-child {
+  font-size: 12px;
+  color: var(--muted, #696e82);
+  font-weight: 550;
+}
+.er-tb-field { margin-bottom: 12px; }
+.er-tb-field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 640;
+  color: var(--ink, #171923);
+  margin-bottom: 4px;
+}
+.er-tb-field label small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted, #696e82);
+}
+
+/* Visits stamps + Tiers badge on the existing --p-* loyalty card */
+.er-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(212, 166, 72, 0.16);
+  color: #8f620c;
+  margin-bottom: 6px;
+}
+body.tpl-2 .er-tier-badge {
+  background: rgba(212, 166, 72, 0.22);
+  color: #f3ce78;
+}
+.er-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.er-stamp {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--p-text, #1d1d28) 22%, transparent);
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  color: transparent;
+}
+.er-stamp.on {
+  background: var(--p-accent, #6d28d9);
+  border-color: var(--p-accent, #6d28d9);
+  color: #fff;
+}
+.loyalty-card[data-loyalty="stamps"] .lc-ring,
+.loyalty-card[data-loyalty="stamps"] .lc-bar {
+  display: none !important;
+}
+.loyalty-card[data-loyalty="off"] .lc-ring,
+.loyalty-card[data-loyalty="off"] .lc-next {
+  display: none !important;
+}

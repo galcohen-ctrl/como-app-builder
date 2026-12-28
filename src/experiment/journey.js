@@ -3,6 +3,7 @@ import { LANGUAGE_CATALOG } from '../prototype/languageState.js';
 import { phoneSnapshot, submissionFields } from '../prototype/reviewGallery.js';
 import { initLiveLaunch } from './live-launch.js';
 import { initEditRules } from './editRules.js';
+import { initLoyaltyScheme } from './loyaltyScheme.js';
 import { esc } from './journey-copy.js';
 import { templateKeys, homeTemplate, homeSectionInfo, homeNote, soloCardInfo, brandHeadInfo, homeLook, brightFallback, ORDER_CARD } from './home-templates.js';
 import { navIcon } from './nav-icons.js';
@@ -1374,6 +1375,7 @@ export function initFullJourney(ctx, launch) {
   // The question's answers, for the card and (from the list at the end) for the side panel above Vision's settings.
   function walkOptions(a, key, q) {
     if (q.kind === 'html') return q.body;
+    if (q.kind === 'editor') return '';
     const cur = q.get?.(), attrs = value => `data-j-action="wk-set" data-key="${esc(key)}" data-value="${esc(value)}"`;
     if (q.kind === 'name') return `<div class="ws-fields"><div class="ws-field ws-text"><label for="jf-wk-name">Screen name</label><input id="jf-wk-name" type="text" maxlength="12" data-j-field="wk-name" data-key="${esc(key)}" value="${esc(cur)}"><small class="jf-wk-count" aria-hidden="true">${String(cur).length}/12</small></div></div>`;
     if (q.kind === 'toggle') return `<div class="jf-wk-switchrow"><span><b>${esc(q.label)}</b><small>${cur ? 'Members see it on this screen' : 'Hidden. Members won’t see it here'}</small></span><button type="button" class="jf-wk-switch" role="switch" aria-checked="${!!cur}" aria-label="${esc(q.label)}" data-j-action="wk-toggle" data-key="${esc(key)}"><i></i></button></div>`;
@@ -1494,7 +1496,7 @@ export function initFullJourney(ctx, launch) {
     if (q.kind === 'panel') return `<div class="jf-wk-pq is-walk"><h3 class="jf-wk-pqt">${esc(q.title)}</h3>${q.why ? `<p class="jf-wk-pqw">${esc(q.why)}</p>` : ''}${a.panel(key)?.fields?.() || ''}</div>`;
     const removable = q.removable && a.rows().some(r => r.key === key && r.removable);
     const label = q.moreLabel ? esc(q.moreLabel) : q.moreWhat ? `More: ${esc(q.moreWhat)}` : `More ${esc(name)} settings`;
-    const more = q.more && q.kind !== 'change' && st.hasMore ? `<button type="button" class="jf-qmore-btn jf-wk-fold" id="jf-q-more" data-j-action="wk-fold" data-key="${esc(key)}" aria-expanded="${!st.fold}">${SLIDERS}<span>${label}</span><i aria-hidden="true">${LC_ICON.chev}</i></button>` : '';
+    const more = q.more && !q.unfold && q.kind !== 'change' && st.hasMore ? `<button type="button" class="jf-qmore-btn jf-wk-fold" id="jf-q-more" data-j-action="wk-fold" data-key="${esc(key)}" aria-expanded="${!st.fold}">${SLIDERS}<span>${label}</span><i aria-hidden="true">${LC_ICON.chev}</i></button>` : '';
     return `<div class="jf-wk-pq is-walk"><h3 class="jf-wk-pqt">${esc(q.title)}</h3><p class="jf-wk-pqw">${esc(q.why)}</p>${walkOptions(a, key, q)}${more}${q.note ? `<p class="jf-wk-note">${esc(q.note)}</p>` : ''}${removable ? `<button type="button" class="jf-wk-take" data-j-action="wk-remove" data-key="${esc(key)}">Take ${esc(name)} off ${esc(a.noun)}</button>` : ''}</div>`;
   }
   const walkAddFields = a => `<div class="jf-wk-pq is-walk"><h3 class="jf-wk-pqt">${esc(a.addQuestion?.() || 'Want to add anything else?')}</h3><p class="jf-wk-pqw">${a.previewable === false ? 'Click one to add it' : 'Point at one to see it on your phone. Click it to add it'}; its settings open here.</p>${walkTiles(a)}</div>`;
@@ -1507,7 +1509,7 @@ export function initFullJourney(ctx, launch) {
     if (step === 'q') {
       const key = keys[qi], base = a.panel(key), next = keys.slice(qi + 1).find(k => a.rows().some(r => r.key === k));
       st.hasMore = !!base?.open; st.open = key; st.mode = 'walk';
-      if (a.walk(key)?.kind === 'panel' || a.unfold) st.fold = false;
+      if (a.walk(key)?.kind === 'panel' || a.walk(key)?.unfold || a.unfold) st.fold = false;
       document.body.classList.toggle('jf-sp-folded', st.fold);
       openSectionPanel({ ...common, key, name: walkName(a, key), index: qi + 1, nextName: next ? walkName(a, next) : add ? addWord(a) : null,
         ...(next || add ? {} : { nextLabel: `Finish · back to your ${a.noun}` }), line: `Your ${a.noun} · ${qi + 1} of ${total}`,
@@ -1523,6 +1525,8 @@ export function initFullJourney(ctx, launch) {
   function walkPanel(a, key) {
     const base = a.panel(key), q = a.walk(key);
     if (!q || q.kind === 'change' || q.kind === 'name' || q.kind === 'panel') return base;
+    // The settings below already ask everything (Points card), so there's no question on top.
+    if (q.kind === 'editor') return { ...(base || {}), withEditor: true, open: base?.open || (() => null), fields: () => '' };
     const removable = q.removable && a.rows().some(r => r.key === key && r.removable);
     return { ...(base || {}), withEditor: true, open: base?.open || (() => null),
       fields: () => `<div class="jf-wk-pq"><p class="jf-wk-pqt">${esc(q.title)}</p>${walkOptions(a, key, q)}${removable ? `<button type="button" class="jf-wk-take" data-j-action="wk-remove" data-key="${esc(key)}">Take ${esc(walkName(a, key))} off ${esc(a.noun)}</button>` : ''}</div>`,
@@ -3780,11 +3784,12 @@ export function initFullJourney(ctx, launch) {
   // launch page (Dec 6): index.html sends it there before the app loads, so it only reaches here as a fallback.
   const params = new URLSearchParams(location.search);
   const flow = params.get('flow') || (params.get('existing') === '1' ? 'edit' : 'create');
+  const loyalty = initLoyaltyScheme(ctx, { onChange: () => { model.render(); refresh(); } });
   if (flow === 'edit') {
     model.existing({ app: launch?.app });
     enterFullEditor();
     if (launch) initLiveLaunch(ctx, launch);
-    initEditRules(ctx, { s, ui });
+    initEditRules(ctx, { s, loyalty });
     setTimeout(() => { liveTrackingArmed = true; }, 350);
   } else if (flow === 'review' || flow === 'submit') {
     model.existing({ origin: 'new' });

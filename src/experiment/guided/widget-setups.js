@@ -52,7 +52,7 @@ export const WIDGET_SETUPS = [
     fields: [
       // Greeting text is a contenteditable box in Vision (it can hold member variables like {firstName}).
       { label: 'Greeting text', type: 'text', find: () => $('.cp-detail[data-detail="profile"] [data-bind-text=".greet-row .hello"]') },
-      { label: 'Progress style', type: 'segment', find: () => $('.cp-detail[data-detail="profile"] [data-bind-radio="loyalty-layout"]')?.parentElement, attr: 'data-value', options: [['ring', 'Ring'], ['bar', 'Bar'], ['minimal', 'Minimal']] },
+      { label: 'Progress style', type: 'segment', find: () => $('.cp-detail[data-detail="profile"] [data-bind-radio="loyalty-layout"]')?.parentElement, attr: 'data-value', options: [['ring', 'Ring'], ['bar', 'Bar'], ['minimal', 'Off']] },
       { label: '"Show QR code" button', type: 'toggle', find: () => $('.cp-detail[data-detail="profile"] [data-bind=".loyalty-card .lc-card-btn"]') },
     ] },
   { key: 'promo-cards', name: 'Featured promotions', group: 'Show off your food', needsNative: false,

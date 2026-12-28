@@ -1,43 +1,43 @@
 /* Edit Existing App (?flow=edit): locked v3 Audience, Dates, Loyalty scheme,
-   Home row cleanup, and preview controls. Scoped to body.er-enabled so create,
+   Home row cleanup, and preview controls. Scoped to body.bridge-experiment so create,
    review, and submit flows remain untouched. */
 
 /* ---------- 1. Home list (Panel 2): remove sub-text lines & prevent truncation ---------- */
-body.er-enabled #jf-lc-list .jf-lc-row .jf-lc-text small:not(.jf-lc-flag),
-body.er-enabled #jf-lc-add .jf-lc-text small {
+body.bridge-experiment #jf-lc-list .jf-lc-row .jf-lc-text small:not(.jf-lc-flag),
+body.bridge-experiment #jf-lc-add .jf-lc-text small {
   display: none !important;
 }
-body.er-enabled #jf-lc-list .jf-lc-row .jf-lc-main {
+body.bridge-experiment #jf-lc-list .jf-lc-row .jf-lc-main {
   display: flex;
   align-items: center;
   gap: 10px;
   padding-block: 10px;
   min-height: 54px;
 }
-body.er-enabled #jf-lc-list .jf-lc-row .jf-wk-mini {
+body.bridge-experiment #jf-lc-list .jf-lc-row .jf-wk-mini {
   flex: none;
 }
-body.er-enabled #jf-lc-list .jf-lc-row .jf-lc-text {
+body.bridge-experiment #jf-lc-list .jf-lc-row .jf-lc-text {
   flex: 1 1 auto;
   min-width: 0;
 }
-body.er-enabled #jf-lc-list .jf-lc-row .jf-wk-chev {
+body.bridge-experiment #jf-lc-list .jf-lc-row .jf-wk-chev {
   flex: none;
   margin-left: 2px;
 }
-body.er-enabled .er-row-dots {
+body.bridge-experiment .er-row-dots {
   margin-left: 4px;
   margin-right: 2px;
 }
-body.er-enabled #jf-lc-list .jf-lc-row .jf-lc-text b,
-body.er-enabled #jf-lc-add .jf-lc-text b {
+body.bridge-experiment #jf-lc-list .jf-lc-row .jf-lc-text b,
+body.bridge-experiment #jf-lc-add .jf-lc-text b {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
   line-height: 1.25;
   font-size: 13px;
 }
-body.er-enabled .jf-wk-addrow {
+body.bridge-experiment .jf-wk-addrow {
   min-height: 54px;
 }
 /* Ensure L3 / L4 headers & item names never truncate with ellipsis */
@@ -245,30 +245,6 @@ body.er-enabled .cp-field:has(#mr-item-expires) {
   border-radius: 8px;
   padding: 6px 8px;
   margin-bottom: 9px;
-}
-.er-seg {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  background: #f1f2f7;
-  padding: 3px;
-  border-radius: 9px;
-  gap: 2px;
-}
-.er-seg button {
-  border: none;
-  background: transparent;
-  padding: 6.5px 5px;
-  border-radius: 7px;
-  font-size: 11.5px;
-  font-weight: 620;
-  color: var(--muted, #696e82);
-  cursor: pointer;
-}
-.er-seg button.active {
-  background: #fff;
-  color: var(--ink, #171923);
-  font-weight: 700;
-  box-shadow: 0 1px 3px rgba(15, 18, 40, 0.09);
 }
 .er-tag-search {
   width: 100%;
@@ -562,115 +538,6 @@ body.er-enabled .cp-field:has(#mr-item-expires) {
   font-weight: 660;
   cursor: pointer;
   flex: none;
-}
-
-/* ---------- 5. Points card: clean 3-way Loyalty Scheme (no Audience/Dates) ---------- */
-/* Hide the redundant top thumbnail picker & emptied header line on Points card */
-body.er-enabled #jf-sp-start:has([data-key="profile"]),
-body.er-enabled [data-detail="profile"] > .cp-detail-header,
-body.er-enabled [data-detail="profile"] .cp-header-switch {
-  display: none !important;
-}
-.er-scheme-box {
-  padding: 0 0 12px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--line-soft, #f0f0f6);
-}
-.er-scheme-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted, #696e82);
-  margin-bottom: 6px;
-}
-.er-scheme-note {
-  font-size: 11px;
-  color: var(--muted, #696e82);
-  margin: 6px 0 10px;
-  line-height: 1.38;
-}
-.er-tier-row-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  border: 0;
-  border-top: 1px solid var(--line-soft, #f0f0f6);
-  background: transparent;
-  padding: 11px 0 4px;
-  margin-top: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink, #171923);
-  cursor: pointer;
-  text-align: left;
-}
-.er-tier-row-btn span:last-child {
-  font-size: 12px;
-  color: var(--muted, #696e82);
-  font-weight: 550;
-}
-.er-tb-field { margin-bottom: 12px; }
-.er-tb-field label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 640;
-  color: var(--ink, #171923);
-  margin-bottom: 4px;
-}
-.er-tb-field label small {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--muted, #696e82);
-}
-
-/* Visits stamps + Tiers badge on the existing --p-* loyalty card */
-.er-tier-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(212, 166, 72, 0.16);
-  color: #8f620c;
-  margin-bottom: 6px;
-}
-body.tpl-2 .er-tier-badge {
-  background: rgba(212, 166, 72, 0.22);
-  color: #f3ce78;
-}
-.er-stamps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
-}
-.er-stamp {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--p-text, #1d1d28) 22%, transparent);
-  display: grid;
-  place-items: center;
-  font-size: 9px;
-  color: transparent;
-}
-.er-stamp.on {
-  background: var(--p-accent, #6d28d9);
-  border-color: var(--p-accent, #6d28d9);
-  color: #fff;
-}
-.loyalty-card[data-loyalty="stamps"] .lc-ring,
-.loyalty-card[data-loyalty="stamps"] .lc-bar {
-  display: none !important;
-}
-.loyalty-card[data-loyalty="off"] .lc-ring,
-.loyalty-card[data-loyalty="off"] .lc-next {
-  display: none !important;
 }
 
 /* ---------- 6. Preview stage: ONE upgraded "Viewing as ▾" dropdown menu ---------- */

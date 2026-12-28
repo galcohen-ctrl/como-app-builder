@@ -8,6 +8,7 @@ const submissionSample = window.parent !== window && params.get('flow') === 'rev
 if (reviewScreen && window.parent !== window) {
 	// Review and reveal phones also need the Home looks the journey adds to the phone (brand header, full-screen Order card, Home Punch Card).
 	import('./experiment/home-templates.css');
+	import('./experiment/loyaltyScheme.css');
 	import('./prototype/reviewGallery.js').then(({ initReviewPhone }) => initReviewPhone(reviewScreen));
 } else {
 	createRoot(document.getElementById('root')).render(<App />);
